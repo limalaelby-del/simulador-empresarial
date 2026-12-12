@@ -295,7 +295,7 @@ Registro das decisões importantes do projeto: o que foi decidido, por quê e o 
 - `processarDia` agora recebe e devolve o estado do gerador aleatório. O controlador guarda o novo valor no save.
 
 ## D-032 · Escopo da fase 4: equipe, recrutamento e folha básica
-**Fase 4 · Proposta (aguardando aprovação)**
+**Fase 4 · Aprovada**
 
 - **Entra nesta fase:** publicar vagas, receber currículos, entrevistar, propor salário, contratar, ver o funcionário trabalhando na mesa e a folha mensal básica.
 - **Só um cargo:** desenvolvedor(a) de software, em três níveis (júnior, pleno, sênior). Outros cargos e departamentos vêm depois.
@@ -304,7 +304,7 @@ Registro das decisões importantes do projeto: o que foi decidido, por quê e o 
 - Os números de equilíbrio (salários de mercado, produção por nível, custo do anúncio, chances) ficam em `data/economia/recrutamento.json`.
 
 ## D-033 · Candidatos coerentes
-**Fase 4 · Proposta**
+**Fase 4 · Aprovada**
 
 - Cada candidato nasce de um nível: os anos de experiência vêm da faixa do nível, e às vezes do nível vizinho (20% abaixo, 10% acima).
 - **A idade** é a idade de início de carreira (19 a 24 anos) mais a experiência.
@@ -319,7 +319,7 @@ Registro das decisões importantes do projeto: o que foi decidido, por quê e o 
 - O candidato fica disponível por 7 a 14 dias, mais até 4 se tiver muito interesse. Depois disso, desiste.
 
 ## D-034 · Entrevistas e propostas
-**Fase 4 · Proposta**
+**Fase 4 · Aprovada**
 
 - **Perguntas:** são 5 (experiência, cliente insatisfeito, prazo apertado, motivação, pretensão). Cada uma revela um atributo escondido.
   - Cada entrevista tem até 3 perguntas. Pode haver uma segunda entrevista com as que sobraram.
@@ -334,7 +334,7 @@ Registro das decisões importantes do projeto: o que foi decidido, por quê e o 
 - O anúncio custa R$ 300,00 (categoria "recrutamento" no extrato).
 
 ## D-035 · Produção da equipe
-**Fase 4 · Proposta**
+**Fase 4 · Aprovada**
 
 - Cada nível tem uma produção base em minutos por dia (júnior 180, pleno 300, sênior 390).
 - A produção é multiplicada por dois fatores:
@@ -358,7 +358,7 @@ Registro das decisões importantes do projeto: o que foi decidido, por quê e o 
   - As provisões de 13º e férias ainda não são pagas (fase 5). Quando forem, o resultado com equipe cai.
 
 ## D-036 · Folha mensal, contas e Fator R
-**Fase 4 · Proposta**
+**Fase 4 · Aprovada**
 
 - **Fechamento do mês:** para cada funcionário, calcula bruto, INSS, IRRF, líquido e FGTS.
   - No mês da admissão, o salário é proporcional pelo mês comercial de 30 dias, contando o dia da admissão (A VALIDAR para meses de 28, 29 e 31 dias).
@@ -382,7 +382,7 @@ Registro das decisões importantes do projeto: o que foi decidido, por quê e o 
 
 
 ## D-038 · Save na conta Claude e código do save
-**Fase 4 · Registro (pedido do jogador)**
+**Fase 4 · Aprovada (pedido do jogador)**
 
 - **Problema:** o save fica no IndexedDB do navegador. Quem abre o link em outro aparelho começa do zero.
 - **Save na conta:** a página declara as capacidades `db` e `user` do Claude.
@@ -419,7 +419,7 @@ Registro das decisões importantes do projeto: o que foi decidido, por quê e o 
 - **Verificação:** o teste no navegador digita o nome da empresa tecla por tecla.
 
 ## D-041 · Desligamento de funcionários
-**Etapa 4 · Pedido do jogador (antecipado da etapa 5)**
+**Fase 4 · Aprovada (pedido do jogador, antecipado da fase 5)**
 
 - **O que o jogador pode fazer:** na aba Equipe, "Desligar…" compara, para o dia de hoje:
   - **sem justa causa, aviso indenizado:** sai no mesmo dia; o aviso (30 + 3 dias por ano completo, até 90) é pago e projeta o contrato para 13º e férias;

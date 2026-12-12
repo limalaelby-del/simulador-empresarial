@@ -15,7 +15,7 @@ Simulador de empreendedorismo em pixel art 2D, ambientado no Brasil, com folha d
 | 1. Planejamento e arquitetura | Concluída |
 | 2. Ambiente visual e movimentação (pixel art própria) | Concluída |
 | 3. Criação e administração da empresa, com clientes e projetos simples | Concluída |
-| 4. Equipe: vagas, candidatos, entrevistas, contratação e folha básica | Pronta, aguardando aprovação |
+| 4. Equipe: vagas, candidatos, entrevistas, contratação, folha básica e desligamento | Concluída |
 
 ## Como rodar no seu computador
 
