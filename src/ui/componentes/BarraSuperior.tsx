@@ -32,7 +32,8 @@ function formatarHoraReal(data: Date): string {
 }
 
 export function BarraSuperior({ controlador, instantaneo, calendario, contexto }: Props) {
-  const { tempo, interacao, fechamento, empresa, salvoEm, erroAoSalvar } = instantaneo;
+  const { tempo, interacao, fechamento, empresa, salvoEm, erroAoSalvar, nuvem } = instantaneo;
+  const naConta = nuvem.situacao === 'ativa';
   const corLogo = empresa
     ? (contexto.economia.inicial.logotipos.cores.find((c) => c.id === empresa.dados.logotipo.cor)?.hex ?? '#888888')
     : null;
@@ -95,9 +96,17 @@ export function BarraSuperior({ controlador, instantaneo, calendario, contexto }
             </button>
           ))}
         </div>
-        <span className={`estado-save ${erroAoSalvar ? 'erro' : ''}`} title={erroAoSalvar ?? 'Salvamento automático'}>
-          {erroAoSalvar ? 'Erro ao salvar' : salvoEm ? `Salvo às ${formatarHoraReal(salvoEm)}` : 'Salvamento automático'}
-        </span>
+        <button
+          type="button"
+          className={`estado-save ${erroAoSalvar ? 'erro' : ''} ${naConta ? 'na-conta' : ''}`}
+          title={erroAoSalvar ?? (naConta ? 'Salvo na sua conta Claude. Clique para ver.' : 'Salvo neste navegador. Clique para ver.')}
+          disabled={interacao !== null || fechamento !== null}
+          onClick={() => controlador.abrirInteracao({ id: 'save', titulo: 'Jogo salvo', texto: '', acao: 'save' })}
+        >
+          {erroAoSalvar
+            ? 'Erro ao salvar'
+            : `${salvoEm ? `Salvo às ${formatarHoraReal(salvoEm)}` : 'Salvamento automático'}${naConta ? ' na conta' : ''}`}
+        </button>
         <button type="button" className="botao botao-secundario" onClick={() => setConfirmando(true)}>
           Novo jogo
         </button>

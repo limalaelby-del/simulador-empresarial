@@ -6,6 +6,7 @@
 
 import Phaser from 'phaser';
 import type { ControladorJogo, ObjetoInterativo } from '../../app/controlador';
+import { digitandoEmCampo } from '../../app/teclado';
 import type { Direcao } from '../../core/estado/estado';
 import type { Funcionario } from '../../core/rh/tipos';
 import {
@@ -127,18 +128,21 @@ export class CenaEscritorio extends Phaser.Scene {
 
     const teclado = this.input.keyboard!;
     const K = Phaser.Input.Keyboard.KeyCodes;
+    // Sem "captura": o Phaser não pode engolir as letras W, A, S, D digitadas nos campos de texto.
+    const tecla = (codigo: number) => teclado.addKey(codigo, false);
     this.teclas = {
-      cima: teclado.addKey(K.UP),
-      baixo: teclado.addKey(K.DOWN),
-      esquerda: teclado.addKey(K.LEFT),
-      direita: teclado.addKey(K.RIGHT),
-      w: teclado.addKey(K.W),
-      a: teclado.addKey(K.A),
-      s: teclado.addKey(K.S),
-      d: teclado.addKey(K.D),
+      cima: tecla(K.UP),
+      baixo: tecla(K.DOWN),
+      esquerda: tecla(K.LEFT),
+      direita: tecla(K.RIGHT),
+      w: tecla(K.W),
+      a: tecla(K.A),
+      s: tecla(K.S),
+      d: tecla(K.D),
     };
     // Um único tratador para E: abre a janela se houver objeto, ou fecha a que estiver aberta.
-    teclado.on('keydown-E', () => {
+    teclado.on('keydown-E', (evento: KeyboardEvent) => {
+      if (digitandoEmCampo(evento)) return;
       const { interacao, dica } = this.controlador.obterInstantaneo();
       if (interacao) this.controlador.fecharInteracao();
       else if (dica) this.controlador.abrirInteracao(dica);

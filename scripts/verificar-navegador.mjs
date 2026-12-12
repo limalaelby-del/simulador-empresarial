@@ -68,7 +68,10 @@ try {
   await pagina.locator('.cartao-criacao').screenshot({ path: join(pastaCapturas, '1-criacao.png') });
   await pagina.click('text=Abrir a empresa');
   conferir((await pagina.locator('.erro-campo').count()) > 0 && (await estado()).empresa === null, 'sem nome, a empresa não abre e os erros aparecem');
-  await pagina.getByLabel('Razão social').fill('Pixel Sistemas Ltda.');
+  // Digitação de verdade (tecla a tecla): W, A, S, D e E não podem ser engolidas pelo jogo.
+  await pagina.getByLabel('Razão social').click();
+  await pagina.keyboard.type('Pixel Sistemas Ltda.');
+  conferir((await pagina.getByLabel('Razão social').inputValue()) === 'Pixel Sistemas Ltda.', 'dá para digitar W, A, S, D e E nos campos de texto');
   await pagina.getByLabel('Nome fantasia').fill('Pixel');
   await pagina.click('button[title=Foguete]');
   await pagina.click('[aria-label=roxo]');
@@ -257,6 +260,21 @@ try {
   await pagina.locator('.cartao-proposta button.link').first().click();
   conferir((await pagina.locator('.custo-funcionario').textContent())?.includes('Custo para a empresa'), 'o cartão do funcionário explica o custo real');
   await pagina.screenshot({ path: join(pastaCapturas, '12-equipe.png') });
+  // Tela baixa: o painel cabe na área do jogo, o rodapé fica visível e o conteúdo rola até o fim.
+  await pagina.setViewportSize({ width: 1100, height: 520 });
+  await pagina.waitForTimeout(300);
+  const caixaFechar = await pagina.locator('.dialogo.painel .rodape-dialogo button').boundingBox();
+  conferir(caixaFechar !== null && caixaFechar.y + caixaFechar.height <= 520, 'em tela baixa, o botão Fechar do painel continua visível');
+  const rolagem = await pagina.locator('.conteudo-painel').evaluate((el) => {
+    el.scrollTop = el.scrollHeight;
+    const ultimo = el.lastElementChild.lastElementChild ?? el.lastElementChild;
+    const fundo = ultimo.getBoundingClientRect().bottom;
+    return { cabe: fundo <= el.getBoundingClientRect().bottom + 1, rola: el.scrollHeight > el.clientHeight };
+  });
+  conferir(rolagem.rola && rolagem.cabe, 'em tela baixa, o conteúdo do painel rola até o fim');
+  await pagina.screenshot({ path: join(pastaCapturas, '14-tela-baixa.png') });
+  await pagina.setViewportSize({ width: 1280, height: 760 });
+  await pagina.waitForTimeout(300);
   await pagina.locator('text=Última folha').scrollIntoViewIfNeeded();
   await pagina.screenshot({ path: join(pastaCapturas, '13-folha.png') });
   await pagina.keyboard.press('Escape');
@@ -276,6 +294,36 @@ try {
   );
   conferir(recarregado.tempo.data >= salvo.tempo.data && recarregado.tempo.velocidade === 4, 'a data e a velocidade sobrevivem a recarregar a página');
   conferir(recarregado.empresa?.dados.nomeFantasia === 'Pixel' && recarregado.empresa.extrato.length >= salvo.empresa.extrato.length, 'a empresa e o extrato sobrevivem a recarregar a página');
+
+  // Jogo salvo: fora do Claude o save fica no navegador; o código leva o jogo para outro lugar.
+  await pagina.locator('button.estado-save').click();
+  // Fora do Claude, a tentativa de conectar à conta desiste em alguns segundos.
+  await pagina.waitForFunction(() => !document.querySelector('.situacao-save')?.textContent?.includes('Conectando'), null, { timeout: 10_000 });
+  conferir((await pagina.locator('.situacao-save').textContent())?.includes('Salvo só neste navegador'), 'a janela do save explica que, fora do Claude, o jogo fica só no navegador');
+  await pagina.getByRole('button', { name: 'Gerar código do save' }).click();
+  await pagina.waitForSelector('textarea[aria-label="Código do save"]');
+  const codigoSave = await pagina.locator('textarea[aria-label="Código do save"]').inputValue();
+  conferir(codigoSave.startsWith('SE1:'), `gera o código do save (${codigoSave.length} caracteres)`);
+  await pagina.screenshot({ path: join(pastaCapturas, '15-save.png') });
+  await pagina.keyboard.press('Escape');
+  const antesDoCodigo = await estado();
+  await pagina.click('text=Novo jogo');
+  await Promise.all([pagina.waitForEvent('load'), pagina.click('text=Apagar e começar de novo')]);
+  await pagina.waitForSelector('.tela-criacao');
+  await pagina.waitForTimeout(500);
+  await pagina.locator('button.estado-save').click();
+  await pagina.locator('textarea[aria-label="Código para carregar"]').fill(codigoSave);
+  await pagina.getByRole('button', { name: 'Ler código' }).click();
+  await pagina.waitForSelector('.confirmar-carga');
+  conferir((await pagina.locator('.confirmar-carga').textContent())?.includes('Pixel'), 'ler o código mostra de qual empresa é o jogo');
+  await Promise.all([pagina.waitForEvent('load'), pagina.getByRole('button', { name: 'Substituir e carregar' }).click()]);
+  await pagina.waitForSelector('canvas');
+  await pagina.waitForTimeout(800);
+  const doCodigo = await estado();
+  conferir(
+    doCodigo.empresa?.dados.nomeFantasia === 'Pixel' && doCodigo.tempo.data === antesDoCodigo.tempo.data && doCodigo.empresa.rh.funcionarios.length === 1,
+    'carregar o código traz de volta o mesmo jogo (empresa, data e equipe)',
+  );
 
   // Novo jogo: confirmação dentro do jogo, depois volta ao início.
   await pagina.click('text=Novo jogo');

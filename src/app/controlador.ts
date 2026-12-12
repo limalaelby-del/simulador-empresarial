@@ -28,21 +28,47 @@ import type { Funcionario } from '../core/rh/tipos';
 import type { ResultadoProposta } from '../core/clientes/comercial';
 import type { ContextoEmpresa, DadosEmpresa, EstadoEmpresa, EventoEmpresa, FechamentoMensal } from '../core/empresa/tipos';
 import { criarEstadoInicial, type EstadoJogador, type EstadoJogo } from '../core/estado/estado';
-import { serializarSave } from '../core/estado/save';
+import { carregarSave, serializarSave } from '../core/estado/save';
 import { avancarTempo, ehHorarioDeAlmoco, formatarHora, type CalendarioExpediente, type EstadoTempo } from '../core/tempo/relogio';
 import type { Armazenamento, TipoArmazenamento } from '../persistencia/armazenamento';
 
 export const CHAVE_SAVE = 'autosave';
 export const CHAVE_SAVE_CORROMPIDO = 'autosave-corrompido';
+/** Hora real (ISO) do último save local com jogo em andamento (D-038). */
+export const CHAVE_HORA_SAVE = 'autosave-hora';
 
 /** O que acontece ao interagir com um objeto: só um texto, ou abrir o painel da empresa numa aba. */
-export type AcaoObjeto = 'painel' | 'documentos' | 'clientes' | 'equipe';
+export type AcaoObjeto = 'painel' | 'documentos' | 'clientes' | 'equipe' | 'save';
 
 export interface ObjetoInterativo {
   id: string;
   titulo: string;
   texto: string;
   acao?: AcaoObjeto;
+}
+
+/** Situação do save na conta Claude (D-038). */
+export interface EstadoNuvem {
+  situacao: 'conectando' | 'ativa' | 'indisponivel' | 'sem_permissao' | 'erro';
+  /** Hora real do último envio confirmado. */
+  salvaEm: Date | null;
+  mensagem?: string;
+}
+
+export interface ResumoDeSave {
+  empresa: string | null;
+  dataDoJogo: string;
+  saldo: number | null;
+  /** Hora real do save (ISO), quando conhecida. */
+  salvoEm: string | null;
+}
+
+/** Save da conta diferente do deste navegador: o jogador escolhe qual continuar. */
+export interface EscolhaDeSave {
+  daConta: ResumoDeSave;
+  desteNavegador: ResumoDeSave;
+  continuarDaConta: () => void;
+  continuarDesteNavegador: () => void;
 }
 
 export interface Notificacao {
@@ -67,6 +93,8 @@ export interface Instantaneo {
   /** Resumo do mês que acabou de fechar (janela aberta, jogo pausado). */
   fechamento: FechamentoMensal | null;
   notificacoes: Notificacao[];
+  nuvem: EstadoNuvem;
+  escolhaDeSave: EscolhaDeSave | null;
 }
 
 type Ouvinte = () => void;
@@ -93,6 +121,10 @@ export class ControladorJogo {
   private fechamento: FechamentoMensal | null = null;
   private notificacoes: Notificacao[] = [];
   private proximaNotificacao = 1;
+  private nuvem: EstadoNuvem = { situacao: 'conectando', salvaEm: null };
+  private escolhaDeSave: EscolhaDeSave | null = null;
+  /** Recebe cada save local com jogo em andamento (o espelho na conta Claude). */
+  private espelho: ((texto: string, salvoEm: string) => void) | null = null;
 
   constructor(
     estadoInicial: EstadoJogo,
@@ -126,6 +158,8 @@ export class ControladorJogo {
       empresa: this.estado.empresa,
       fechamento: this.fechamento,
       notificacoes: this.notificacoes,
+      nuvem: this.nuvem,
+      escolhaDeSave: this.escolhaDeSave,
     };
   }
 
@@ -146,11 +180,11 @@ export class ControladorJogo {
   }
 
   entradaDoJogadorAtiva(): boolean {
-    return this.interacao === null && this.fechamento === null && this.estado.empresa !== null;
+    return this.interacao === null && this.fechamento === null && this.escolhaDeSave === null && this.estado.empresa !== null;
   }
 
   private janelaAberta(): boolean {
-    return this.interacao !== null || this.fechamento !== null;
+    return this.interacao !== null || this.fechamento !== null || this.escolhaDeSave !== null;
   }
 
   // ---- tempo ------------------------------------------------------------
@@ -283,7 +317,7 @@ export class ControladorJogo {
   fecharFechamento(): void {
     if (!this.fechamento) return;
     this.fechamento = null;
-    if (!this.interacao) this.retomarDepoisDaJanela();
+    if (!this.interacao && !this.escolhaDeSave) this.retomarDepoisDaJanela();
     this.notificar();
   }
 
@@ -333,7 +367,8 @@ export class ControladorJogo {
   }
 
   abrirInteracao(objeto: ObjetoInterativo): void {
-    if (this.janelaAberta() || this.estado.empresa === null) return;
+    // A janela do save abre também antes de a empresa existir (para carregar um código).
+    if (this.janelaAberta() || (this.estado.empresa === null && objeto.acao !== 'save')) return;
     this.interacao = objeto;
     this.pausarParaJanela();
     this.notificar();
@@ -342,7 +377,7 @@ export class ControladorJogo {
   fecharInteracao(): void {
     if (!this.interacao) return;
     this.interacao = null;
-    if (!this.fechamento) this.retomarDepoisDaJanela();
+    if (!this.fechamento && !this.escolhaDeSave) this.retomarDepoisDaJanela();
     this.notificar();
   }
 
@@ -470,9 +505,18 @@ export class ControladorJogo {
 
   private gravarAgora(): Promise<void> {
     const texto = serializarSave(this.estadoParaSalvar());
+    // A hora só é registrada com jogo em andamento (ou num "novo jogo" pedido):
+    // o save em branco de um navegador novo não pode passar na frente do save da conta.
+    const comHora = this.estado.empresa !== null || this.reiniciando;
     this.posicaoAlterada = false;
     this.filaDeSalvamento = this.filaDeSalvamento
       .then(() => this.armazenamento.gravar(CHAVE_SAVE, texto))
+      .then(async () => {
+        if (!comHora) return;
+        const hora = new Date().toISOString();
+        await this.armazenamento.gravar(CHAVE_HORA_SAVE, hora);
+        this.espelho?.(texto, hora);
+      })
       .then(
         () => {
           this.salvoEm = new Date();
@@ -504,6 +548,56 @@ export class ControladorJogo {
     this.dica = null;
     this.velocidadeAntesDaPausaAutomatica = null;
     await this.gravarAgora();
+  }
+
+  /**
+   * Troca o jogo deste navegador por outro save (da conta ou de um código).
+   * Como em "novo jogo", quem chama deve recarregar a página em seguida.
+   */
+  async substituirSave(texto: string, salvoEm: string): Promise<void> {
+    const resultado = carregarSave(texto);
+    if (!resultado.ok) throw new Error(resultado.erro);
+    this.reiniciando = true;
+    this.escolhaDeSave = null;
+    await this.filaDeSalvamento;
+    await this.armazenamento.gravar(CHAVE_SAVE, texto);
+    await this.armazenamento.gravar(CHAVE_HORA_SAVE, salvoEm);
+  }
+
+  /** O save atual em texto (para gerar o código do save). */
+  textoDoSave(): string {
+    return serializarSave(this.estadoParaSalvar());
+  }
+
+  definirEspelho(espelho: ((texto: string, salvoEm: string) => void) | null): void {
+    this.espelho = espelho;
+  }
+
+  definirEstadoNuvem(nuvem: EstadoNuvem): void {
+    this.nuvem = nuvem;
+    this.notificar();
+  }
+
+  /** Mostra a escolha entre o save da conta e o deste navegador; o jogo fica pausado. */
+  pedirEscolhaDeSave(escolha: EscolhaDeSave): void {
+    this.escolhaDeSave = escolha;
+    this.pausarParaJanela();
+    this.notificar();
+  }
+
+  encerrarEscolhaDeSave(): void {
+    if (!this.escolhaDeSave) return;
+    this.escolhaDeSave = null;
+    if (!this.interacao && !this.fechamento) this.retomarDepoisDaJanela();
+    this.notificar();
+  }
+
+  /** Resumo de um save para o jogador reconhecer (nome, data do jogo, saldo). */
+  static resumirSave(texto: string, salvoEm: string | null): ResumoDeSave | null {
+    const resultado = carregarSave(texto);
+    if (!resultado.ok) return null;
+    const { empresa, tempo } = resultado.estado;
+    return { empresa: empresa?.dados.nomeFantasia ?? null, dataDoJogo: tempo.data, saldo: empresa?.saldo ?? null, salvoEm };
   }
 
   // ---- laço principal ---------------------------------------------------

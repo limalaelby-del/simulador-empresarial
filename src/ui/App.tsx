@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import type { ControladorJogo } from '../app/controlador';
 import { tabelasComStatus, type Legislacao } from '../app/legislacao';
+import { digitandoEmCampo } from '../app/teclado';
 import type { ContextoEmpresa } from '../core/empresa/tipos';
 import type { Calendario } from '../core/tempo/calendario';
 import { iniciarMundo } from '../mundo/iniciarMundo';
 import { BarraSuperior } from './componentes/BarraSuperior';
 import { DialogoInteracao } from './componentes/DialogoInteracao';
+import { DialogoEscolhaSave, DialogoSave } from './componentes/DialogoSave';
 import { Notificacoes } from './componentes/Notificacoes';
 import { Rodape } from './componentes/Rodape';
 import { DialogoFechamento } from './empresa/DialogoFechamento';
@@ -67,6 +69,7 @@ export function App({ controlador, calendario, legislacao, contexto, avisosInici
         controlador.fecharFechamento();
         return;
       }
+      if (digitandoEmCampo(evento)) return;
       const atual = controlador.obterInstantaneo();
       if (atual.interacao || atual.fechamento || !atual.empresa) return;
       if (evento.code === 'Space') {
@@ -82,7 +85,7 @@ export function App({ controlador, calendario, legislacao, contexto, avisosInici
 
   const pendentes = tabelasComStatus(legislacao, 'A VALIDAR');
   const { interacao, fechamento, empresa } = instantaneo;
-  const janelaAberta = interacao !== null || fechamento !== null;
+  const janelaAberta = interacao !== null || fechamento !== null || instantaneo.escolhaDeSave !== null;
 
   return (
     <div className="app">
@@ -102,7 +105,14 @@ export function App({ controlador, calendario, legislacao, contexto, avisosInici
         {empresa && !comFoco && !janelaAberta && <div className="aviso-foco">Clique no escritório para usar o teclado</div>}
         {empresa && instantaneo.tempo.velocidade === 0 && !janelaAberta && <div className="selo-pausa">PAUSADO</div>}
         {empresa && <Notificacoes notificacoes={instantaneo.notificacoes} aoDispensar={dispensar} />}
-        {interacao && empresa && interacao.acao ? (
+        {interacao?.acao === 'save' ? (
+          <DialogoSave
+            controlador={controlador}
+            nuvem={instantaneo.nuvem}
+            tipoArmazenamento={instantaneo.tipoArmazenamento}
+            aoFechar={() => controlador.fecharInteracao()}
+          />
+        ) : interacao && empresa && interacao.acao ? (
           <PainelEmpresa
             empresa={empresa}
             contexto={contexto}
@@ -138,6 +148,7 @@ export function App({ controlador, calendario, legislacao, contexto, avisosInici
             aoCriar={(dados) => controlador.criarEmpresa(dados)}
           />
         )}
+        {instantaneo.escolhaDeSave && <DialogoEscolhaSave escolha={instantaneo.escolhaDeSave} />}
       </main>
       <Rodape tabelasPendentes={pendentes} />
     </div>

@@ -379,3 +379,41 @@ Registro das decisões importantes do projeto: o que foi decidido, por quê e o 
 - A empresa ganhou o bloco `rh` (vagas, candidatos, funcionários, folhas e o próximo id).
 - A migração 3 → 4 cria o bloco vazio. A validação confere vagas, candidatos, funcionários e folhas.
 - O RH usa o mesmo gerador aleatório do comercial, guardado em `estado.rng`.
+
+
+## D-038 · Save na conta Claude e código do save
+**Fase 4 · Registro (pedido do jogador)**
+
+- **Problema:** o save fica no IndexedDB do navegador. Quem abre o link em outro aparelho começa do zero.
+- **Save na conta:** a página declara as capacidades `db` e `user` do Claude.
+  - O save fica em `data/users/<id do usuário>/autosave`, como `{codigo, salvoEm, formato: 1}`.
+  - `codigo` é o save em JSON comprimido com gzip e passado para base64 (prefixo `SE1:`). O JSON cru cresce uns 85 KB por ano de jogo e passaria do limite de 256 KiB por documento em 3 anos; comprimido, fica perto de 28 KB em 3 anos. Limite de segurança: 240 mil caracteres.
+  - O IndexedDB continua sendo o save principal. A conta é um espelho: o envio acontece no máximo a cada 20 s, um por vez, e é forçado quando a aba é escondida ou fechada.
+- **Na abertura** (`decidirSincronizacao`):
+  - conta vazia: envia o save local;
+  - iguais: nada;
+  - navegador sem jogo: carrega o da conta;
+  - conta mais antiga: envia o local;
+  - local sem mudanças desde a última sincronização: carrega o da conta;
+  - nos outros casos, pergunta ao jogador qual continuar (o jogo fica pausado).
+- **Limites:** só quem pode editar a página (o dono e editores convidados) grava na conta. Visitantes do link público ficam só com o navegador, e o diálogo explica isso. Um save da conta que não abre nunca é sobrescrito (a situação vira "erro").
+- **Código do save:** o mesmo texto `SE1:` pode ser gerado, copiado e colado em outro navegador. A leitura ignora espaços e quebras de linha e valida o save antes de substituir. `SE0:` (base64 sem gzip) existe para navegadores sem `CompressionStream`.
+- O código fica em `src/persistencia/codigoSave.ts`, `src/persistencia/nuvem.ts` e `src/app/saveNaConta.ts`, fora do núcleo.
+
+## D-039 · Janelas em telas baixas
+**Fase 4 · Correção**
+
+- **Problema:** em janelas baixas, o painel da empresa ficava cortado embaixo e não rolava. O fundo centralizava com grid, e o `max-height` em porcentagem não limitava a altura.
+- **Correção:**
+  - o fundo do diálogo passou a ser flex, com 12 px de margem;
+  - o painel tem `max-height: 100%`; cabeçalho, abas e rodapé têm altura fixa; só o conteúdo rola (`min-height: 0`).
+- **Verificação:** o teste no navegador abre o painel numa janela de 1100×520 e confere que o botão Fechar aparece e que o conteúdo rola até o fim.
+
+## D-040 · Teclado em campos de texto
+**Fase 4 · Correção**
+
+- **Problema:** o Phaser capturava W, A, S, D, E e espaço na página toda. Digitar "Sawdes Ltda" num campo virava "e Lt".
+- **Correção:**
+  - as teclas são criadas sem captura (`addKey(codigo, false)`);
+  - `digitandoEmCampo` (em `src/app/teclado.ts`) faz o jogo ignorar atalhos digitados em campos de texto, áreas de texto e listas.
+- **Verificação:** o teste no navegador digita o nome da empresa tecla por tecla.

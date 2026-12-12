@@ -61,6 +61,13 @@ Depois abra o endereço que aparecer no terminal (normalmente http://localhost:5
 - O contratado aparece na mesa a partir do dia útil seguinte e começa em adaptação (60% da produção nos 10 primeiros dias).
 - A aba Equipe mostra quanto cada um custa de verdade (salário, descontos, FGTS e provisões) e a última folha. Salários vencem no 5º dia útil do mês seguinte; FGTS e o DARF do INSS e do IRRF retidos, no dia 20.
 
+## Salvamento
+
+- O jogo salva sozinho neste navegador. O botão "Salvo às HH:MM" no alto da tela abre a janela do save.
+- **Na sua conta Claude:** quem abre o jogo no Claude, com a conta conectada e permissão para editar a página, tem o save guardado também na conta. Ele aparece como "Salvo às HH:MM na conta". Ao abrir em outro aparelho com a mesma conta, o jogo continua de onde parou. Se os dois saves divergirem, o jogo pergunta qual continuar.
+- **Quem abre pelo link público** só tem o save do navegador: o Claude não deixa visitantes gravarem na página.
+- **Código do save:** na mesma janela, "Gerar código" cria um texto (começa com `SE1:`) que leva o jogo para qualquer aparelho. É só colar em "Carregar um código" no outro navegador. Ao carregar, o código substitui o jogo daquele navegador.
+
 ## Comandos de desenvolvimento
 
 | Comando | O que faz |

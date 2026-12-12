@@ -9,6 +9,7 @@ import { criarEstadoInicial, type EstadoJogo } from './core/estado/estado';
 import { carregarSave } from './core/estado/save';
 import { Calendario } from './core/tempo/calendario';
 import { criarArmazenamento } from './persistencia/armazenamento';
+import { ligarSaveNaConta } from './app/saveNaConta';
 import { App } from './ui/App';
 import { ErroFatal } from './ui/componentes/ErroFatal';
 import '@fontsource/pixelify-sans/latin-500.css';
@@ -51,6 +52,12 @@ async function iniciar(): Promise<void> {
     // Acesso para depuração e para o script de verificação automática.
     (window as unknown as { __simulador?: ControladorJogo }).__simulador = controlador;
 
+    // Save na conta Claude (só quando o jogo roda dentro do Claude e o navegador guarda dados).
+    const ligarConta = () => {
+      if (armazenamento.tipo === 'memoria') controlador.definirEstadoNuvem({ situacao: 'indisponivel', salvaEm: null });
+      else void ligarSaveNaConta(controlador, armazenamento);
+    };
+
     raiz.render(
       <StrictMode>
         <App
@@ -62,6 +69,7 @@ async function iniciar(): Promise<void> {
         />
       </StrictMode>,
     );
+    ligarConta();
   } catch (erro) {
     console.error(erro);
     raiz.render(<ErroFatal erro={erro} />);
