@@ -46,20 +46,68 @@
       },
       "anexos": {
         "III": [
-          { "rbt12_ate": "180000.00", "aliquota_nominal": "6", "parcela_a_deduzir": "0.00" },
-          { "rbt12_ate": "360000.00", "aliquota_nominal": "11.2", "parcela_a_deduzir": "9360.00" },
-          { "rbt12_ate": "720000.00", "aliquota_nominal": "13.5", "parcela_a_deduzir": "17640.00" },
-          { "rbt12_ate": "1800000.00", "aliquota_nominal": "16", "parcela_a_deduzir": "35640.00" },
-          { "rbt12_ate": "3600000.00", "aliquota_nominal": "21", "parcela_a_deduzir": "125640.00" },
-          { "rbt12_ate": "4800000.00", "aliquota_nominal": "33", "parcela_a_deduzir": "648000.00" }
+          {
+            "rbt12_ate": "180000.00",
+            "aliquota_nominal": "6",
+            "parcela_a_deduzir": "0.00"
+          },
+          {
+            "rbt12_ate": "360000.00",
+            "aliquota_nominal": "11.2",
+            "parcela_a_deduzir": "9360.00"
+          },
+          {
+            "rbt12_ate": "720000.00",
+            "aliquota_nominal": "13.5",
+            "parcela_a_deduzir": "17640.00"
+          },
+          {
+            "rbt12_ate": "1800000.00",
+            "aliquota_nominal": "16",
+            "parcela_a_deduzir": "35640.00"
+          },
+          {
+            "rbt12_ate": "3600000.00",
+            "aliquota_nominal": "21",
+            "parcela_a_deduzir": "125640.00"
+          },
+          {
+            "rbt12_ate": "4800000.00",
+            "aliquota_nominal": "33",
+            "parcela_a_deduzir": "648000.00"
+          }
         ],
         "V": [
-          { "rbt12_ate": "180000.00", "aliquota_nominal": "15.5", "parcela_a_deduzir": "0.00" },
-          { "rbt12_ate": "360000.00", "aliquota_nominal": "18", "parcela_a_deduzir": "4500.00" },
-          { "rbt12_ate": "720000.00", "aliquota_nominal": "19.5", "parcela_a_deduzir": "9900.00" },
-          { "rbt12_ate": "1800000.00", "aliquota_nominal": "20.5", "parcela_a_deduzir": "17100.00" },
-          { "rbt12_ate": "3600000.00", "aliquota_nominal": "23", "parcela_a_deduzir": "62100.00" },
-          { "rbt12_ate": "4800000.00", "aliquota_nominal": "30.5", "parcela_a_deduzir": "540000.00" }
+          {
+            "rbt12_ate": "180000.00",
+            "aliquota_nominal": "15.5",
+            "parcela_a_deduzir": "0.00"
+          },
+          {
+            "rbt12_ate": "360000.00",
+            "aliquota_nominal": "18",
+            "parcela_a_deduzir": "4500.00"
+          },
+          {
+            "rbt12_ate": "720000.00",
+            "aliquota_nominal": "19.5",
+            "parcela_a_deduzir": "9900.00"
+          },
+          {
+            "rbt12_ate": "1800000.00",
+            "aliquota_nominal": "20.5",
+            "parcela_a_deduzir": "17100.00"
+          },
+          {
+            "rbt12_ate": "3600000.00",
+            "aliquota_nominal": "23",
+            "parcela_a_deduzir": "62100.00"
+          },
+          {
+            "rbt12_ate": "4800000.00",
+            "aliquota_nominal": "30.5",
+            "parcela_a_deduzir": "540000.00"
+          }
         ]
       },
       "reparticao_dos_tributos": {
@@ -75,8 +123,9 @@
       },
       "vencimento_das": {
         "dia_do_mes_seguinte": 20,
-        "regra_dia_nao_util": "A VALIDAR: prorroga para o próximo dia útil",
-        "fonte": "LC nº 123/2006, art. 21, III"
+        "regra_dia_nao_util": "prorroga",
+        "fonte": "LC nº 123/2006, art. 21, III",
+        "observacao": "A VALIDAR: se o dia 20 não for dia útil, o vencimento passa para o próximo dia útil."
       }
     }
   ]

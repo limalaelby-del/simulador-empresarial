@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { criarEstadoInicial, VERSAO_SAVE_ATUAL } from '../../src/core/estado/estado';
 import { carregarSave, serializarSave } from '../../src/core/estado/save';
+import { processarPeriodo } from '../../src/core/empresa/empresa';
+import { contexto, estadoComEmpresa } from '../ajuda/contexto';
 
 describe('save', () => {
   it('estado inicial começa em 01/01/2026, velocidade 1x, sem posição', () => {
@@ -42,5 +44,54 @@ describe('save', () => {
   ])('recusa save com %s', (_nome, alterar) => {
     const texto = JSON.stringify(alterar(criarEstadoInicial(1) as unknown as Record<string, any>));
     expect(carregarSave(texto).ok).toBe(false);
+  });
+});
+
+describe('save com empresa', () => {
+  it('migra o save da versão 1: abre sem empresa, na tela de criação', () => {
+    const { empresa: _sem, ...v1 } = { ...criarEstadoInicial(5), versaoSave: 1 };
+    const r = carregarSave(JSON.stringify(v1));
+    expect(r.ok).toBe(true);
+    if (r.ok) {
+      expect(r.estado.versaoSave).toBe(VERSAO_SAVE_ATUAL);
+      expect(r.estado.empresa).toBeNull();
+    }
+  });
+
+  it('migra o save da versão 2: a empresa ganha o comercial e o histórico fiscal', () => {
+    const { empresa } = processarPeriodo(estadoComEmpresa(3).empresa!, '2026-01-01', '2026-03-15', contexto);
+    const { comercial: _c, fiscal: _f, ...empresaV2 } = empresa;
+    const v2 = { ...estadoComEmpresa(3), versaoSave: 2, tempo: { data: '2026-03-15', fracaoDia: 0, velocidade: 1 }, empresa: empresaV2 };
+    const r = carregarSave(JSON.stringify(v2));
+    expect(r.ok).toBe(true);
+    if (r.ok) {
+      const e = r.estado.empresa!;
+      expect(r.estado.versaoSave).toBe(3);
+      expect(e.comercial).toMatchObject({ reputacao: 50, oportunidades: [], projetos: [], notas: [], proximaOportunidadeEm: '2026-03-15' });
+      expect(e.fiscal.map((a) => [a.competencia, a.receita, a.das])).toEqual([
+        ['2026-01', 0, 0],
+        ['2026-02', 0, 0],
+      ]);
+      expect(e.saldo).toBe(empresa.saldo);
+    }
+  });
+
+  it('salva e carrega a empresa com extrato e contas', () => {
+    const { empresa } = processarPeriodo(estadoComEmpresa(3).empresa!, '2026-01-01', '2026-03-15', contexto);
+    const estado = { ...estadoComEmpresa(3), empresa };
+    expect(carregarSave(serializarSave(estado))).toEqual({ ok: true, estado });
+  });
+
+  it.each([
+    ['saldo com fração de centavo', (e: Record<string, any>) => ({ ...e, empresa: { ...e.empresa, saldo: 10.5 } })],
+    ['sem dados', (e: Record<string, any>) => ({ ...e, empresa: { ...e.empresa, dados: null } })],
+    ['competência inválida', (e: Record<string, any>) => ({ ...e, empresa: { ...e.empresa, ultimaCompetenciaGerada: '2026-13' } })],
+    ['lançamento quebrado', (e: Record<string, any>) => ({ ...e, empresa: { ...e.empresa, extrato: [{ valor: 'x' }] } })],
+    ['sem comercial', (e: Record<string, any>) => ({ ...e, empresa: { ...e.empresa, comercial: undefined } })],
+    ['reputação fora da escala', (e: Record<string, any>) => ({ ...e, empresa: { ...e.empresa, comercial: { ...e.empresa.comercial, reputacao: 150 } } })],
+    ['nota quebrada', (e: Record<string, any>) => ({ ...e, empresa: { ...e.empresa, comercial: { ...e.empresa.comercial, notas: [{ numero: 1, valor: 1.5 }] } } })],
+    ['sem histórico fiscal', (e: Record<string, any>) => ({ ...e, empresa: { ...e.empresa, fiscal: null } })],
+  ])('recusa empresa com %s', (_nome, estragar) => {
+    expect(carregarSave(JSON.stringify(estragar(estadoComEmpresa(1)))).ok).toBe(false);
   });
 });

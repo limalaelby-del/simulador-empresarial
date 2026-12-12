@@ -21,6 +21,8 @@ export interface DataMovel {
   deslocamento_dias: number;
   nome: string;
   tipo: string;
+  /** Falso quando os bancos não abrem nessa data (ex.: Carnaval). */
+  expediente_bancario: boolean;
 }
 
 export interface VigenciaFeriados extends VigenciaBase {
@@ -41,7 +43,13 @@ export interface DataEspecial {
   /** "feriado" para os fixos; para os móveis, o tipo da tabela. */
   tipo: string;
   semExpediente: boolean;
+  /** Feriado para fins legais (contagem de dia útil trabalhista). */
+  feriadoLegal: boolean;
+  semExpedienteBancario: boolean;
 }
+
+/** O que fazer quando um vencimento cai em dia sem expediente bancário. */
+export type RegraDiaNaoUtil = 'antecipa' | 'prorroga';
 
 /** Domingo de Páscoa (algoritmo gregoriano anônimo de Meeus/Jones/Butcher). */
 export function domingoDePascoa(ano: number): DataISO {
@@ -73,12 +81,17 @@ export function datasEspeciaisDoAno(ano: number, tabela: TabelaFeriados, regras:
     nome: f.nome,
     tipo: 'feriado',
     semExpediente: true,
+    feriadoLegal: true,
+    semExpedienteBancario: true,
   }));
   const moveis: DataEspecial[] = vigencia.datas_moveis_relativas_a_pascoa.map((m) => ({
     data: somarDias(pascoa, m.deslocamento_dias),
     nome: m.nome,
     tipo: m.tipo,
     semExpediente: regras.tiposMoveisSemExpediente.includes(m.tipo),
+    // Ponto facultativo não é feriado; feriado religioso municipal é tratado como feriado (D-016).
+    feriadoLegal: m.tipo !== 'ponto_facultativo',
+    semExpedienteBancario: !m.expediente_bancario,
   }));
   return [...fixos, ...moveis].sort((x, y) => (x.data < y.data ? -1 : x.data > y.data ? 1 : 0));
 }
@@ -112,6 +125,42 @@ export class Calendario {
     if (ehFimDeSemana(data)) return false;
     const especial = this.dataEspecial(data);
     return !(especial?.semExpediente ?? false);
+  }
+
+  /** Dia com expediente bancário: segunda a sexta, fora de feriados e de datas sem banco (ex.: Carnaval). */
+  temExpedienteBancario(data: DataISO): boolean {
+    if (ehFimDeSemana(data)) return false;
+    return !(this.dataEspecial(data)?.semExpedienteBancario ?? false);
+  }
+
+  /**
+   * Dia útil para prazos trabalhistas (ex.: salário até o 5º dia útil): de
+   * segunda a sábado, fora dos feriados. O sábado conta (IN SIT/MTb nº 1/1989).
+   */
+  ehDiaUtilTrabalhista(data: DataISO): boolean {
+    if (diaDaSemana(data) === 0) return false;
+    return !(this.dataEspecial(data)?.feriadoLegal ?? false);
+  }
+
+  /** Move um vencimento que cai em dia sem banco para o dia bancário anterior ou seguinte. */
+  ajustarVencimento(data: DataISO, regra: RegraDiaNaoUtil): DataISO {
+    const passo = regra === 'antecipa' ? -1 : 1;
+    let atual = data;
+    for (let i = 0; i < 31 && !this.temExpedienteBancario(atual); i++) atual = somarDias(atual, passo);
+    return atual;
+  }
+
+  /** O n-ésimo dia útil trabalhista do mês (1 = primeiro). */
+  enesimoDiaUtil(ano: number, mes: number, n: number): DataISO {
+    if (!Number.isInteger(n) || n < 1) throw new RangeError('n deve ser um inteiro positivo');
+    let atual = formatarISO({ ano, mes, dia: 1 });
+    let contados = 0;
+    for (;;) {
+      if (this.ehDiaUtilTrabalhista(atual)) contados += 1;
+      if (contados === n) return atual;
+      atual = somarDias(atual, 1);
+      if (Number(atual.slice(5, 7)) !== mes) throw new RangeError(`O mês ${mes}/${ano} não tem ${n} dias úteis`);
+    }
   }
 
   /** Descrição curta do tipo de dia, para a interface. */

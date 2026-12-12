@@ -12,12 +12,12 @@ function arquivosTs(pasta: string): string[] {
 }
 
 describe('arquitetura (D-003)', () => {
-  it('o núcleo (src/core) não depende de Phaser, React, navegador nem dos JSON legais', () => {
+  it('o núcleo (src/core) não depende de Phaser, React, navegador nem dos arquivos de dados', () => {
     const proibidos = [
       /from ['"]phaser['"]/,
       /from ['"]react/,
       /from ['"][^'"]*\/(app|ui|mundo|persistencia)\//,
-      /from ['"][^'"]*data\/legislacao/,
+      /from ['"][^'"]*data\/(legislacao|economia|segmentos)/,
       /\b(window|document|localStorage|indexedDB|requestAnimationFrame)\b/,
       /\bnew Date\(|Date\.now\(|Math\.random\(/,
     ];

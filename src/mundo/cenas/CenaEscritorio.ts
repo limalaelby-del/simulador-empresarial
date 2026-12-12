@@ -221,7 +221,7 @@ export class CenaEscritorio extends Phaser.Scene {
       return;
     }
     const { coluna, linha, tipo } = objeto;
-    this.controlador.definirDica({ id: `${coluna},${linha}`, titulo: tipo.interativo.titulo, texto: tipo.interativo.texto });
+    this.controlador.definirDica({ id: `${coluna},${linha}`, ...tipo.interativo });
     this.destaque.setPosition(coluna * TAMANHO_TILE, linha * TAMANHO_TILE).setVisible(true);
     const rotulo = `E  ${tipo.interativo.titulo}`;
     if (this.textoDica.text !== rotulo) {

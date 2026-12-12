@@ -1,20 +1,26 @@
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import type { ControladorJogo } from '../app/controlador';
 import { tabelasComStatus, type Legislacao } from '../app/legislacao';
+import type { ContextoEmpresa } from '../core/empresa/tipos';
 import type { Calendario } from '../core/tempo/calendario';
 import { iniciarMundo } from '../mundo/iniciarMundo';
 import { BarraSuperior } from './componentes/BarraSuperior';
 import { DialogoInteracao } from './componentes/DialogoInteracao';
+import { Notificacoes } from './componentes/Notificacoes';
 import { Rodape } from './componentes/Rodape';
+import { DialogoFechamento } from './empresa/DialogoFechamento';
+import { PainelEmpresa } from './empresa/PainelEmpresa';
+import { TelaCriacaoEmpresa } from './empresa/TelaCriacaoEmpresa';
 
 interface Props {
   controlador: ControladorJogo;
   calendario: Calendario;
   legislacao: Legislacao;
+  contexto: ContextoEmpresa;
   avisosIniciais: string[];
 }
 
-export function App({ controlador, calendario, legislacao, avisosIniciais }: Props) {
+export function App({ controlador, calendario, legislacao, contexto, avisosIniciais }: Props) {
   const instantaneo = useSyncExternalStore(controlador.assinar, controlador.obterInstantaneo);
   const [avisos, setAvisos] = useState(avisosIniciais);
   const areaDoMundo = useRef<HTMLDivElement>(null);
@@ -33,6 +39,7 @@ export function App({ controlador, calendario, legislacao, avisosIniciais }: Pro
   }, []);
 
   useEffect(() => controlador.iniciarLaco(), [controlador]);
+  const dispensar = useCallback((id: number) => controlador.dispensarNotificacao(id), [controlador]);
 
   useEffect(() => {
     if (!areaDoMundo.current) return;
@@ -45,9 +52,11 @@ export function App({ controlador, calendario, legislacao, avisosIniciais }: Pro
       if (evento.repeat) return;
       if (evento.key === 'Escape') {
         controlador.fecharInteracao();
+        controlador.fecharFechamento();
         return;
       }
-      if (controlador.obterInstantaneo().interacao) return;
+      const atual = controlador.obterInstantaneo();
+      if (atual.interacao || atual.fechamento || !atual.empresa) return;
       if (evento.code === 'Space') {
         evento.preventDefault();
         controlador.alternarPausa();
@@ -60,10 +69,12 @@ export function App({ controlador, calendario, legislacao, avisosIniciais }: Pro
   }, [controlador]);
 
   const pendentes = tabelasComStatus(legislacao, 'A VALIDAR');
+  const { interacao, fechamento, empresa } = instantaneo;
+  const janelaAberta = interacao !== null || fechamento !== null;
 
   return (
     <div className="app">
-      <BarraSuperior controlador={controlador} instantaneo={instantaneo} calendario={calendario} />
+      <BarraSuperior controlador={controlador} instantaneo={instantaneo} calendario={calendario} contexto={contexto} />
       {avisos.length > 0 && (
         <div className="avisos" role="alert">
           {avisos.map((aviso) => (
@@ -76,10 +87,37 @@ export function App({ controlador, calendario, legislacao, avisosIniciais }: Pro
       )}
       <main className="mundo">
         <div className="mundo-canvas" ref={areaDoMundo} onPointerDown={() => window.focus()} />
-        {!comFoco && !instantaneo.interacao && <div className="aviso-foco">Clique no escritório para usar o teclado</div>}
-        {instantaneo.tempo.velocidade === 0 && !instantaneo.interacao && <div className="selo-pausa">PAUSADO</div>}
-        {instantaneo.interacao && (
-          <DialogoInteracao objeto={instantaneo.interacao} aoFechar={() => controlador.fecharInteracao()} />
+        {empresa && !comFoco && !janelaAberta && <div className="aviso-foco">Clique no escritório para usar o teclado</div>}
+        {empresa && instantaneo.tempo.velocidade === 0 && !janelaAberta && <div className="selo-pausa">PAUSADO</div>}
+        {empresa && <Notificacoes notificacoes={instantaneo.notificacoes} aoDispensar={dispensar} />}
+        {interacao && empresa && interacao.acao ? (
+          <PainelEmpresa
+            empresa={empresa}
+            contexto={contexto}
+            data={instantaneo.tempo.data}
+            abaInicial={interacao.acao === 'documentos' ? 'empresa' : interacao.acao === 'clientes' ? 'clientes' : 'resumo'}
+            aoFechar={() => controlador.fecharInteracao()}
+            aoAlterarProLabore={(valor) => controlador.alterarProLabore(valor)}
+            aoResponderProposta={(id, valor) => controlador.responderProposta(id, valor)}
+            aoRecusarProposta={(id) => controlador.recusarProposta(id)}
+          />
+        ) : (
+          interacao && <DialogoInteracao objeto={interacao} aoFechar={() => controlador.fecharInteracao()} />
+        )}
+        {fechamento && empresa && !interacao && (
+          <DialogoFechamento
+            fechamento={fechamento}
+            empresa={empresa}
+            contexto={contexto}
+            aoFechar={() => controlador.fecharFechamento()}
+          />
+        )}
+        {!empresa && (
+          <TelaCriacaoEmpresa
+            contexto={contexto}
+            data={instantaneo.tempo.data}
+            aoCriar={(dados) => controlador.criarEmpresa(dados)}
+          />
         )}
       </main>
       <Rodape tabelasPendentes={pendentes} />

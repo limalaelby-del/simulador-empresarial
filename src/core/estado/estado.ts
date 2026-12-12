@@ -4,10 +4,11 @@
  */
 
 import { DATA_INICIAL_JOGO } from '../config/jogo';
+import type { EstadoEmpresa } from '../empresa/tipos';
 import { criarEstadoRng, type EstadoRng } from '../rng/rng';
 import type { EstadoTempo } from '../tempo/relogio';
 
-export const VERSAO_SAVE_ATUAL = 1;
+export const VERSAO_SAVE_ATUAL = 3;
 
 export type Direcao = 'cima' | 'baixo' | 'esquerda' | 'direita';
 
@@ -27,6 +28,8 @@ export interface EstadoJogo {
     /** null = ainda não posicionado; a cena usa o ponto inicial do mapa. */
     jogador: EstadoJogador | null;
   };
+  /** null = a empresa ainda não foi criada; o relógio fica parado até lá. */
+  empresa: EstadoEmpresa | null;
 }
 
 export function criarEstadoInicial(seed: number): EstadoJogo {
@@ -36,5 +39,6 @@ export function criarEstadoInicial(seed: number): EstadoJogo {
     rng: criarEstadoRng(seed),
     tempo: { data: DATA_INICIAL_JOGO, fracaoDia: 0, velocidade: 1 },
     mundo: { jogador: null },
+    empresa: null,
   };
 }

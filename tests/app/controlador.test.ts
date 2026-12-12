@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { CHAVE_SAVE, ControladorJogo } from '../../src/app/controlador';
 import { criarEstadoInicial } from '../../src/core/estado/estado';
+import { calendario, contexto, dadosDeExemplo, estadoComEmpresa } from '../ajuda/contexto';
 import { carregarSave } from '../../src/core/estado/save';
 import type { CalendarioExpediente } from '../../src/core/tempo/relogio';
 import { ArmazenamentoMemoria } from '../../src/persistencia/armazenamento';
@@ -10,7 +11,7 @@ const objeto = { id: '4,3', titulo: 'Seu computador', texto: '...' };
 
 function criar() {
   const armazenamento = new ArmazenamentoMemoria();
-  const controlador = new ControladorJogo(criarEstadoInicial(1), sempreExpediente, armazenamento);
+  const controlador = new ControladorJogo(estadoComEmpresa(1), sempreExpediente, armazenamento, contexto);
   return { controlador, armazenamento };
 }
 
@@ -128,10 +129,125 @@ describe('controlador do jogo', () => {
   it('registra erro de gravação sem travar o jogo', async () => {
     const armazenamento = new ArmazenamentoMemoria();
     armazenamento.gravar = () => Promise.reject(new Error('disco cheio'));
-    const controlador = new ControladorJogo(criarEstadoInicial(1), sempreExpediente, armazenamento);
+    const controlador = new ControladorJogo(estadoComEmpresa(1), sempreExpediente, armazenamento, contexto);
     await controlador.salvar();
     expect(controlador.obterInstantaneo().erroAoSalvar).toBe('disco cheio');
     controlador.passo(100);
     expect(controlador.obterEstado().tempo.fracaoDia).toBeGreaterThan(0);
+  });
+});
+
+describe('controlador com a empresa', () => {
+  function semEmpresa() {
+    const armazenamento = new ArmazenamentoMemoria();
+    const controlador = new ControladorJogo(criarEstadoInicial(1), calendario, armazenamento, contexto);
+    return { controlador, armazenamento };
+  }
+
+  it('o relógio fica parado até a empresa ser criada', () => {
+    const { controlador } = semEmpresa();
+    controlador.passo(200);
+    controlador.definirVelocidade(4);
+    expect(controlador.obterEstado().tempo.fracaoDia).toBe(0);
+    expect(controlador.entradaDoJogadorAtiva()).toBe(false);
+  });
+
+  it('criar a empresa liga o relógio e salva', async () => {
+    const { controlador, armazenamento } = semEmpresa();
+    controlador.criarEmpresa(dadosDeExemplo());
+    controlador.passo(200);
+    expect(controlador.obterEstado().tempo.fracaoDia).toBeGreaterThan(0);
+    expect(controlador.obterInstantaneo().empresa?.saldo).toBe(9_820_000);
+    await controlador.salvar();
+    expect((await lerSalvo(armazenamento)).empresa?.dados.nomeFantasia).toBe('Pixel');
+  });
+
+  it('dados inválidos não criam a empresa', () => {
+    const { controlador } = semEmpresa();
+    expect(() => controlador.criarEmpresa(dadosDeExemplo({ razaoSocial: '' }))).toThrow();
+    expect(controlador.obterEstado().empresa).toBeNull();
+  });
+
+  it('o fechamento do mês pausa o jogo e continuar retoma a velocidade', () => {
+    const { controlador } = semEmpresa();
+    controlador.criarEmpresa(dadosDeExemplo());
+    controlador.definirVelocidade(4);
+    for (let i = 0; i < 2000 && !controlador.obterInstantaneo().fechamento; i++) controlador.passo(250);
+    const { fechamento, tempo } = controlador.obterInstantaneo();
+    expect(fechamento?.competencia).toBe('2026-01');
+    expect(tempo.data).toBe('2026-02-01');
+    expect(tempo.velocidade).toBe(0);
+    controlador.fecharFechamento();
+    expect(controlador.obterInstantaneo().tempo.velocidade).toBe(4);
+  });
+
+  it('pagamentos viram notificações', () => {
+    const { controlador } = semEmpresa();
+    controlador.criarEmpresa(dadosDeExemplo());
+    controlador.definirVelocidade(4);
+    for (let i = 0; i < 2000 && controlador.obterEstado().tempo.data < '2026-01-31'; i++) controlador.passo(250);
+    const textos = controlador.obterInstantaneo().notificacoes.map((n) => n.texto);
+    expect(textos.some((t) => t.startsWith('Pago: Pró-labore 01/2026'))).toBe(true);
+  });
+
+  it('conta no vermelho pausa o jogo e mostra um alerta', () => {
+    const armazenamento = new ArmazenamentoMemoria();
+    const controlador = new ControladorJogo(criarEstadoInicial(1), calendario, armazenamento, contexto);
+    controlador.criarEmpresa(dadosDeExemplo({ capitalInicial: 5_000_000 }));
+    controlador.definirVelocidade(4);
+    for (let i = 0; i < 20_000; i++) {
+      if (controlador.obterInstantaneo().fechamento) controlador.fecharFechamento();
+      if ((controlador.obterEstado().empresa?.saldo ?? 0) < 0) break;
+      controlador.passo(250);
+    }
+    if (controlador.obterInstantaneo().fechamento) controlador.fecharFechamento();
+    expect(controlador.obterEstado().empresa!.saldo).toBeLessThan(0);
+    expect(controlador.obterInstantaneo().tempo.velocidade).toBe(0);
+    expect(controlador.obterInstantaneo().notificacoes.some((n) => n.tipo === 'alerta')).toBe(true);
+  });
+
+  it('alterar o pró-labore abaixo do mínimo é recusado', () => {
+    const { controlador } = semEmpresa();
+    controlador.criarEmpresa(dadosDeExemplo());
+    expect(() => controlador.alterarProLabore(100_000)).toThrow(RangeError);
+    controlador.alterarProLabore(600_000);
+    expect(controlador.obterEstado().empresa!.dados.proLabore).toBe(600_000);
+  });
+
+  it('clientes chegam pela recepção, avisam e o jogador fecha contrato', async () => {
+    const armazenamento = new ArmazenamentoMemoria();
+    const controlador = new ControladorJogo(criarEstadoInicial(1), calendario, armazenamento, contexto);
+    controlador.criarEmpresa(dadosDeExemplo());
+    controlador.definirVelocidade(4);
+    for (let i = 0; i < 5000 && controlador.obterEstado().empresa!.comercial.oportunidades.length === 0; i++) controlador.passo(250);
+    const empresa = controlador.obterEstado().empresa!;
+    expect(empresa.comercial.oportunidades).toHaveLength(1);
+    expect(controlador.obterInstantaneo().notificacoes.some((n) => n.texto.startsWith('Novo cliente:'))).toBe(true);
+    expect(controlador.obterEstado().rng).not.toBe(criarEstadoInicial(1).rng);
+
+    const o = empresa.comercial.oportunidades[0]!;
+    expect(controlador.responderProposta(o.id, o.valorSugerido)).toEqual({ aceita: true, projeto: expect.anything() });
+    const depois = controlador.obterEstado().empresa!;
+    expect(depois.comercial.projetos).toHaveLength(1);
+    expect(controlador.obterInstantaneo().notificacoes.at(-1)!.texto).toMatch(/^Contrato fechado com/);
+    await controlador.salvar();
+    expect((await lerSalvo(armazenamento)).empresa!.comercial.projetos).toHaveLength(1);
+  });
+
+  it('pedir mais que o cliente aceita faz ele desistir; recusar tira o pedido', () => {
+    const controlador = new ControladorJogo(criarEstadoInicial(1), calendario, new ArmazenamentoMemoria(), contexto);
+    controlador.criarEmpresa(dadosDeExemplo());
+    controlador.definirVelocidade(4);
+    for (let i = 0; i < 20_000 && controlador.obterEstado().empresa!.comercial.oportunidades.length < 2; i++) {
+      if (controlador.obterInstantaneo().fechamento) controlador.fecharFechamento();
+      controlador.passo(250);
+    }
+    const [a, b] = controlador.obterEstado().empresa!.comercial.oportunidades;
+    expect(controlador.responderProposta(a!.id, a!.valorMaximo + 1)).toEqual({ aceita: false });
+    controlador.recusarProposta(b!.id);
+    const c = controlador.obterEstado().empresa!.comercial;
+    expect(c.oportunidades.map((o) => o.id)).not.toContain(a!.id);
+    expect(c.oportunidades.map((o) => o.id)).not.toContain(b!.id);
+    expect(c.projetos).toEqual([]);
   });
 });

@@ -19,10 +19,22 @@
         "metodo": "progressivo_por_faixa",
         "descricao_metodo": "Cada alíquota incide apenas sobre a parcela do salário de contribuição dentro da sua faixa; o desconto é a soma das parcelas.",
         "faixas": [
-          { "ate": "1621.00", "aliquota": "7.5" },
-          { "ate": "2902.84", "aliquota": "9" },
-          { "ate": "4354.27", "aliquota": "12" },
-          { "ate": "8475.55", "aliquota": "14" }
+          {
+            "ate": "1621.00",
+            "aliquota": "7.5"
+          },
+          {
+            "ate": "2902.84",
+            "aliquota": "9"
+          },
+          {
+            "ate": "4354.27",
+            "aliquota": "12"
+          },
+          {
+            "ate": "8475.55",
+            "aliquota": "14"
+          }
         ],
         "teto_salario_contribuicao": "8475.55"
       },
@@ -33,7 +45,15 @@
         "fonte": [
           "Lei nº 8.212/1991, arts. 21 e 30",
           "Lei nº 10.666/2003, art. 4º"
-        ]
+        ],
+        "recolhimento": {
+          "responsavel": "empresa (retém do pró-labore e recolhe)",
+          "guia": "DARF gerado pela DCTFWeb",
+          "dia_do_mes_seguinte": 20,
+          "regra_dia_nao_util": "antecipa",
+          "fonte": "Lei nº 8.212/1991, art. 30, I, b; Lei nº 10.666/2003, art. 4º",
+          "observacao": "A VALIDAR: prazo do dia 20 do mês seguinte à competência, antecipado se não houver expediente bancário."
+        }
       },
       "patronal_sobre_pro_labore": {
         "aliquota": "20",

@@ -1,0 +1,38 @@
+{
+  "tabela": "naturezas_juridicas",
+  "status": "A VALIDAR",
+  "descricao": "Tipos de empresa que o jogador pode abrir na V1 e o que muda entre eles.",
+  "vigencias": [
+    {
+      "inicio": "2021-08-27",
+      "fim": null,
+      "fonte": [
+        "Código Civil, arts. 966 e 1.052 (com redação da Lei nº 13.874/2019)",
+        "Lei nº 14.195/2021 (fim da EIRELI, convertida em sociedade limitada)",
+        "LC nº 123/2006, art. 18-A (MEI)"
+      ],
+      "tipos": [
+        {
+          "codigo": "slu",
+          "sigla": "SLU",
+          "nome": "Sociedade Limitada Unipessoal",
+          "responsabilidade": "limitada",
+          "resumo": "Um único dono. O patrimônio pessoal fica separado do da empresa: em regra, as dívidas da empresa não alcançam os bens do dono.",
+          "fonte": "Código Civil, art. 1.052, §§ 1º e 2º"
+        },
+        {
+          "codigo": "ei",
+          "sigla": "EI",
+          "nome": "Empresário Individual",
+          "responsabilidade": "ilimitada",
+          "resumo": "O dono e a empresa são a mesma pessoa perante a lei. Se a empresa tiver dívidas, os bens pessoais do dono podem ser usados para pagá-las.",
+          "fonte": "Código Civil, art. 966"
+        }
+      ],
+      "observacoes": [
+        "Sociedade limitada com sócios (LTDA) fica para versões futuras.",
+        "O MEI depende de a atividade estar na lista permitida; ver o arquivo do segmento em data/segmentos/."
+      ]
+    }
+  ]
+}

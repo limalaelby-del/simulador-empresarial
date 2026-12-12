@@ -77,7 +77,11 @@ Os valores de 2026 foram estimados aplicando o reajuste de 2026 sobre a tabela d
 | [ ] | Tabela do Anexo V (6 faixas) | 15,5% … 30,5% | Alta |
 | [ ] | Fator R: limite de 28% e composição da folha | — | Alta |
 | [ ] | Desenvolvimento de software sob encomenda sujeito ao Fator R (inciso exato do art. 18) | — | Média |
-| [ ] | Regra de RBT12 no início de atividade | — | Média |
+| [ ] | Regra de RBT12 no início de atividade: 1º mês = receita do mês × 12; do 2º ao 12º = média dos meses anteriores × 12 | — | Média |
+| [ ] | Meses anteriores todos sem receita: o jogo usa a receita do próprio mês × 12 | assumido | **Baixa** |
+| [ ] | Fator R no início de atividade: mesma janela de meses do RBT12 (no 1º mês, folha e receita do próprio mês) | assumido | Média |
+| [ ] | Receita do mês = notas fiscais emitidas no mês (regime de competência, sem opção pelo regime de caixa) | assumido | Média |
+| [ ] | Folha do Fator R hoje = só o pró-labore bruto (salários, 13º, FGTS e CPP entram com os funcionários) | — | Alta |
 | [ ] | CPP e RAT dentro do DAS; isenção de terceiros | — | Alta |
 | [ ] | Vencimento do DAS: dia 20 do mês seguinte | — | Alta |
 | [ ] | Regra quando o dia 20 não é útil | assumido: prorroga | **Baixa** |
@@ -124,6 +128,33 @@ Esta tabela foi preenchida com base em notícias de outubro de 2026 sobre o fim 
 | [ ] | 9 feriados fixos, incluindo 20/11 | Alta |
 | [ ] | Carnaval e Corpus Christi como ponto facultativo | Alta |
 | [ ] | Decisão de jogo: tratar datas móveis como dias não úteis? | — |
+
+## 9. `naturezas_juridicas.json`
+
+| ✓ | Item | Confiança |
+|---|---|---|
+| [ ] | SLU: um sócio, responsabilidade limitada (Código Civil, art. 1.052, §§ 1º e 2º) | Alta |
+| [ ] | EI: responsabilidade ilimitada (Código Civil, art. 966) | Alta |
+
+## 10. Regras de recolhimento e calendário bancário (etapa 3)
+
+| ✓ | Item | Onde | Confiança |
+|---|---|---|---|
+| [ ] | INSS retido do pró-labore: dia 20 do mês seguinte, antecipa se não for dia útil | `inss.json` | Alta |
+| [ ] | IRRF retido: dia 20 do mês seguinte ao pagamento, antecipa | `irrf.json` | Média |
+| [ ] | INSS e IRRF do pró-labore recolhidos juntos no DARF da DCTFWeb | `inss.json` | Média |
+| [ ] | FGTS (FGTS Digital): dia 20, antecipa | `fgts.json` | Média |
+| [ ] | DAS: dia 20, prorroga para o próximo dia útil | `simples_nacional.json` | **Baixa** |
+| [ ] | Bancos fechados no Carnaval (segunda e terça) e na Sexta-feira da Paixão; abertos no Corpus Christi | `feriados_nacionais.json` | **Baixa** |
+| [ ] | Sábado conta como dia útil para o prazo do salário (IN SIT/MTb nº 1/1989) | código do calendário | Média |
+
+## 11. `data/segmentos/desenvolvimento_software.json`
+
+| ✓ | Item | Valor | Confiança |
+|---|---|---|---|
+| [ ] | CNAE | 6201-5/01 | Alta |
+| [ ] | **Atividade não permitida ao MEI** | Resolução CGSN nº 140/2018, Anexo XI | Média |
+| [ ] | Anexo V, ou III com Fator R de 28% ou mais | LC nº 123/2006, art. 18, § 5º-I e § 5º-J | Alta |
 
 ## Fora da V1 (registrado para o futuro)
 

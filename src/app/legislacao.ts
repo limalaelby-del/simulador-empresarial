@@ -6,6 +6,9 @@
 import { validarTabelaLegal, type StatusTabela, type TabelaLegal } from '../core/legislacao/tabelas';
 import type { VigenciaFeriados } from '../core/tempo/calendario';
 import type { VigenciaJornada } from '../core/trabalho/escala';
+import type { LegislacaoEmpresa, VigenciaNaturezas } from '../core/empresa/tipos';
+import type { VigenciaInss, VigenciaIrrf, VigenciaSalarioMinimo } from '../core/tributos/proLabore';
+import type { VigenciaSimples } from '../core/tributos/simples';
 
 import salarioMinimo from '../../data/legislacao/salario_minimo.json';
 import inss from '../../data/legislacao/inss.json';
@@ -15,6 +18,7 @@ import simplesNacional from '../../data/legislacao/simples_nacional.json';
 import clt from '../../data/legislacao/clt.json';
 import feriadosNacionais from '../../data/legislacao/feriados_nacionais.json';
 import jornada from '../../data/legislacao/jornada.json';
+import naturezasJuridicas from '../../data/legislacao/naturezas_juridicas.json';
 
 const BRUTAS: Record<string, unknown> = {
   salario_minimo: salarioMinimo,
@@ -25,11 +29,14 @@ const BRUTAS: Record<string, unknown> = {
   clt,
   feriados_nacionais: feriadosNacionais,
   jornada,
+  naturezas_juridicas: naturezasJuridicas,
 };
 
 export interface Legislacao {
   feriados: TabelaLegal<VigenciaFeriados>;
   jornada: TabelaLegal<VigenciaJornada>;
+  /** Tabelas usadas pela empresa (pró-labore, tipos de empresa, Simples Nacional). */
+  empresa: LegislacaoEmpresa;
   /** Todas as tabelas validadas, para consulta de status. */
   todas: Record<string, TabelaLegal>;
 }
@@ -42,6 +49,13 @@ export function carregarLegislacao(): Legislacao {
   return {
     feriados: todas.feriados_nacionais as TabelaLegal<VigenciaFeriados>,
     jornada: todas.jornada as TabelaLegal<VigenciaJornada>,
+    empresa: {
+      inss: todas.inss as TabelaLegal<VigenciaInss>,
+      irrf: todas.irrf as TabelaLegal<VigenciaIrrf>,
+      salarioMinimo: todas.salario_minimo as TabelaLegal<VigenciaSalarioMinimo>,
+      naturezas: todas.naturezas_juridicas as TabelaLegal<VigenciaNaturezas>,
+      simples: todas.simples_nacional as TabelaLegal<VigenciaSimples>,
+    },
     todas,
   };
 }

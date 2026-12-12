@@ -1,7 +1,9 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { CHAVE_SAVE, CHAVE_SAVE_CORROMPIDO, ControladorJogo } from './app/controlador';
+import { carregarEconomia } from './app/economia';
 import { carregarLegislacao } from './app/legislacao';
+import type { ContextoEmpresa } from './core/empresa/tipos';
 import { REGRAS_EXPEDIENTE } from './core/config/jogo';
 import { criarEstadoInicial, type EstadoJogo } from './core/estado/estado';
 import { carregarSave } from './core/estado/save';
@@ -24,6 +26,7 @@ async function iniciar(): Promise<void> {
   try {
     const legislacao = carregarLegislacao();
     const calendario = new Calendario(legislacao.feriados, REGRAS_EXPEDIENTE);
+    const contexto: ContextoEmpresa = { calendario, legislacao: legislacao.empresa, economia: carregarEconomia() };
     const armazenamento = await criarArmazenamento();
 
     const avisos: string[] = [];
@@ -42,7 +45,7 @@ async function iniciar(): Promise<void> {
       avisos.push('Este navegador não permite salvar dados. O progresso será perdido ao fechar a página.');
     }
 
-    const controlador = new ControladorJogo(estado ?? criarEstadoInicial(novaSeed()), calendario, armazenamento);
+    const controlador = new ControladorJogo(estado ?? criarEstadoInicial(novaSeed()), calendario, armazenamento, contexto);
     if (estado === null) await controlador.salvar();
 
     // Acesso para depuração e para o script de verificação automática.
@@ -50,7 +53,13 @@ async function iniciar(): Promise<void> {
 
     raiz.render(
       <StrictMode>
-        <App controlador={controlador} calendario={calendario} legislacao={legislacao} avisosIniciais={avisos} />
+        <App
+          controlador={controlador}
+          calendario={calendario}
+          legislacao={legislacao}
+          contexto={contexto}
+          avisosIniciais={avisos}
+        />
       </StrictMode>,
     );
   } catch (erro) {

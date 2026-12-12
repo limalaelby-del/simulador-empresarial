@@ -39,7 +39,7 @@ export interface Aparencia {
   oculos: boolean;
 }
 
-/** Aparência padrão do jogador até a criação de personagem (Fase 3). */
+/** Aparência padrão do dono da empresa. */
 export const APARENCIA_DONO: Aparencia = {
   penteado: 'curto',
   corpo: 'calca',

@@ -2,14 +2,18 @@ import { useState } from 'react';
 import type { ControladorJogo, Instantaneo } from '../../app/controlador';
 import type { Velocidade } from '../../core/config/jogo';
 import { formatarPorExtenso } from '../../core/datas/data';
+import { formatarReais } from '../../core/dinheiro/dinheiro';
+import type { ContextoEmpresa } from '../../core/empresa/tipos';
 import type { Calendario } from '../../core/tempo/calendario';
 import { ehHorarioDeAlmoco, formatarHora } from '../../core/tempo/relogio';
 import { DialogoConfirmacao } from './DialogoConfirmacao';
+import { Logotipo } from './Logotipo';
 
 interface Props {
   controlador: ControladorJogo;
   instantaneo: Instantaneo;
   calendario: Calendario;
+  contexto: ContextoEmpresa;
 }
 
 const BOTOES: { velocidade: Velocidade; rotulo: string; titulo: string }[] = [
@@ -27,8 +31,11 @@ function formatarHoraReal(data: Date): string {
   return data.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
 }
 
-export function BarraSuperior({ controlador, instantaneo, calendario }: Props) {
-  const { tempo, interacao, salvoEm, erroAoSalvar } = instantaneo;
+export function BarraSuperior({ controlador, instantaneo, calendario, contexto }: Props) {
+  const { tempo, interacao, fechamento, empresa, salvoEm, erroAoSalvar } = instantaneo;
+  const corLogo = empresa
+    ? (contexto.economia.inicial.logotipos.cores.find((c) => c.id === empresa.dados.logotipo.cor)?.hex ?? '#888888')
+    : null;
   const dia = calendario.descreverDia(tempo.data);
   const almoco = dia.expediente && ehHorarioDeAlmoco(tempo.fracaoDia);
 
@@ -45,12 +52,22 @@ export function BarraSuperior({ controlador, instantaneo, calendario }: Props) {
   return (
     <header className="barra-superior">
       <div className="marca">
-        <span className="logo" aria-hidden>
-          SE
-        </span>
+        {empresa && corLogo ? (
+          <Logotipo simbolo={empresa.dados.logotipo.simbolo} cor={corLogo} tamanho={36} />
+        ) : (
+          <span className="logo" aria-hidden>
+            SE
+          </span>
+        )}
         <div>
-          <strong>Sua empresa</strong>
-          <small>Versão de testes</small>
+          <strong>{empresa ? empresa.dados.nomeFantasia : 'Simulador Empresarial'}</strong>
+          {empresa ? (
+            <small className={`saldo ${empresa.saldo < 0 ? 'negativo' : ''}`} title="Saldo em conta">
+              {formatarReais(empresa.saldo)}
+            </small>
+          ) : (
+            <small>Versão de testes</small>
+          )}
         </div>
       </div>
 
@@ -71,7 +88,7 @@ export function BarraSuperior({ controlador, instantaneo, calendario }: Props) {
               title={b.titulo}
               aria-pressed={tempo.velocidade === b.velocidade}
               className={tempo.velocidade === b.velocidade ? 'ativo' : ''}
-              disabled={interacao !== null}
+              disabled={interacao !== null || fechamento !== null || empresa === null}
               onClick={() => controlador.definirVelocidade(b.velocidade)}
             >
               {b.rotulo}

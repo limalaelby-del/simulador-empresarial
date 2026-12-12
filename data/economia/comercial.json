@@ -1,0 +1,158 @@
+{
+  "descricao": "Clientes, propostas e projetos de software. Valores de equilíbrio do jogo (não são valores legais).",
+  "preco_hora_referencia": "150.00",
+  "producao_do_dono_minutos_por_dia": 300,
+  "observacao_producao_do_dono": "O dono trabalha 5 das 8h24 do expediente nos projetos; o resto vai para administração, vendas e atendimento.",
+  "reputacao": {
+    "inicial": 50,
+    "minima": 0,
+    "maxima": 100,
+    "entrega_no_prazo": 4,
+    "atraso": -8,
+    "desconto_por_atraso": "10"
+  },
+  "oportunidades": {
+    "maximo_abertas": 3,
+    "validade_dias": 10,
+    "primeira_apos_dias": 2,
+    "intervalo_dias": [
+      5,
+      10
+    ],
+    "observacao_intervalo": "O intervalo é multiplicado por (1,5 − reputação/100): reputação 100 traz clientes duas vezes mais rápido que reputação 50.",
+    "desconto_sugerido": [
+      "0.85",
+      "1.00"
+    ],
+    "teto_negociacao": [
+      "1.00",
+      "1.35"
+    ],
+    "bonus_teto_por_ponto_de_reputacao": "0.004",
+    "arredondar_valor_para": "100.00",
+    "pontualidade_do_cliente": [
+      60,
+      95
+    ],
+    "atraso_de_pagamento_dias": [
+      3,
+      15
+    ]
+  },
+  "condicoes_de_pagamento": [
+    {
+      "id": "metade_assinatura",
+      "rotulo": "50% na assinatura e 50% na entrega",
+      "peso": 60,
+      "parcelas": [
+        {
+          "momento": "assinatura",
+          "percentual": "50",
+          "prazo_dias": 5
+        },
+        {
+          "momento": "entrega",
+          "percentual": "50",
+          "prazo_dias": 30
+        }
+      ]
+    },
+    {
+      "id": "na_entrega",
+      "rotulo": "100% na entrega, para 30 dias",
+      "peso": 40,
+      "parcelas": [
+        {
+          "momento": "entrega",
+          "percentual": "100",
+          "prazo_dias": 30
+        }
+      ]
+    }
+  ],
+  "tipos_de_projeto": [
+    {
+      "id": "site",
+      "nome": "Site institucional",
+      "horas": [
+        60,
+        120
+      ],
+      "fator_prazo": [
+        "1.20",
+        "1.60"
+      ],
+      "peso": 50,
+      "reputacao_minima": 0
+    },
+    {
+      "id": "loja",
+      "nome": "Loja virtual",
+      "horas": [
+        160,
+        300
+      ],
+      "fator_prazo": [
+        "1.00",
+        "1.40"
+      ],
+      "peso": 30,
+      "reputacao_minima": 0
+    },
+    {
+      "id": "sistema",
+      "nome": "Sistema interno",
+      "horas": [
+        300,
+        600
+      ],
+      "fator_prazo": [
+        "0.70",
+        "1.00"
+      ],
+      "peso": 15,
+      "reputacao_minima": 65
+    },
+    {
+      "id": "aplicativo",
+      "nome": "Aplicativo",
+      "horas": [
+        400,
+        800
+      ],
+      "fator_prazo": [
+        "0.60",
+        "0.90"
+      ],
+      "peso": 5,
+      "reputacao_minima": 80
+    }
+  ],
+  "observacao_prazo": "Prazo em dias de expediente = horas ÷ 5 × fator_prazo. Fator acima de 1 cabe no tempo do dono sozinho; abaixo de 1 pede equipe. Por isso sistemas e aplicativos só aparecem com reputação alta (quem chega lá já pode contratar).",
+  "clientes": [
+    "Padaria Trigo Dourado",
+    "Clínica Sorriso Pleno",
+    "Auto Peças Rota 40",
+    "Escritório Nogueira & Prado Advogados",
+    "Academia Movimento Livre",
+    "Pet Shop Focinho Feliz",
+    "Imobiliária Chave Certa",
+    "Distribuidora Vale Verde",
+    "Escola Pequeno Saber",
+    "Floricultura Jardim das Cores",
+    "Transportadora Estrada Real",
+    "Ótica Visão Clara",
+    "Construtora Alicerce Forte",
+    "Restaurante Sabor da Terra",
+    "Laboratório Bem Viver",
+    "Cooperativa Agro Sertão",
+    "Hotel Brisa do Mar",
+    "Loja de Móveis Casa Nova",
+    "Consultoria Rumo Certo",
+    "Gráfica Tinta Viva",
+    "Farmácia Saúde em Dia",
+    "Oficina Motor Bom",
+    "Confecção Fio de Ouro",
+    "Contabilidade Balanço Fiel"
+  ]
+}

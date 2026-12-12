@@ -10,6 +10,7 @@ A arte é **pixel art original do projeto**, desenhada pixel a pixel e guardada 
 |---|---|---|
 | Personagens (cabeças, corpos, cores) | `assets/pixelart/personagens.json` | Original do projeto |
 | Tiles do escritório (piso, paredes, móveis) | `assets/pixelart/escritorio.json` | Original do projeto |
+| Símbolos dos logotipos da empresa (8x8) | `assets/pixelart/logotipos.json` | Original do projeto |
 | Fonte Pixelify Sans (títulos e números) | Pacote `@fontsource/pixelify-sans` (npm) | SIL Open Font License 1.1: uso livre, inclusive comercial; não pode ser vendida sozinha |
 
 ## Como a arte funciona

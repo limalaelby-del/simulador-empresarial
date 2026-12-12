@@ -161,3 +161,135 @@ Registro das decisões importantes do projeto: o que foi decidido, por quê e o 
 - `src/core/trabalho/escala.ts` confere a escala contra a lei: horas por semana, dias de descanso, almoço entre 1h e 2h, e se passa de 8h por dia (o que exige acordo de compensação).
 - O relógio mostra "Horário de almoço" na barra superior.
 - **Consequência:** em dezembro de 2027 o limite cai para 40h, e a escala atual passa a gerar 2h extras por semana. A folha (Fase 5) e os funcionários (Fase 9) vão precisar tratar isso: pagar as horas extras ou mudar a escala.
+
+---
+
+## D-022 · Criação da empresa
+**Fase 3 · Proposta**
+
+- Ao começar um jogo novo, o jogador abre a empresa e escolhe:
+  - razão social e nome fantasia;
+  - logotipo: 8 símbolos em pixel art e 6 cores;
+  - tipo de empresa;
+  - cidade;
+  - capital inicial;
+  - pró-labore;
+  - objetivo.
+- O relógio só começa a andar depois disso.
+- **Tipos de empresa:** Sociedade Limitada Unipessoal (SLU) e Empresário Individual (EI).
+  - A diferença está na responsabilidade: limitada ou ilimitada. Ela fica registrada agora e terá efeito quando existirem dívidas (etapa 6).
+  - O MEI aparece bloqueado, porque desenvolvimento de software não é atividade permitida ao MEI (A VALIDAR).
+  - A LTDA com sócios fica para o futuro.
+  - Os tipos estão em `data/legislacao/naturezas_juridicas.json`.
+- **Estrutura inicial:** uma sala comercial de 80 m² (o escritório do mapa). Escolher outro tamanho de sala fica para a etapa 8 (crescimento), quando o mapa puder mudar.
+- **Capital inicial:** três opções (R$ 50 mil, R$ 100 mil e R$ 200 mil), que funcionam como níveis de dificuldade.
+- **Objetivos:**
+  - "Primeiro ano no azul", que já pode ser cumprido;
+  - "Equipe de 10" e "Primeiro milhão", que avançam quando chegarem as contratações e os clientes.
+- **Dados de equilíbrio:** cidades, aluguéis, despesas e opções de início ficam em `data/economia/`. São valores aproximados para o jogo, não dados oficiais. O segmento fica em `data/segmentos/` (D-001).
+
+## D-023 · Contas em reais: BigInt e arredondamento meio para cima
+**Fase 3 · Proposta**
+
+- Completa a D-004.
+- Valores e alíquotas em texto ("7.5", "0.133145") viram frações exatas.
+- As contas usam BigInt e arredondam ao centavo pela regra "meio para cima" (0,5 centavo vira 1 centavo), simétrica nos negativos.
+- **A validar na etapa 5:** se algum tributo exige truncar em vez de arredondar.
+
+## D-024 · Contas do mês, vencimentos e débito automático
+**Fase 3 · Proposta**
+
+- No 1º dia de cada mês (e na abertura), o jogo gera as contas daquele mês (a competência).
+- **Despesas fixas** (aluguel, condomínio e IPTU, contador, internet, energia):
+  - se referem ao mês e vencem no mês seguinte, num dia fixo;
+  - se o dia cair sem expediente bancário, o vencimento vai para o próximo dia útil.
+- **Tributos** usam a regra da sua tabela (`regra_dia_nao_util`). INSS, IRRF e FGTS antecipam para o dia útil anterior; o DAS prorroga para o seguinte (A VALIDAR).
+- **Pagamento:** as contas são pagas automaticamente no vencimento (débito automático). Pagar manualmente, atrasar com multa e juros e negociar fica para a etapa 6.
+- **Saldo negativo:** a conta pode ficar negativa. O jogo avisa e pausa. Juros de cheque especial e empréstimo chegam na etapa 6.
+- **Fechamento do mês:** no 1º dia do mês, o mês anterior é fechado (saldo inicial, entradas, saídas, saldo final). O jogo pausa e mostra o resumo (pausa automática da D-007).
+
+## D-025 · Pró-labore: pagamento e recolhimento
+**Fase 3 · Proposta**
+
+- O pró-labore é pago no último dia com expediente bancário do mês. Assim, a competência do INSS e o mês do pagamento (que define o IRRF) são o mesmo mês.
+- A empresa retém 11% de INSS (até o teto) e o IRRF, que tem a redução da Lei 15.270/2025.
+- Os dois são recolhidos num só DARF da DCTFWeb até o dia 20 do mês seguinte, antecipado se não for dia útil (A VALIDAR).
+- Na contribuição patronal de 20% sobre o pró-labore, o Simples (Anexos III e V) já inclui a CPP no DAS. Sem faturamento, o DAS é zero, por isso ele ainda não aparece.
+- Mudar o pró-labore vale para o mês atual se ele ainda não foi pago; senão, a partir do mês seguinte.
+- **Calendários diferentes:**
+  - "dia útil trabalhista": segunda a sábado, fora dos feriados. O sábado conta para o prazo de salário (IN SIT/MTb nº 1/1989).
+  - "dia bancário": segunda a sexta, fora dos feriados e do Carnaval.
+
+## D-026 · Save versão 2
+**Fase 3 · Registro**
+
+- O estado ganhou o bloco `empresa`. Saves da versão 1 são migrados com `empresa: null` e abrem na tela de criação, mantendo a data e a posição.
+
+## D-027 · Clientes e projetos antecipados; o dono trabalha nos projetos
+**Fase 3 · Proposta (pedido do usuário)**
+
+- Uma versão simples de clientes e projetos, prevista para a etapa 7, entrou na etapa 3. Sem ela a empresa só tinha despesas até a etapa 4 (contratações).
+- O dono trabalha nos projetos: 5 horas por dia de expediente (o resto vai para administração e atendimento). O valor fica em `data/economia/comercial.json`.
+- O trabalho de um dia é creditado na virada para o dia seguinte. Projeto aceito no dia só começa no dia seguinte, e o prazo também conta a partir dele.
+- **Ordem de trabalho:** prazo mais curto primeiro (EDF). A mesma regra é usada na previsão de entrega mostrada na interface, por isso ela é exata enquanto nada mudar.
+- Fornecedores, contratos recorrentes, multas contratuais e inadimplência real (cliente que não paga) ficam para a etapa 7.
+
+## D-028 · Pedidos de orçamento, negociação e reputação
+**Fase 3 · Proposta**
+
+- **Chegada de clientes:**
+  - O primeiro chega 2 dias depois da abertura. Os seguintes chegam a cada 5 a 10 dias, multiplicados por (1,5 − reputação/100).
+  - Só chegam em dia de expediente. Ficam no máximo 3 pedidos abertos, e cada um vale 10 dias.
+- **Tipos de projeto:** site, loja virtual, sistema interno e aplicativo, cada um com faixa de horas, fator de prazo, peso e reputação mínima.
+  - O prazo é horas ÷ 5 × fator.
+  - Sistemas e aplicativos têm fator abaixo de 1, ou seja, não cabem no tempo do dono sozinho. Por isso só aparecem com reputação 65 e 80, quando já for possível contratar.
+- **Preço:**
+  - O valor sugerido é horas × R$ 150 × 0,85 a 1,00, arredondado a R$ 100.
+  - O cliente tem um teto escondido de horas × R$ 150 × (1,00 a 1,35 + 0,4% por ponto de reputação acima de 50).
+  - Contraproposta até o teto é aceita; acima dele, o cliente desiste. Não há segunda rodada.
+- **Reputação** (0 a 100, começa em 50):
+  - +4 por entrega no prazo;
+  - −8 quando o prazo vence sem entrega (uma vez por projeto);
+  - a parcela final do projeto atrasado sai com 10% de desconto.
+- A aleatoriedade (tipo, horas, cliente, preço, condição, pontualidade) usa o gerador do save (D-009). Os cálculos de dinheiro e imposto não usam.
+- **Equilíbrio conferido por simulação:** o dono sozinho, aceitando o que cabe no prazo, fecha o primeiro ano com o caixa estável ou um pouco maior (cerca de +R$ 30 mil em São Paulo, +R$ 55 mil em Goiânia, com capital de R$ 100 mil). Para crescer de verdade será preciso contratar.
+
+## D-029 · Notas fiscais e recebimentos
+**Fase 3 · Proposta**
+
+- Cada parcela vira uma nota fiscal de serviço, emitida no momento da parcela: na assinatura (entrada) ou na entrega.
+- **Condições de pagamento:**
+  - 50% na assinatura (vence em 5 dias) e 50% na entrega (vence em 30 dias);
+  - ou 100% na entrega (vence em 30 dias).
+  - Vencimento em dia sem banco vai para o próximo dia útil.
+- **Atraso do cliente:** cada cliente tem uma pontualidade (60% a 95%). Na emissão da nota, o gerador decide se aquele pagamento atrasa de 3 a 15 dias. O jogador só vê "pagamento atrasado" depois do vencimento.
+- **Faturamento** (objetivo "Primeiro milhão" e receita do Simples) é a soma das notas emitidas, recebidas ou não. O caixa só muda quando o dinheiro entra.
+- O ISS municipal fica dentro do DAS (Simples). Não há emissão real de NFS-e, apenas o registro no jogo.
+
+## D-030 · Apuração mensal do Simples Nacional (DAS)
+**Fase 3 · Proposta**
+
+- No fechamento de cada mês, o jogo apura o DAS sobre as notas emitidas no mês.
+- **RBT12:**
+  - com 12 meses ou mais de atividade, a soma dos 12 meses anteriores;
+  - antes disso, a média dos meses anteriores × 12;
+  - no 1º mês, ou se todos os meses anteriores foram sem receita, a receita do próprio mês × 12 (este último caso é A VALIDAR).
+- **Fator R:** folha ÷ receita nos mesmos meses do RBT12.
+  - A folha hoje é só o pró-labore bruto, que passou a ser guardado na conta do pró-labore (`base`).
+  - A comparação com 28% é exata, em inteiros.
+  - Fator R de 28% ou mais leva ao Anexo III; abaixo disso, ao Anexo V.
+- **Cálculo:** DAS = receita × (RBT12 × alíquota nominal − parcela a deduzir) ÷ RBT12, em BigInt, arredondado meio para cima (D-023).
+- O DAS vence no dia 20 do mês seguinte e prorroga se não for dia útil (A VALIDAR). Mês sem receita não gera DAS.
+- Receita acima de R$ 4,8 milhões (exclusão do Simples) ainda não é tratada: o cálculo recusa com erro.
+- A repartição do DAS entre os tributos continua pendente; ela não muda o valor a pagar.
+
+## D-031 · Save versão 3
+**Fase 3 · Registro**
+
+- A empresa ganhou os blocos `comercial` (reputação, pedidos, projetos, notas) e `fiscal` (apurações mensais).
+- **Migração 2 → 3:**
+  - reputação 50;
+  - nenhum cliente ainda (o primeiro pode chegar já no dia seguinte);
+  - os meses já fechados entram no histórico fiscal com receita zero;
+  - nas contas antigas de pró-labore sem o bruto, vale o pró-labore atual.
+- `processarDia` agora recebe e devolve o estado do gerador aleatório. O controlador guarda o novo valor no save.

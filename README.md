@@ -14,6 +14,7 @@ Simulador de empreendedorismo em pixel art 2D, ambientado no Brasil, com folha d
 |---|---|
 | 1. Planejamento e arquitetura | Concluída |
 | 2. Ambiente visual e movimentação (pixel art própria) | Concluída |
+| 3. Criação e administração da empresa, com clientes e projetos simples | Em revisão (branch `claude/fase-3`) |
 
 ## Como rodar no seu computador
 
@@ -31,7 +32,7 @@ Depois abra o endereço que aparecer no terminal (normalmente http://localhost:5
 | Tecla | Ação |
 |---|---|
 | W A S D ou setas | Andar |
-| E | Interagir com o objeto destacado / fechar a janela |
+| E | Interagir com o objeto destacado (seu computador: painel da empresa; recepção: clientes) / fechar a janela |
 | Esc | Fechar a janela |
 | Espaço | Pausar / continuar |
 | 1, 2, 3 | Velocidade 1x, 2x, 4x |
@@ -40,6 +41,15 @@ Depois abra o endereço que aparecer no terminal (normalmente http://localhost:5
 
 - A empresa trabalha de segunda a sexta, das 08:00 às 17:36, com almoço das 12:00 às 13:12. São 42h por semana, na escala 5x2 (D-021).
 - Na velocidade 1x, um dia de trabalho dura 15 segundos. Fins de semana e feriados passam mais rápido.
+
+## Empresa
+
+- Num jogo novo, você abre a empresa: nome, logotipo, tipo, cidade, capital, pró-labore e objetivo.
+- No seu computador (sala do dono) fica o painel: saldo, contas a pagar, extrato e dados da empresa.
+- As contas são pagas automaticamente no vencimento. No começo de cada mês aparece o fechamento do mês anterior.
+- Clientes pedem orçamento de tempos em tempos. Na recepção você aceita, faz uma contraproposta ou recusa. Pedir mais do que o cliente aceita pagar faz ele desistir.
+- Por enquanto, quem faz os projetos é você: 5 horas por dia de expediente, primeiro no projeto de prazo mais curto. Entregar no prazo aumenta a reputação, que traz mais clientes e projetos maiores.
+- Cada parcela vira uma nota fiscal. O dinheiro entra quando o cliente paga (alguns atrasam). As notas do mês formam a receita do Simples Nacional: o DAS é calculado no fechamento do mês (Anexo III ou V, conforme o Fator R) e vence no dia 20 do mês seguinte. A aba Impostos mostra o cálculo.
 
 ## Comandos de desenvolvimento
 
@@ -54,6 +64,8 @@ Depois abra o endereço que aparecer no terminal (normalmente http://localhost:5
 
 ```
 data/legislacao/   tabelas legais em JSON (com vigência, fonte e status)
+data/economia/     valores de equilíbrio do jogo (cidades, despesas, opções de início, clientes e projetos)
+data/segmentos/    segmentos de atuação (CNAE, MEI, Simples)
 src/core/          núcleo da simulação: TypeScript puro, sem tela
 src/app/           controlador: liga o núcleo à interface e ao mundo
 src/persistencia/  salvamento no navegador (IndexedDB)

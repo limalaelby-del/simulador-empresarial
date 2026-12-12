@@ -1,0 +1,89 @@
+{
+  "descricao": "Cidades disponíveis e custo de ocupação de salas comerciais. Valores aproximados de mercado, usados para o equilíbrio do jogo. Não são dados oficiais.",
+  "cidades": [
+    {
+      "id": "sao_paulo",
+      "nome": "São Paulo",
+      "uf": "SP",
+      "aluguel_m2": "70.00",
+      "condominio_iptu_m2": "22.00"
+    },
+    {
+      "id": "rio_de_janeiro",
+      "nome": "Rio de Janeiro",
+      "uf": "RJ",
+      "aluguel_m2": "55.00",
+      "condominio_iptu_m2": "20.00"
+    },
+    {
+      "id": "campinas",
+      "nome": "Campinas",
+      "uf": "SP",
+      "aluguel_m2": "45.00",
+      "condominio_iptu_m2": "14.00"
+    },
+    {
+      "id": "belo_horizonte",
+      "nome": "Belo Horizonte",
+      "uf": "MG",
+      "aluguel_m2": "40.00",
+      "condominio_iptu_m2": "13.00"
+    },
+    {
+      "id": "curitiba",
+      "nome": "Curitiba",
+      "uf": "PR",
+      "aluguel_m2": "42.00",
+      "condominio_iptu_m2": "13.00"
+    },
+    {
+      "id": "florianopolis",
+      "nome": "Florianópolis",
+      "uf": "SC",
+      "aluguel_m2": "50.00",
+      "condominio_iptu_m2": "15.00"
+    },
+    {
+      "id": "porto_alegre",
+      "nome": "Porto Alegre",
+      "uf": "RS",
+      "aluguel_m2": "38.00",
+      "condominio_iptu_m2": "12.00"
+    },
+    {
+      "id": "brasilia",
+      "nome": "Brasília",
+      "uf": "DF",
+      "aluguel_m2": "50.00",
+      "condominio_iptu_m2": "16.00"
+    },
+    {
+      "id": "goiania",
+      "nome": "Goiânia",
+      "uf": "GO",
+      "aluguel_m2": "35.00",
+      "condominio_iptu_m2": "10.00"
+    },
+    {
+      "id": "salvador",
+      "nome": "Salvador",
+      "uf": "BA",
+      "aluguel_m2": "38.00",
+      "condominio_iptu_m2": "12.00"
+    },
+    {
+      "id": "recife",
+      "nome": "Recife",
+      "uf": "PE",
+      "aluguel_m2": "40.00",
+      "condominio_iptu_m2": "12.00"
+    },
+    {
+      "id": "fortaleza",
+      "nome": "Fortaleza",
+      "uf": "CE",
+      "aluguel_m2": "36.00",
+      "condominio_iptu_m2": "11.00"
+    }
+  ]
+}

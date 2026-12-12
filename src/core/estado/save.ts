@@ -14,8 +14,56 @@ export type ResultadoCarga = { ok: true; estado: EstadoJogo } | { ok: false; err
 /** Migração da versão N para N+1, indexada pela versão de origem. */
 type Migracao = (dados: Record<string, unknown>) => Record<string, unknown>;
 const MIGRACOES: Record<number, Migracao> = {
-  // Exemplo para o futuro: 1: (d) => ({ ...d, versaoSave: 2, empresa: null }),
+  // Versão 2 (etapa 3): a empresa passa a existir. Saves antigos abrem sem empresa e vão para a tela de criação.
+  1: (d) => ({ ...d, versaoSave: 2, empresa: null }),
+  2: migrarParaV3,
 };
+
+/** Reputação de quem já tinha empresa antes dos clientes existirem (a mesma de data/economia/comercial.json). */
+const REPUTACAO_DE_SAVES_ANTIGOS = 50;
+
+/**
+ * Versão 3: clientes, projetos, notas fiscais e apuração do Simples.
+ * A empresa antiga começa sem clientes (o primeiro aparece no dia seguinte) e
+ * os meses já fechados entram no histórico fiscal com receita zero.
+ */
+function migrarParaV3(d: Record<string, unknown>): Record<string, unknown> {
+  const empresa = d.empresa;
+  if (!ehObjeto(empresa)) return { ...d, versaoSave: 3 };
+  const tempo = ehObjeto(d.tempo) ? d.tempo : {};
+  const dados = ehObjeto(empresa.dados) ? empresa.dados : {};
+  const fechamentos = Array.isArray(empresa.fechamentos) ? empresa.fechamentos : [];
+  const fiscal = fechamentos.filter(ehObjeto).map((f) => ({
+    competencia: f.competencia,
+    receita: 0,
+    folha: dados.proLabore,
+    rbt12: 0,
+    fatorR: 0,
+    anexo: 'V',
+    faixa: 1,
+    aliquotaNominal: '',
+    aliquotaEfetiva: 0,
+    das: 0,
+    metodo: 'proprio_mes',
+  }));
+  return {
+    ...d,
+    versaoSave: 3,
+    empresa: {
+      ...empresa,
+      fiscal,
+      comercial: {
+        reputacao: REPUTACAO_DE_SAVES_ANTIGOS,
+        oportunidades: [],
+        projetos: [],
+        notas: [],
+        proximaOportunidadeEm: typeof tempo.data === 'string' ? tempo.data : '2026-01-01',
+        proximoId: 1,
+        proximaNota: 1,
+      },
+    },
+  };
+}
 
 function ehObjeto(valor: unknown): valor is Record<string, unknown> {
   return typeof valor === 'object' && valor !== null && !Array.isArray(valor);
@@ -44,6 +92,70 @@ function validarEstado(d: Record<string, unknown>): string | null {
     if (!ehObjeto(j)) return 'jogador inválido';
     if (!ehNumeroFinito(j.x) || !ehNumeroFinito(j.y)) return 'posição do jogador inválida';
     if (!['cima', 'baixo', 'esquerda', 'direita'].includes(j.direcao as string)) return 'direção do jogador inválida';
+  }
+  return validarEmpresa(d.empresa);
+}
+
+function ehCentavos(valor: unknown): valor is number {
+  return typeof valor === 'number' && Number.isSafeInteger(valor);
+}
+
+const COMPETENCIA = /^\d{4}-(0[1-9]|1[0-2])$/;
+
+function validarEmpresa(e: unknown): string | null {
+  if (e === null) return null;
+  if (!ehObjeto(e)) return 'bloco "empresa" inválido';
+  const dados = e.dados;
+  if (!ehObjeto(dados)) return 'dados da empresa ausentes';
+  for (const campo of ['razaoSocial', 'nomeFantasia', 'segmento', 'naturezaJuridica', 'cidade', 'objetivo']) {
+    if (typeof dados[campo] !== 'string') return `campo "${campo}" da empresa inválido`;
+  }
+  if (!ehObjeto(dados.logotipo)) return 'logotipo da empresa inválido';
+  if (!ehCentavos(dados.capitalInicial) || !ehCentavos(dados.proLabore)) return 'valores da empresa inválidos';
+  if (typeof e.dataAbertura !== 'string' || !ehDataValida(e.dataAbertura)) return 'data de abertura inválida';
+  if (!ehCentavos(e.saldo)) return 'saldo da empresa inválido';
+  if (!Array.isArray(e.extrato) || !Array.isArray(e.contas) || !Array.isArray(e.fechamentos)) return 'registros financeiros inválidos';
+  for (const l of e.extrato) {
+    if (!ehObjeto(l) || !ehCentavos(l.valor) || !ehCentavos(l.saldoApos) || typeof l.data !== 'string') return 'lançamento do extrato inválido';
+  }
+  for (const c of e.contas) {
+    if (!ehObjeto(c) || typeof c.id !== 'string' || !ehCentavos(c.valor) || typeof c.vencimento !== 'string') return 'conta a pagar inválida';
+  }
+  if (typeof e.ultimaCompetenciaGerada !== 'string' || !COMPETENCIA.test(e.ultimaCompetenciaGerada)) return 'competência da empresa inválida';
+  if (!ehCentavos(e.proximoLancamento) || e.proximoLancamento < 1) return 'numeração do extrato inválida';
+  if (!Array.isArray(e.fiscal)) return 'histórico fiscal inválido';
+  for (const a of e.fiscal) {
+    if (!ehObjeto(a) || typeof a.competencia !== 'string' || !ehCentavos(a.receita) || !ehCentavos(a.folha)) return 'apuração fiscal inválida';
+  }
+  return validarComercial(e.comercial);
+}
+
+function ehData(valor: unknown): valor is string {
+  return typeof valor === 'string' && ehDataValida(valor);
+}
+
+function validarComercial(c: unknown): string | null {
+  if (!ehObjeto(c)) return 'bloco "comercial" ausente';
+  if (!ehNumeroFinito(c.reputacao) || c.reputacao < 0 || c.reputacao > 100) return 'reputação inválida';
+  if (!Array.isArray(c.oportunidades) || !Array.isArray(c.projetos) || !Array.isArray(c.notas)) return 'registros comerciais inválidos';
+  if (!ehData(c.proximaOportunidadeEm)) return 'data do próximo cliente inválida';
+  if (!ehCentavos(c.proximoId) || !ehCentavos(c.proximaNota)) return 'numeração comercial inválida';
+  for (const o of c.oportunidades) {
+    if (!ehObjeto(o) || !ehCentavos(o.id) || !ehCentavos(o.valorSugerido) || !ehCentavos(o.valorMaximo) || !ehData(o.validaAte)) {
+      return 'proposta de cliente inválida';
+    }
+  }
+  for (const p of c.projetos) {
+    if (!ehObjeto(p) || !ehCentavos(p.id) || !ehCentavos(p.valor) || !ehCentavos(p.minutosTotais) || !ehCentavos(p.minutosFeitos)) {
+      return 'projeto inválido';
+    }
+    if (!ehData(p.prazo) || !ehData(p.aceitoEm) || (p.entregueEm !== null && !ehData(p.entregueEm))) return 'datas de projeto inválidas';
+  }
+  for (const n of c.notas) {
+    if (!ehObjeto(n) || !ehCentavos(n.numero) || !ehCentavos(n.valor) || !ehData(n.vencimento) || !ehData(n.recebimentoPrevisto)) {
+      return 'nota fiscal inválida';
+    }
+    if (typeof n.competencia !== 'string' || !COMPETENCIA.test(n.competencia)) return 'competência de nota fiscal inválida';
   }
   return null;
 }

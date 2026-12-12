@@ -41,7 +41,9 @@
       },
       "vencimento": {
         "dia_do_mes_seguinte": 20,
-        "regra_dia_nao_util": "A VALIDAR: antecipa para o dia útil anterior"
+        "regra_dia_nao_util": "antecipa",
+        "observacao": "A VALIDAR: se o dia 20 não for dia útil, o prazo é antecipado para o dia útil anterior.",
+        "fonte": "Lei nº 8.036/1990, art. 15, com redação da Lei nº 14.438/2022"
       },
       "observacoes": [
         "A contribuição social adicional de 10% (LC nº 110/2001) foi extinta a partir de 2020 pela Lei nº 13.932/2019."

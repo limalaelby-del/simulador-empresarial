@@ -21,11 +21,31 @@
         "desconto_simplificado_mensal": "607.20"
       },
       "tabela_progressiva_mensal": [
-        { "ate": "2428.80", "aliquota": "0", "parcela_a_deduzir": "0.00" },
-        { "ate": "2826.65", "aliquota": "7.5", "parcela_a_deduzir": "182.16" },
-        { "ate": "3751.05", "aliquota": "15", "parcela_a_deduzir": "394.16" },
-        { "ate": "4664.68", "aliquota": "22.5", "parcela_a_deduzir": "675.49" },
-        { "ate": null, "aliquota": "27.5", "parcela_a_deduzir": "908.73" }
+        {
+          "ate": "2428.80",
+          "aliquota": "0",
+          "parcela_a_deduzir": "0.00"
+        },
+        {
+          "ate": "2826.65",
+          "aliquota": "7.5",
+          "parcela_a_deduzir": "182.16"
+        },
+        {
+          "ate": "3751.05",
+          "aliquota": "15",
+          "parcela_a_deduzir": "394.16"
+        },
+        {
+          "ate": "4664.68",
+          "aliquota": "22.5",
+          "parcela_a_deduzir": "675.49"
+        },
+        {
+          "ate": null,
+          "aliquota": "27.5",
+          "parcela_a_deduzir": "908.73"
+        }
       ],
       "reducao_lei_15270": {
         "base_da_reducao": "rendimentos_tributaveis_mensais",
@@ -51,6 +71,13 @@
         "tributacao": "exclusiva_na_fonte",
         "descricao": "Tributado separadamente dos demais rendimentos do mês, no pagamento da parcela final.",
         "reducao_lei_15270_aplicavel": "A VALIDAR"
+      },
+      "recolhimento": {
+        "guia": "DARF gerado pela DCTFWeb, junto com o INSS retido",
+        "dia_do_mes_seguinte": 20,
+        "regra_dia_nao_util": "antecipa",
+        "fonte": "Lei nº 11.196/2005, art. 70, I, d",
+        "observacao": "A VALIDAR: prazo do dia 20 do mês seguinte ao fato gerador (pagamento), antecipado se não for dia útil."
       }
     }
   ]
