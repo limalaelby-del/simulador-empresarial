@@ -292,6 +292,21 @@ describe('controlador com a empresa', () => {
     expect(controlador.obterEstado().tempo.data > admissao).toBe(true);
     await controlador.salvar();
     expect((await lerSalvo(armazenamento)).empresa!.rh.funcionarios).toHaveLength(1);
+
+    // Desligamento: justa causa recusada; sem justa causa com aviso indenizado tira da mesa e cria as contas.
+    const id = empresa.rh.funcionarios[0]!.id;
+    const sim = controlador.simularDesligamento(id);
+    expect(sim.justaCausaPermitida).toBe(false);
+    expect(() => controlador.desligar(id, 'justa_causa', 'indenizado')).toThrow(/falta grave/);
+    expect(controlador.desligar(id, 'sem_justa_causa', 'indenizado').tipo).toBe('desligado');
+    const depois = controlador.obterEstado().empresa!;
+    expect(depois.rh.funcionarios).toEqual([]);
+    expect(depois.rh.desligamentos).toHaveLength(1);
+    expect(depois.contas.filter((c) => c.id.startsWith(`rescisao:${id}:`))).toHaveLength(2);
+    expect(controlador.equipePresente()).toEqual([]);
+    expect(controlador.obterInstantaneo().notificacoes.at(-1)!.texto).toMatch(/foi desligado\(a\)/);
+    await controlador.salvar();
+    expect((await lerSalvo(armazenamento)).empresa!.rh.desligamentos).toHaveLength(1);
   });
 
   it('ações de RH inválidas são recusadas sem mudar o estado', () => {

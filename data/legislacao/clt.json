@@ -64,9 +64,11 @@
         "concedidas_apos_periodo_concessivo": "pagamento em dobro",
         "fonte": [
           "CF, art. 7º, XVII",
-          "CLT, arts. 129 a 145"
+          "CLT, arts. 129 a 145",
+          "CLT, art. 146, parágrafo único (fração de 15 dias conta como mês)"
         ],
-        "observacao": "A Súmula 450 do TST (dobro por pagamento fora do prazo) foi declarada inconstitucional pelo STF na ADPF 501; o dobro do art. 137 (concessão fora do período concessivo) continua."
+        "observacao": "A Súmula 450 do TST (dobro por pagamento fora do prazo) foi declarada inconstitucional pelo STF na ADPF 501; o dobro do art. 137 (concessão fora do período concessivo) continua.",
+        "dias_minimos_para_avo_proporcional": 15
       },
       "decimo_terceiro": {
         "avos_por_ano": 12,
@@ -95,7 +97,9 @@
           "Lei nº 12.506/2011",
           "CLT, arts. 487 e 488"
         ],
-        "observacao": "A VALIDAR: o acréscimo proporcional se aplica ao aviso dado pelo empregador; confirmar entendimento para o pedido de demissão."
+        "observacao": "A VALIDAR: o acréscimo proporcional se aplica ao aviso dado pelo empregador; confirmar entendimento para o pedido de demissão. No aviso trabalhado, o jogo faz o empregado trabalhar 30 dias e indeniza os dias proporcionais além disso (prática comum; a Nota Técnica MTE 184/2012 admite outras leituras).",
+        "dias_trabalhados_no_aviso": 30,
+        "reducao_horas_por_dia": 2
       },
       "rescisao": {
         "prazo_pagamento_dias": 10,
@@ -121,7 +125,17 @@
             ],
             "saque_fgts": false,
             "seguro_desemprego": false,
-            "fonte": "CLT, art. 482; Lei nº 4.090/1962, art. 3º; Súmula 171 do TST"
+            "fonte": "CLT, art. 482; Lei nº 4.090/1962, art. 3º; Súmula 171 do TST",
+            "exige": "falta grave do art. 482 da CLT, comprovada e punida logo depois de conhecida",
+            "exemplos_de_falta_grave": [
+              "abandono de emprego (faltas sem justificativa por mais de 30 dias)",
+              "desídia (faltas e atrasos repetidos, já advertidos e suspensos)",
+              "indisciplina ou insubordinação",
+              "improbidade (desonestidade, como furto ou fraude)",
+              "violação de segredo da empresa",
+              "embriaguez habitual ou em serviço"
+            ],
+            "sem_motivo": "a Justiça do Trabalho reverte para dispensa sem justa causa: a empresa paga todas as verbas, a multa do FGTS e pode ter de indenizar danos morais"
           },
           "pedido_de_demissao": {
             "verbas": [
@@ -161,6 +175,36 @@
             "rescisao_antecipada_pelo_empregado": "indeniza prejuízos, limitado ao que receberia na hipótese do art. 479 (art. 480)",
             "observacao": "A VALIDAR: havendo cláusula assecuratória (art. 481), aplicam-se as regras da rescisão por prazo indeterminado."
           }
+        },
+        "regra_dia_nao_util": "antecipa",
+        "contagem_prazo": "exclui o dia do término e inclui o último dia (OJ 162 da SDI-1 do TST)",
+        "observacao": "A VALIDAR: se o 10º dia cair em dia sem banco, o jogo paga no dia útil anterior. 13º de anos anteriores ainda não pago é devido em qualquer modalidade (direito já adquirido). Enquanto o jogo não concede férias, as vencidas entram simples, sem a dobra do art. 137.",
+        "saldo_salario": {
+          "divisor": "mes_comercial_dias",
+          "regra": "salário ÷ 30 × dias trabalhados no mês do desligamento (máximo 30; mês inteiro trabalhado = salário cheio)",
+          "observacao": "A VALIDAR: contagem em meses de 28, 29 e 31 dias."
+        },
+        "incidencias": {
+          "inss": [
+            "saldo_salario",
+            "decimo_terceiro"
+          ],
+          "irrf": [
+            "saldo_salario",
+            "decimo_terceiro"
+          ],
+          "fgts": [
+            "saldo_salario",
+            "aviso_previo",
+            "decimo_terceiro"
+          ],
+          "fonte": [
+            "Lei nº 8.212/1991, art. 28, § 9º (não integram o salário de contribuição: férias indenizadas e 1/3; aviso-prévio indenizado conforme jurisprudência do STJ)",
+            "Lei nº 7.713/1988, art. 6º, V (aviso-prévio e indenizações por despedida isentos de IR)",
+            "Súmula 386 do STJ (férias indenizadas isentas de IR)",
+            "Lei nº 8.036/1990, art. 15, e Súmula 305 do TST (FGTS sobre aviso-prévio indenizado)"
+          ],
+          "observacao": "O INSS e o IRRF do 13º são calculados à parte do saldo de salário (tributação exclusiva do 13º). A VALIDAR: uso do desconto simplificado e da redução da Lei nº 15.270/2025 no 13º."
         }
       },
       "vale_transporte": {

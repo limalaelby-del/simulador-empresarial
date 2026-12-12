@@ -5,6 +5,7 @@
 
 import type { Centavos } from '../dinheiro/dinheiro';
 import type { DataISO } from '../datas/data';
+import type { CalculoRescisao, ModalidadeDesligamento } from '../tributos/rescisao';
 
 // ---- configuração --------------------------------------------------------
 
@@ -55,6 +56,8 @@ export interface ConfigRecrutamento {
     fator_comportamento: [string, string];
     adaptacao_dias: number;
     adaptacao_fator: string;
+    /** Produção durante o aviso-prévio trabalhado (jornada reduzida em 2 h por dia). */
+    aviso_trabalhado_fator: string;
   };
   niveis: NivelCargo[];
   nomes: { primeiros: string[]; sobrenomes: string[] };
@@ -146,6 +149,27 @@ export interface Funcionario {
   comportamento: number;
   /** Dias de expediente já trabalhados (para a adaptação). */
   diasTrabalhados: number;
+  /** Presente enquanto cumpre aviso-prévio trabalhado. */
+  aviso?: AvisoTrabalhado;
+}
+
+export interface AvisoTrabalhado {
+  comunicadoEm: DataISO;
+  /** Último dia de trabalho: no dia seguinte, a rescisão é feita. */
+  ultimoDia: DataISO;
+  /** Dias proporcionais (Lei 12.506) além dos trabalhados, pagos na rescisão. */
+  diasIndenizados: number;
+}
+
+export type TipoAviso = 'indenizado' | 'trabalhado';
+
+/** Registro de um desligamento já concluído (o termo de rescisão). */
+export interface Desligamento {
+  funcionario: Funcionario;
+  modalidade: ModalidadeDesligamento;
+  aviso: TipoAviso | null;
+  comunicadoEm: DataISO;
+  calculo: CalculoRescisao;
 }
 
 /** Uma linha da folha do mês. */
@@ -170,10 +194,12 @@ export interface EstadoRh {
   candidatos: Candidato[];
   funcionarios: Funcionario[];
   folhas: FolhaMensal[];
+  desligamentos: Desligamento[];
   proximoId: number;
 }
 
 export type EventoRh =
   | { tipo: 'candidatura'; data: DataISO; candidato: Candidato; vaga: Vaga }
   | { tipo: 'vaga_expirada'; data: DataISO; vaga: Vaga }
-  | { tipo: 'candidato_desistiu'; data: DataISO; candidato: Candidato };
+  | { tipo: 'candidato_desistiu'; data: DataISO; candidato: Candidato }
+  | { tipo: 'desligamento'; data: DataISO; desligamento: Desligamento };

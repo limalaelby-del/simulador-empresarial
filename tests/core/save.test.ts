@@ -67,13 +67,25 @@ describe('save com empresa', () => {
     if (r.ok) {
       const e = r.estado.empresa!;
       expect(r.estado.versaoSave).toBe(VERSAO_SAVE_ATUAL);
-      expect(e.rh).toEqual({ vagas: [], candidatos: [], funcionarios: [], folhas: [], proximoId: 1 });
+      expect(e.rh).toEqual({ vagas: [], candidatos: [], funcionarios: [], folhas: [], desligamentos: [], proximoId: 1 });
       expect(e.comercial).toMatchObject({ reputacao: 50, oportunidades: [], projetos: [], notas: [], proximaOportunidadeEm: '2026-03-15' });
       expect(e.fiscal.map((a) => [a.competencia, a.receita, a.das])).toEqual([
         ['2026-01', 0, 0],
         ['2026-02', 0, 0],
       ]);
       expect(e.saldo).toBe(empresa.saldo);
+    }
+  });
+
+  it('migra o save da versão 4: o RH ganha a lista de desligamentos', () => {
+    const atual = estadoComEmpresa(3);
+    const { desligamentos: _d, ...rhV4 } = atual.empresa!.rh;
+    const v4 = { ...atual, versaoSave: 4, empresa: { ...atual.empresa!, rh: rhV4 } };
+    const r = carregarSave(JSON.stringify(v4));
+    expect(r.ok).toBe(true);
+    if (r.ok) {
+      expect(r.estado.versaoSave).toBe(VERSAO_SAVE_ATUAL);
+      expect(r.estado.empresa!.rh.desligamentos).toEqual([]);
     }
   });
 
@@ -93,6 +105,8 @@ describe('save com empresa', () => {
     ['nota quebrada', (e: Record<string, any>) => ({ ...e, empresa: { ...e.empresa, comercial: { ...e.empresa.comercial, notas: [{ numero: 1, valor: 1.5 }] } } })],
     ['sem RH', (e: Record<string, any>) => ({ ...e, empresa: { ...e.empresa, rh: undefined } })],
     ['funcionário com salário quebrado', (e: Record<string, any>) => ({ ...e, empresa: { ...e.empresa, rh: { ...e.empresa.rh, funcionarios: [{ id: 1, salario: 'x' }] } } })],
+    ['sem lista de desligamentos', (e: Record<string, any>) => ({ ...e, empresa: { ...e.empresa, rh: { ...e.empresa.rh, desligamentos: undefined } } })],
+    ['desligamento sem cálculo', (e: Record<string, any>) => ({ ...e, empresa: { ...e.empresa, rh: { ...e.empresa.rh, desligamentos: [{ funcionario: {}, comunicadoEm: '2026-03-02', modalidade: 'sem_justa_causa' }] } } })],
     ['sem histórico fiscal', (e: Record<string, any>) => ({ ...e, empresa: { ...e.empresa, fiscal: null } })],
   ])('recusa empresa com %s', (_nome, estragar) => {
     expect(carregarSave(JSON.stringify(estragar(estadoComEmpresa(1)))).ok).toBe(false);

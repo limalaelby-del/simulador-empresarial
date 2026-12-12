@@ -32,7 +32,7 @@ export interface ContextoRh {
 }
 
 export function criarRh(): EstadoRh {
-  return { vagas: [], candidatos: [], funcionarios: [], folhas: [], proximoId: 1 };
+  return { vagas: [], candidatos: [], funcionarios: [], folhas: [], desligamentos: [], proximoId: 1 };
 }
 
 export function nivelPorId(id: string, config: ConfigRecrutamento): NivelCargo {
@@ -489,7 +489,8 @@ export function producaoDiaria(f: Funcionario, config: ConfigRecrutamento): numb
   const fatorTecnica = Number(t.fator_tecnica[0]) + Number(t.fator_tecnica[1]) * (f.tecnica / 100);
   const fatorComportamento = Number(t.fator_comportamento[0]) + Number(t.fator_comportamento[1]) * (f.comportamento / 100);
   const adaptacao = f.diasTrabalhados < t.adaptacao_dias ? Number(t.adaptacao_fator) : 1;
-  return Math.round(nivel.producao_minutos_por_dia * fatorTecnica * fatorComportamento * adaptacao);
+  const aviso = f.aviso ? Number(t.aviso_trabalhado_fator) : 1;
+  return Math.round(nivel.producao_minutos_por_dia * fatorTecnica * fatorComportamento * adaptacao * aviso);
 }
 
 /** Funcionários que trabalharam no dia (admitidos antes dele). */

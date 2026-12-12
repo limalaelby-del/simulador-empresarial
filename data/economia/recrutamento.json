@@ -28,7 +28,8 @@
     "fator_comportamento": ["0.90", "0.20"],
     "adaptacao_dias": 10,
     "adaptacao_fator": "0.60",
-    "observacao": "Minutos por dia = produção do nível × (0,75 + 0,5 × técnica/100) × (0,9 + 0,2 × comportamento/100); nos 10 primeiros dias de expediente, 60% disso."
+    "aviso_trabalhado_fator": "0.76",
+    "observacao": "Minutos por dia = produção do nível × (0,75 + 0,5 × técnica/100) × (0,9 + 0,2 × comportamento/100); nos 10 primeiros dias de expediente, 60% disso. Durante o aviso-prévio trabalhado, 76%: 2 h a menos num dia de 8h24 (redução do art. 488 da CLT, em data/legislacao/clt.json)."
   },
   "niveis": [
     {

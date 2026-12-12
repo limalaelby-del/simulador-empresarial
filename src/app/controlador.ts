@@ -22,9 +22,15 @@ import {
   proporSalario,
   aceitarContraproposta,
   dispensarCandidato,
+  desligarFuncionario,
+  simularDesligamento,
+  type ResultadoDesligamento,
+  type SimulacaoDesligamento,
 } from '../core/empresa/empresa';
+import type { ModalidadeDesligamento } from '../core/tributos/rescisao';
+import { formatarCurta } from '../core/datas/data';
 import type { NovaVaga, ResultadoProposta as ResultadoContratacao } from '../core/rh/recrutamento';
-import type { Funcionario } from '../core/rh/tipos';
+import type { Desligamento, Funcionario, TipoAviso } from '../core/rh/tipos';
 import type { ResultadoProposta } from '../core/clientes/comercial';
 import type { ContextoEmpresa, DadosEmpresa, EstadoEmpresa, EventoEmpresa, FechamentoMensal } from '../core/empresa/tipos';
 import { criarEstadoInicial, type EstadoJogador, type EstadoJogo } from '../core/estado/estado';
@@ -248,6 +254,8 @@ export class ControladorJogo {
         );
       } else if (evento.tipo === 'candidato_desistiu') {
         this.adicionarNotificacao(`${evento.candidato.nome} aceitou proposta de outra empresa.`, 'info');
+      } else if (evento.tipo === 'desligamento') {
+        this.avisarDesligamento(evento.desligamento);
       } else if (evento.tipo === 'oportunidade') {
         const o = evento.oportunidade;
         this.adicionarNotificacao(`Novo cliente: ${o.cliente} quer um ${o.nome.toLowerCase()}. Atenda na recepção.`, 'info');
@@ -476,6 +484,28 @@ export class ControladorJogo {
 
   dispensarCandidato(candidatoId: number): void {
     this.aplicar(dispensarCandidato(this.exigirEmpresa(), candidatoId));
+  }
+
+  simularDesligamento(funcionarioId: number): SimulacaoDesligamento {
+    return simularDesligamento(this.exigirEmpresa(), funcionarioId, this.estado.tempo.data, this.contexto);
+  }
+
+  desligar(funcionarioId: number, modalidade: ModalidadeDesligamento, aviso: TipoAviso): ResultadoDesligamento {
+    const empresa = this.exigirEmpresa();
+    const nome = empresa.rh.funcionarios.find((f) => f.id === funcionarioId)?.nome ?? 'O funcionário';
+    const r = desligarFuncionario(empresa, funcionarioId, modalidade, aviso, this.estado.tempo.data, this.contexto);
+    if (r.resultado.tipo === 'desligado') this.avisarDesligamento(r.resultado.desligamento);
+    else this.adicionarNotificacao(`${nome} recebeu o aviso-prévio e trabalha até ${formatarCurta(r.resultado.ultimoDia)}, 2 horas a menos por dia.`, 'info');
+    this.aplicar(r.empresa);
+    return r.resultado;
+  }
+
+  private avisarDesligamento(d: Desligamento): void {
+    const c = d.calculo;
+    this.adicionarNotificacao(
+      `${d.funcionario.nome} foi desligado(a). Rescisão de ${formatarReais(c.custoTotal)} (verbas, FGTS e multa), paga em até 10 dias. Veja na aba Equipe.`,
+      'info',
+    );
   }
 
   private avisarContratacao(f: Funcionario): void {

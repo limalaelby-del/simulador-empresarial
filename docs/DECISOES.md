@@ -417,3 +417,23 @@ Registro das decisões importantes do projeto: o que foi decidido, por quê e o 
   - as teclas são criadas sem captura (`addKey(codigo, false)`);
   - `digitandoEmCampo` (em `src/app/teclado.ts`) faz o jogo ignorar atalhos digitados em campos de texto, áreas de texto e listas.
 - **Verificação:** o teste no navegador digita o nome da empresa tecla por tecla.
+
+## D-041 · Desligamento de funcionários
+**Etapa 4 · Pedido do jogador (antecipado da etapa 5)**
+
+- **O que o jogador pode fazer:** na aba Equipe, "Desligar…" compara, para o dia de hoje:
+  - **sem justa causa, aviso indenizado:** sai no mesmo dia; o aviso (30 + 3 dias por ano completo, até 90) é pago e projeta o contrato para 13º e férias;
+  - **sem justa causa, aviso trabalhado:** trabalha mais 30 dias com produção de 76% (2 h a menos num dia de 8h24); o salário segue na folha; os dias proporcionais além dos 30 são pagos na rescisão. A rescisão acontece no dia seguinte ao último;
+  - **justa causa:** mostrada com o custo e a explicação, mas indisponível. Ela exige falta grave do art. 482, e o jogo ainda não registra faltas, advertências nem suspensões (`justaCausaPermitida`).
+- **Cálculo** (`src/core/tributos/rescisao.ts`, regras em `clt.json` e `fgts.json`):
+  - verbas de cada modalidade vêm da tabela;
+  - saldo de salário, aviso, 13º (avos de 15 dias), férias vencidas e proporcionais com 1/3;
+  - INSS e IRRF sobre o saldo e, à parte, sobre o 13º; aviso e férias indenizadas sem desconto;
+  - FGTS de 8% sobre saldo, aviso e 13º; multa de 40% sobre o FGTS das folhas do contrato mais o da rescisão (sem correção monetária).
+- **Simplificações enquanto férias e 13º não são pagos durante o contrato:**
+  - 13º de anos anteriores entra como "ainda não pago" em qualquer modalidade;
+  - férias vencidas entram simples, sem a dobra do art. 137.
+- **Contas:** "Rescisão de X (líquido)" e "FGTS rescisório de X" vencem 10 dias após o último dia (antecipa se cair sem banco). O INSS e o IRRF retidos vão para o DARF do mês, junto com os da folha e do pró-labore.
+- **Fator R:** saldo de salário, 13º e FGTS da rescisão contam como folha; aviso indenizado, férias indenizadas e multa não (A VALIDAR).
+- **Save versão 5:** o RH ganha `desligamentos` (o termo de cada rescisão) e o funcionário ganha `aviso` enquanto cumpre aviso trabalhado. A migração 4 → 5 cria a lista vazia.
+- **Fora por enquanto:** pedido de demissão, acordo (art. 484-A), término de contrato de experiência, faltas e medidas disciplinares (que tornariam a justa causa possível).

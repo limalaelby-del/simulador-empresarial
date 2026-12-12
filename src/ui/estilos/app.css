@@ -971,6 +971,88 @@ button.link {
   }
 }
 
+/* ---- desligamento ---- */
+.etiqueta-aviso {
+  margin-left: 8px;
+  padding: 0 4px;
+  font-family: var(--pixel);
+  font-size: 0.8em;
+  font-weight: 400;
+  border: 1px solid var(--contorno);
+  background: var(--amarelo);
+  color: var(--contorno);
+  white-space: nowrap;
+}
+.painel-desligamento {
+  margin-top: 4px;
+  padding: 8px 10px;
+  border-left: 4px solid var(--vermelho);
+  background: rgba(226, 87, 76, 0.08);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.opcoes-desligamento {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 10px;
+}
+.opcao-desligamento {
+  padding: 10px;
+  border: 2px solid var(--contorno);
+  background: var(--painel);
+  box-shadow: inset 2px 2px 0 var(--relevo);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.opcao-desligamento.indisponivel {
+  background: var(--fundo);
+  box-shadow: none;
+}
+.opcao-desligamento .botao {
+  margin-top: auto;
+}
+.titulo-opcao {
+  font-family: var(--pixel);
+  color: var(--amarelo);
+}
+.descricao-opcao {
+  font-size: 0.9em;
+}
+.descricao-opcao ul {
+  margin: 4px 0;
+}
+.valor-opcao {
+  display: flex;
+  flex-direction: column;
+}
+.valor-opcao small {
+  color: var(--texto-suave);
+}
+.valor-opcao strong {
+  font-size: 1.3em;
+  color: var(--amarelo);
+}
+.indisponivel .valor-opcao strong {
+  color: var(--texto-suave);
+}
+.tabela-rescisao .subtotal td {
+  border-top: 1px solid var(--relevo);
+  font-weight: 700;
+}
+.quando-justa-causa {
+  margin-top: 4px;
+}
+.quando-justa-causa summary {
+  cursor: pointer;
+  color: var(--amarelo);
+  text-decoration: underline;
+}
+.confirmar-desligamento p {
+  margin: 0 0 8px;
+}
+
 /* ---- valores em reais: fonte legível e algarismos de largura fixa ---- */
 .marca .saldo,
 .entrada-reais input,
@@ -979,7 +1061,8 @@ button.link {
 .tabela .valor,
 .saldo-painel strong,
 .indicador strong,
-.valor-proposta strong {
+.valor-proposta strong,
+.valor-opcao strong {
   font-family: var(--numeros);
   font-variant-numeric: tabular-nums;
   font-weight: 700;

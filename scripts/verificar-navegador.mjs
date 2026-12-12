@@ -325,6 +325,39 @@ try {
     'carregar o código traz de volta o mesmo jogo (empresa, data e equipe)',
   );
 
+  // Desligamento: compara as modalidades, a justa causa fica indisponível, e o aviso indenizado gera a rescisão.
+  await abrirEquipe();
+  await pagina.getByRole('button', { name: 'Desligar…' }).click();
+  await pagina.waitForSelector('.opcoes-desligamento');
+  conferir((await pagina.locator('.opcao-desligamento').count()) === 3, 'desligar mostra as três opções (aviso indenizado, aviso trabalhado e justa causa)');
+  conferir(await pagina.getByRole('button', { name: 'Indisponível' }).isDisabled(), 'a justa causa fica indisponível sem falta grave registrada');
+  const custos = await pagina.locator('.valor-opcao strong').allTextContents();
+  conferir(custos.length === 3 && custos.every((t) => t.startsWith('R$')), `cada opção mostra quanto custa (${custos.join(' · ')})`);
+  await pagina.setViewportSize({ width: 1280, height: 1100 });
+  await pagina.waitForTimeout(300);
+  await pagina.locator('.painel-desligamento').evaluate((el) => el.scrollIntoView({ block: 'start' }));
+  await pagina.locator('.dialogo.painel').screenshot({ path: join(pastaCapturas, '16-desligamento.png') });
+  await pagina.locator('.opcao-desligamento').first().getByRole('button', { name: 'Ver as verbas' }).click();
+  await pagina.locator('.painel-desligamento').evaluate((el) => el.scrollIntoView({ block: 'start' }));
+  await pagina.locator('.dialogo.painel').screenshot({ path: join(pastaCapturas, '16b-verbas.png') });
+  await pagina.setViewportSize({ width: 1280, height: 760 });
+  await pagina.waitForTimeout(300);
+  await pagina.getByRole('button', { name: 'Desligar hoje' }).click();
+  await pagina.getByRole('button', { name: 'Confirmar' }).click();
+  await pagina.waitForTimeout(200);
+  const desligado = (await estado()).empresa;
+  conferir(
+    desligado.rh.funcionarios.length === 0 &&
+      desligado.rh.desligamentos.length === 1 &&
+      desligado.contas.filter((k) => k.id.startsWith('rescisao:')).length === 2,
+    'confirmar desliga o funcionário e cria as contas da rescisão e do FGTS',
+  );
+  await pagina.getByRole('button', { name: 'Ver o termo de rescisão' }).click();
+  await pagina.locator('text=Desligamentos').scrollIntoViewIfNeeded();
+  await pagina.locator('.dialogo.painel').screenshot({ path: join(pastaCapturas, '17-rescisao.png') });
+  await pagina.keyboard.press('Escape');
+  await pagina.waitForTimeout(200);
+
   // Novo jogo: confirmação dentro do jogo, depois volta ao início.
   await pagina.click('text=Novo jogo');
   conferir(await pagina.locator('[role=alertdialog]').isVisible(), 'Novo jogo pede confirmação dentro do jogo');

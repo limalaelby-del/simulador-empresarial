@@ -51,6 +51,8 @@ export function App({ controlador, calendario, legislacao, contexto, avisosInici
       proporSalario: (candidatoId, salario) => controlador.proporSalario(candidatoId, salario),
       aceitarContraproposta: (candidatoId) => controlador.aceitarContraproposta(candidatoId),
       dispensarCandidato: (candidatoId) => controlador.dispensarCandidato(candidatoId),
+      simularDesligamento: (funcionarioId) => controlador.simularDesligamento(funcionarioId),
+      desligar: (funcionarioId, modalidade, aviso) => controlador.desligar(funcionarioId, modalidade, aviso),
     }),
     [controlador],
   );

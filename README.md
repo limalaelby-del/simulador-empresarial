@@ -60,6 +60,12 @@ Depois abra o endereço que aparecer no terminal (normalmente http://localhost:5
 - Faça uma proposta: o candidato aceita, pede um pouco mais ou recusa. Quem demora a receber resposta desiste.
 - O contratado aparece na mesa a partir do dia útil seguinte e começa em adaptação (60% da produção nos 10 primeiros dias).
 - A aba Equipe mostra quanto cada um custa de verdade (salário, descontos, FGTS e provisões) e a última folha. Salários vencem no 5º dia útil do mês seguinte; FGTS e o DARF do INSS e do IRRF retidos, no dia 20.
+- **Desligar:** em cada funcionário, "Desligar…" mostra quanto custa cada forma de desligamento, com as verbas da rescisão:
+  - sem justa causa com aviso indenizado (sai no dia);
+  - sem justa causa com aviso trabalhado (trabalha mais 30 dias com 2 h a menos por dia);
+  - justa causa, que só é possível com falta grave comprovada (CLT, art. 482) e por isso aparece indisponível.
+
+  A rescisão e o FGTS (com a multa de 40%) vencem em até 10 dias. O termo fica na seção Desligamentos.
 
 ## Salvamento
 

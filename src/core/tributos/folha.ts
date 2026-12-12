@@ -8,13 +8,16 @@ import { aplicarPercentual, decimalParaFracao, dividirArredondando, reaisParaCen
 import type { VigenciaBase } from '../legislacao/tabelas';
 import { calcularIrrf, type CalculoIrrf, type RegraRecolhimento, type VigenciaInss, type VigenciaIrrf } from './proLabore';
 import type { RegraDiaNaoUtil } from '../tempo/calendario';
+import type { RegrasRescisao } from './rescisao';
 
 export interface VigenciaFgts extends VigenciaBase {
   aliquota_deposito_mensal: string;
   vencimento: RegraRecolhimento;
+  /** Multa rescisória por modalidade (percentual); a chave "base" é só descrição. */
+  multa_rescisoria: Record<string, string>;
 }
 
-export interface VigenciaClt extends VigenciaBase {
+export interface VigenciaClt extends VigenciaBase, RegrasRescisao {
   mes_comercial_dias: number;
   pagamento_salario: { dia_util_do_mes_seguinte: number; regra_dia_sem_banco: RegraDiaNaoUtil };
   provisoes: { decimo_terceiro_fracao_mensal: string; ferias_fracao_mensal: string; terco_ferias: string };

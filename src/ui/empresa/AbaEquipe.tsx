@@ -14,8 +14,9 @@ import {
   type ResultadoProposta,
 } from '../../core/rh/recrutamento';
 import type { Candidato, Faixa, Funcionario, Vaga } from '../../core/rh/tipos';
+import { HistoricoDesligamentos, PainelDesligamento, type AcoesDesligamento } from './Desligamento';
 
-export interface AcoesEquipe {
+export interface AcoesEquipe extends AcoesDesligamento {
   publicarVaga: (nova: NovaVaga) => void;
   cancelarVaga: (id: number) => void;
   entrevistar: (candidatoId: number, perguntas: string[]) => void;
@@ -83,7 +84,16 @@ export function AbaEquipe({ empresa, contexto, data, acoes }: Props) {
       {rh.funcionarios.length === 0 ? (
         <p className="nota">Ninguém contratado ainda. Publique uma vaga abaixo; os currículos chegam nos dias de expediente.</p>
       ) : (
-        rh.funcionarios.map((f) => <LinhaFuncionario key={f.id} funcionario={f} empresa={empresa} contexto={contexto} data={data} />)
+        rh.funcionarios.map((f) => (
+          <LinhaFuncionario
+            key={f.id}
+            funcionario={f}
+            contexto={contexto}
+            data={data}
+            acoes={acoes}
+            avisar={(texto, tipo) => setAviso({ texto, tipo })}
+          />
+        ))
       )}
 
       <h3>Vagas e candidatos</h3>
@@ -112,28 +122,46 @@ export function AbaEquipe({ empresa, contexto, data, acoes }: Props) {
       ))}
 
       {rh.folhas.length > 0 && <FolhaDoMes empresa={empresa} />}
+      {rh.desligamentos.length > 0 && <HistoricoDesligamentos desligamentos={rh.desligamentos} />}
       <p className="nota">
         Todos são contratados pela CLT. Os salários do mês são pagos até o 5º dia útil do mês seguinte; o FGTS e o DARF do
-        INSS e do IRRF retidos vencem no dia 20. Férias, 13º e demissões ainda não acontecem nesta versão do jogo.
+        INSS e do IRRF retidos vencem no dia 20. A rescisão é paga em até 10 dias. Férias e 13º ainda não são pagos durante o
+        contrato nesta versão do jogo: num desligamento, entram na rescisão como devidos.
       </p>
     </div>
   );
 }
 
-function LinhaFuncionario({ funcionario: f, empresa, contexto, data }: { funcionario: Funcionario; empresa: EstadoEmpresa; contexto: ContextoEmpresa; data: DataISO }) {
+function LinhaFuncionario({
+  funcionario: f,
+  contexto,
+  data,
+  acoes,
+  avisar,
+}: {
+  funcionario: Funcionario;
+  contexto: ContextoEmpresa;
+  data: DataISO;
+  acoes: AcoesEquipe;
+  avisar: (texto: string, tipo: 'ok' | 'erro') => void;
+}) {
   const [aberto, setAberto] = useState(false);
+  const [desligando, setDesligando] = useState(false);
   const config = contexto.economia.recrutamento;
   const custo = custoDoSalario(f.salario, data, contexto);
   const producao = producaoDiaria(f, config);
   const adaptando = f.diasTrabalhados < config.trabalho.adaptacao_dias;
-  void empresa;
   return (
     <div className="cartao-proposta">
       <div className="cabecalho-proposta">
         <div>
-          <strong>{f.nome}</strong>
+          <strong>
+            {f.nome}
+            {f.aviso && <span className="etiqueta-aviso">aviso-prévio até {formatarCurta(f.aviso.ultimoDia)}</span>}
+          </strong>
           <small>
-            {f.cargo} · desde {formatarCurta(f.admissao)} · rende {horas(producao)} por dia{adaptando ? ' (em adaptação)' : ''}
+            {f.cargo} · desde {formatarCurta(f.admissao)} · rende {horas(producao)} por dia
+            {adaptando ? ' (em adaptação)' : f.aviso ? ' (jornada reduzida no aviso)' : ''}
           </small>
         </div>
         <div className="valor-proposta">
@@ -141,9 +169,19 @@ function LinhaFuncionario({ funcionario: f, empresa, contexto, data }: { funcion
           <small>custo real por mês</small>
         </div>
       </div>
-      <button type="button" className="link" onClick={() => setAberto(!aberto)}>
-        {aberto ? 'Esconder o cálculo' : 'Ver quanto custa e quanto recebe'}
-      </button>
+      <div className="acoes-proposta">
+        <button type="button" className="link" onClick={() => setAberto(!aberto)}>
+          {aberto ? 'Esconder o cálculo' : 'Ver quanto custa e quanto recebe'}
+        </button>
+        {!f.aviso && !desligando && (
+          <button type="button" className="botao botao-recusar" onClick={() => setDesligando(true)}>
+            Desligar…
+          </button>
+        )}
+      </div>
+      {desligando && !f.aviso && (
+        <PainelDesligamento funcionario={f} contexto={contexto} data={data} acoes={acoes} aoFechar={() => setDesligando(false)} avisar={avisar} />
+      )}
       {aberto && (
         <div className="custo-funcionario">
           <table className="tabela">

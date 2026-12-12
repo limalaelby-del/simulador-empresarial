@@ -9,7 +9,9 @@ import {
   mesesDeFolego,
   capacidadeDiaria,
   custoMensalDaEquipe,
+  desligarFuncionario,
   processarPeriodo,
+  simularDesligamento,
   publicarVaga,
   recusarProposta,
   responderProposta,
@@ -326,5 +328,82 @@ describe('equipe e folha', () => {
 
   it('objetivo "Equipe de 10" conta os funcionários', () => {
     expect(progressoDoObjetivo(objetivo('equipe_de_dez'), comAna()).texto).toBe('1 de 10 funcionários');
+  });
+  describe('desligamento', () => {
+    // Até 10/03: folhas de janeiro (FGTS 260) e fevereiro (520) fechadas.
+    const ate10deMarco = () => processarPeriodo(comAna(), '2026-01-01', '2026-03-10', contexto).empresa;
+
+    it('simulação compara as modalidades; justa causa não é permitida sem falta grave', () => {
+      const sim = simularDesligamento(ate10deMarco(), 99, '2026-03-10', contexto);
+      expect(sim.diasDeAviso).toBe(30);
+      expect(sim.indenizado.custoTotal).toBeGreaterThan(sim.trabalhado.calculo.custoTotal);
+      expect(sim.trabalhado).toMatchObject({ ultimoDia: '2026-04-09', diasTrabalhados: 30, diasIndenizados: 0 });
+      expect(sim.justaCausaPermitida).toBe(false);
+      expect(sim.justaCausa.custoTotal).toBeLessThan(sim.indenizado.custoTotal);
+      expect(() => desligarFuncionario(ate10deMarco(), 99, 'justa_causa', 'indenizado', '2026-03-10', contexto)).toThrow(/falta grave/);
+    });
+
+    it('aviso indenizado: sai na hora, rescisão paga em 10 dias e retenções no DARF do mês', () => {
+      const { empresa, resultado } = desligarFuncionario(ate10deMarco(), 99, 'sem_justa_causa', 'indenizado', '2026-03-10', contexto);
+      expect(resultado.tipo).toBe('desligado');
+      expect(empresa.rh.funcionarios).toEqual([]);
+      const d = empresa.rh.desligamentos[0]!;
+      const valor = (id: string) => d.calculo.verbas.find((v) => v.id === id)?.valor;
+      // Saldo de 10 dias, aviso de 30, projeção até 09/04: 13º 3/12 e férias 3/12 (16/03 a 09/04 = 25 dias).
+      expect(valor('saldo_salario')).toBe(r('2166.67'));
+      expect(valor('aviso_previo')).toBe(r('6500.00'));
+      expect(valor('decimo_terceiro_proporcional_2026')).toBe(r('1625.00'));
+      expect(valor('ferias_proporcionais')).toBe(r('1625.00'));
+      expect(valor('terco_ferias_proporcionais')).toBe(r('541.67'));
+      expect(d.calculo.bruto).toBe(r('12458.34'));
+      // FGTS: 8% de 10.291,67 = 823,33; multa: 40% de (780 + 823,33) = 641,33.
+      expect(d.calculo.fgtsRescisorio).toBe(r('823.33'));
+      expect(d.calculo.multaFgts).toBe(r('641.33'));
+
+      const contas = Object.fromEntries(empresa.contas.filter((c) => c.id.startsWith('rescisao:99')).map((c) => [c.id, c]));
+      expect(contas['rescisao:99:verbas']).toMatchObject({ valor: d.calculo.liquido, vencimento: '2026-03-20', categoria: 'salarios' });
+      expect(contas['rescisao:99:fgts']).toMatchObject({ valor: r('1464.66'), vencimento: '2026-03-20', categoria: 'encargos' });
+
+      const { empresa: abril } = processarPeriodo(empresa, '2026-03-10', '2026-04-01', contexto);
+      expect(abril.extrato.find((l) => l.descricao === 'Rescisão de Ana Silva (líquido)')).toMatchObject({ data: '2026-03-20', valor: -d.calculo.liquido });
+      // Março não tem mais folha de salários; o DARF leva o INSS e o IRRF da rescisão.
+      expect(abril.contas.some((c) => c.id === '2026-03:salarios')).toBe(false);
+      const darf = abril.contas.find((c) => c.id === '2026-03:darf_pro_labore')!;
+      expect(darf.valor).toBe(r('178.31') + d.calculo.inss + d.calculo.irrf);
+      // Fator R de março: pró-labore + saldo de salário + 13º + FGTS do mês (sem indenizações e multa).
+      expect(abril.fiscal.at(-1)!.folha).toBe(r('1621.00') + r('2166.67') + r('1625.00') + r('823.33'));
+      expect(abril.extrato.reduce((s, l) => s + l.valor, 0)).toBe(abril.saldo);
+    });
+
+    it('aviso trabalhado: trabalha 30 dias com produção menor e sai no dia seguinte ao último', () => {
+      const { empresa, resultado } = desligarFuncionario(ate10deMarco(), 99, 'sem_justa_causa', 'trabalhado', '2026-03-10', contexto);
+      expect(resultado).toEqual({ tipo: 'cumprindo_aviso', ultimoDia: '2026-04-09' });
+      expect(empresa.rh.funcionarios[0]!.aviso).toEqual({ comunicadoEm: '2026-03-10', ultimoDia: '2026-04-09', diasIndenizados: 0 });
+      expect(capacidadeDiaria(empresa, contexto)).toBe(300 + Math.round(315 * 0.76));
+      expect(() => desligarFuncionario(empresa, 99, 'sem_justa_causa', 'indenizado', '2026-03-11', contexto)).toThrow(/aviso/);
+
+      const { empresa: dia9, eventos: antes } = processarPeriodo(empresa, '2026-03-10', '2026-04-09', contexto);
+      expect(dia9.rh.funcionarios).toHaveLength(1);
+      expect(antes.some((e) => e.tipo === 'desligamento')).toBe(false);
+      // Março entrou inteiro na folha.
+      expect(dia9.rh.folhas.at(-1)!.itens[0]).toMatchObject({ dias: 30, fgts: r('520.00') });
+
+      const { empresa: dia10, eventos } = processarPeriodo(dia9, '2026-04-09', '2026-04-10', contexto);
+      expect(dia10.rh.funcionarios).toEqual([]);
+      expect(eventos.find((e) => e.tipo === 'desligamento')).toBeDefined();
+      const d = dia10.rh.desligamentos[0]!;
+      expect(d.aviso).toBe('trabalhado');
+      expect(d.funcionario.aviso).toBeUndefined();
+      expect(d.calculo.verbas.map((v) => v.id)).toEqual([
+        'saldo_salario',
+        'decimo_terceiro_proporcional_2026',
+        'ferias_proporcionais',
+        'terco_ferias_proporcionais',
+      ]);
+      expect(d.calculo.verbas[0]!.valor).toBe(r('1950.00')); // 9 dias de abril
+      // Multa sobre jan + fev + mar (1.300) + FGTS da rescisão.
+      expect(d.calculo.baseMulta).toBe(r('1300.00') + d.calculo.fgtsRescisorio);
+      expect(dia10.contas.find((c) => c.id === 'rescisao:99:verbas')!.vencimento).toBe('2026-04-17'); // 19/04 é domingo: antecipa
+    });
   });
 });

@@ -104,6 +104,16 @@ Os valores de 2026 foram estimados aplicando o reajuste de 2026 sobre a tabela d
 | [ ] | **Aviso proporcional no pedido de demissão** | **Baixa** |
 | [ ] | Verbas de cada modalidade de rescisão | Alta |
 | [ ] | Prazo de 10 dias e multa do art. 477 | Alta |
+| [ ] | Prazo da rescisão contado do dia seguinte ao término (OJ 162 da SDI-1); se cair em dia sem banco, o jogo antecipa | Média |
+| [ ] | **Aviso trabalhado: 30 dias trabalhados e os dias proporcionais além disso indenizados** | **Baixa** |
+| [ ] | Saldo de salário: salário ÷ 30 × dias no mês; mês inteiro = salário cheio | Média |
+| [ ] | Férias proporcionais: fração de 15 dias ou mais conta como mês (art. 146) | Alta |
+| [ ] | Projeção do aviso indenizado para 13º e férias | Alta |
+| [ ] | INSS e IRRF só sobre saldo de salário e 13º (este em separado); aviso e férias indenizadas isentos | Média |
+| [ ] | **IRRF do 13º na rescisão com desconto simplificado e redução da Lei 15.270/2025** | **Baixa** |
+| [ ] | Multa de 40% sobre os depósitos do contrato mais o FGTS da rescisão (sem correção/JAM no jogo) | Média |
+| [ ] | **Fator R: saldo de salário, 13º e FGTS da rescisão entram; aviso indenizado, férias indenizadas e multa não** | **Baixa** |
+| [ ] | **Férias vencidas pagas simples, sem a dobra do art. 137, enquanto o jogo não concede férias** | **Baixa** (simplificação) |
 | [ ] | Prazo determinado: arts. 479, 480 e 481 | Média |
 | [ ] | Desconto de VT até 6% | Alta |
 

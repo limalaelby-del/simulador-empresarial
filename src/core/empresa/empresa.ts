@@ -35,8 +35,9 @@ import {
   type NovaVaga,
   type ResultadoProposta as ResultadoPropostaRh,
 } from '../rh/recrutamento';
-import type { FolhaMensal, ItemFolha, Vaga } from '../rh/tipos';
+import type { Desligamento, FolhaMensal, Funcionario, ItemFolha, TipoAviso, Vaga } from '../rh/tipos';
 import { calcularSalario, custoMensalDoFuncionario, diasNoMesDeAdmissao, salarioProporcional, type CustoMensal } from '../tributos/folha';
+import { calcularRescisao, diasDeAvisoPrevio, type CalculoRescisao, type ModalidadeDesligamento } from '../tributos/rescisao';
 import type {
   ApuracaoMensal,
   ContaAPagar,
@@ -310,26 +311,28 @@ export function capacidadeDiaria(empresa: EstadoEmpresa, ctx: ContextoEmpresa): 
   );
 }
 
+function itemDaFolha(f: Funcionario, competencia: string, tabelas: ReturnType<typeof tabelasDaFolha>): ItemFolha {
+  const dias = competenciaDe(f.admissao) === competencia ? diasNoMesDeAdmissao(lerData(f.admissao).dia, tabelas.clt) : tabelas.clt.mes_comercial_dias;
+  const calculo = calcularSalario(salarioProporcional(f.salario, dias, tabelas.clt), tabelas);
+  return {
+    funcionarioId: f.id,
+    nome: f.nome,
+    dias,
+    bruto: calculo.bruto,
+    inss: calculo.inss,
+    irrf: calculo.irrf.imposto,
+    liquido: calculo.liquido,
+    fgts: calculo.fgts,
+  };
+}
+
 /** Folha dos empregados na competência: salário proporcional no mês da admissão. */
 export function calcularFolha(empresa: EstadoEmpresa, competencia: string, ctx: ContextoEmpresa): FolhaMensal {
   const tabelas = tabelasDaFolha(primeiroDia(competencia), ctx);
   const ultimo = diaDaCompetencia(competencia, 31);
   const itens: ItemFolha[] = empresa.rh.funcionarios
     .filter((f) => compararDatas(f.admissao, ultimo) <= 0)
-    .map((f) => {
-      const dias = competenciaDe(f.admissao) === competencia ? diasNoMesDeAdmissao(lerData(f.admissao).dia, tabelas.clt) : tabelas.clt.mes_comercial_dias;
-      const calculo = calcularSalario(salarioProporcional(f.salario, dias, tabelas.clt), tabelas);
-      return {
-        funcionarioId: f.id,
-        nome: f.nome,
-        dias,
-        bruto: calculo.bruto,
-        inss: calculo.inss,
-        irrf: calculo.irrf.imposto,
-        liquido: calculo.liquido,
-        fgts: calculo.fgts,
-      };
-    });
+    .map((f) => itemDaFolha(f, competencia, tabelas));
   return { competencia, itens };
 }
 
@@ -337,8 +340,8 @@ export function calcularFolha(empresa: EstadoEmpresa, competencia: string, ctx: 
  * Contas da folha dos empregados: salários líquidos até o 5º dia útil do mês
  * seguinte, FGTS no dia 20 e INSS/IRRF retidos somados ao DARF do pró-labore.
  */
-function contasDaFolha(contas: ContaAPagar[], folha: FolhaMensal, ctx: ContextoEmpresa): ContaAPagar[] {
-  if (folha.itens.length === 0) return contas;
+function contasDaFolha(contas: ContaAPagar[], folha: FolhaMensal, rescisoes: Desligamento[], ctx: ContextoEmpresa): ContaAPagar[] {
+  if (folha.itens.length === 0 && rescisoes.length === 0) return contas;
   const { competencia } = folha;
   const nome = nomeDaCompetencia(competencia);
   const tabelas = tabelasDaFolha(primeiroDia(competencia), ctx);
@@ -347,7 +350,7 @@ function contasDaFolha(contas: ContaAPagar[], folha: FolhaMensal, ctx: ContextoE
   const regraSalario = tabelas.clt.pagamento_salario;
   const quintoDiaUtil = ctx.calendario.enesimoDiaUtil(ano, mes, regraSalario.dia_util_do_mes_seguinte);
   const soma = (campo: 'bruto' | 'inss' | 'irrf' | 'liquido' | 'fgts') => folha.itens.reduce((s, i) => s + i[campo], 0);
-  const novas: ContaAPagar[] = [
+  const novas: ContaAPagar[] = folha.itens.length === 0 ? [] : [
     {
       id: `${competencia}:salarios`,
       descricao: `Salários ${nome} (líquido, ${folha.itens.length} ${folha.itens.length === 1 ? 'pessoa' : 'pessoas'})`,
@@ -372,11 +375,13 @@ function contasDaFolha(contas: ContaAPagar[], folha: FolhaMensal, ctx: ContextoE
       pagaEm: null,
     },
   ];
-  // INSS e IRRF dos empregados vão no mesmo DARF da DCTFWeb que o do pró-labore.
-  const retencoes = soma('inss') + soma('irrf');
+  // INSS e IRRF dos empregados (folha e rescisões do mês) vão no mesmo DARF da DCTFWeb que o do pró-labore.
+  const inssRetido = soma('inss') + rescisoes.reduce((s, d) => s + d.calculo.inss, 0);
+  const irrfRetido = soma('irrf') + rescisoes.reduce((s, d) => s + d.calculo.irrf, 0);
+  const retencoes = inssRetido + irrfRetido;
   const idDarf = `${competencia}:darf_pro_labore`;
   const darf = contas.find((c) => c.id === idDarf);
-  const detalheEmpregados = `empregados: INSS ${formatarReais(soma('inss'))} + IRRF ${formatarReais(soma('irrf'))}`;
+  const detalheEmpregados = `empregados: INSS ${formatarReais(inssRetido)} + IRRF ${formatarReais(irrfRetido)}`;
   let restantes = contas;
   if (retencoes > 0) {
     const inss = vigenciaEm(ctx.legislacao.inss, primeiroDia(competencia)).vigencia.contribuinte_individual_pro_labore.recolhimento;
@@ -411,7 +416,23 @@ function folhaDaCompetencia(empresa: EstadoEmpresa, competencia: string, folha: 
   const conta = empresa.contas.find((c) => c.id === `${competencia}:pro_labore`);
   const proLabore = conta ? (conta.base ?? empresa.dados.proLabore) : 0;
   const empregados = folha ? folha.itens.reduce((s, i) => s + i.bruto + i.fgts, 0) : 0;
-  return proLabore + empregados;
+  return proLabore + empregados + remuneracaoDasRescisoes(rescisoesDaCompetencia(empresa, competencia));
+}
+
+/**
+ * Parte das rescisões que conta como folha no Fator R: saldo de salário, 13º
+ * e o FGTS do mês. Indenizações (aviso indenizado, férias indenizadas) e a
+ * multa do FGTS ficam de fora (A VALIDAR, D-041).
+ */
+function remuneracaoDasRescisoes(rescisoes: Desligamento[]): Centavos {
+  return rescisoes.reduce(
+    (s, d) => s + d.calculo.verbas.filter((v) => v.grupo === 'saldo_salario' || v.grupo === 'decimo_terceiro').reduce((t, v) => t + v.valor, 0) + d.calculo.fgtsRescisorio,
+    0,
+  );
+}
+
+function rescisoesDaCompetencia(empresa: EstadoEmpresa, competencia: string): Desligamento[] {
+  return empresa.rh.desligamentos.filter((d) => competenciaDe(d.calculo.ultimoDia) === competencia);
 }
 
 /** Apura o Simples do mês que fechou e cria a conta do DAS (vence no mês seguinte). */
@@ -486,6 +507,15 @@ export function processarDia(empresaInicial: EstadoEmpresa, data: DataISO, ctx: 
   const rh = processarDiaRh(empresa.rh, data, contextoRh(ctx, data), comercial.rng);
   if (rh.rh !== empresa.rh) empresa = { ...empresa, rh: rh.rh };
 
+  // Quem terminou o aviso-prévio trabalhado ontem sai hoje (antes do fechamento do mês: o saldo de salário vai na rescisão).
+  for (const f of empresa.rh.funcionarios.filter((x) => x.aviso && compararDatas(x.aviso.ultimoDia, data) < 0)) {
+    const aviso = f.aviso!;
+    const calculo = calcularRescisaoDe(empresa, f, 'sem_justa_causa', aviso.ultimoDia, aviso.diasIndenizados, ctx);
+    const r = concluirDesligamento(empresa, f, 'sem_justa_causa', 'trabalhado', aviso.comunicadoEm, calculo, ctx);
+    empresa = r.empresa;
+    eventos.push({ tipo: 'desligamento', data, desligamento: r.desligamento });
+  }
+
   // Fecha meses e gera contas até alcançar a competência atual (também cobre saltos de vários meses).
   while (compararDatas(primeiroDia(empresa.ultimaCompetenciaGerada), primeiroDia(competencia)) < 0) {
     const fechada = empresa.ultimaCompetenciaGerada;
@@ -499,7 +529,7 @@ export function processarDia(empresaInicial: EstadoEmpresa, data: DataISO, ctx: 
       fiscal: [...empresa.fiscal, apuracao],
       rh: folha.itens.length > 0 ? { ...empresa.rh, folhas: [...empresa.rh.folhas, folha] } : empresa.rh,
       contas: [
-        ...contasDaFolha(empresa.contas, folha, ctx),
+        ...contasDaFolha(empresa.contas, folha, rescisoesDaCompetencia(empresa, fechada), ctx),
         ...(conta ? [conta] : []),
         ...gerarContasDaCompetencia(nova, empresa.dados, ctx),
       ],
@@ -646,4 +676,196 @@ export function aceitarContraproposta(empresa: EstadoEmpresa, candidatoId: numbe
 
 export function dispensarCandidato(empresa: EstadoEmpresa, candidatoId: number): EstadoEmpresa {
   return { ...empresa, rh: dispensarCandidatoRh(empresa.rh, candidatoId) };
+}
+
+// ---- desligamento -------------------------------------------------------
+
+/** FGTS do contrato já lançado nas folhas fechadas (base da multa rescisória). */
+export function fgtsDoContrato(empresa: EstadoEmpresa, funcionarioId: number): Centavos {
+  return empresa.rh.folhas.reduce((s, folha) => s + folha.itens.filter((i) => i.funcionarioId === funcionarioId).reduce((t, i) => t + i.fgts, 0), 0);
+}
+
+function tabelasDaRescisao(data: DataISO, ctx: ContextoEmpresa) {
+  return tabelasDaFolha(data, ctx);
+}
+
+/** FGTS das folhas que ainda vão fechar antes do mês do último dia (para estimar a multa do aviso trabalhado). */
+function fgtsAteOFim(empresa: EstadoEmpresa, f: Funcionario, ultimoDia: DataISO, ctx: ContextoEmpresa): Centavos {
+  let total = fgtsDoContrato(empresa, f.id);
+  const fim = competenciaDe(ultimoDia);
+  for (let c = empresa.ultimaCompetenciaGerada; c < fim; c = proximaCompetencia(c)) {
+    if (competenciaDe(f.admissao) > c) continue;
+    total += itemDaFolha(f, c, tabelasDaFolha(primeiroDia(c), ctx)).fgts;
+  }
+  return total;
+}
+
+function calcularRescisaoDe(
+  empresa: EstadoEmpresa,
+  f: Funcionario,
+  modalidade: ModalidadeDesligamento,
+  ultimoDia: DataISO,
+  diasAvisoIndenizado: number,
+  ctx: ContextoEmpresa,
+  fgts: Centavos = fgtsDoContrato(empresa, f.id),
+): CalculoRescisao {
+  return calcularRescisao(
+    { salario: f.salario, admissao: f.admissao, ultimoDia, modalidade, diasAvisoIndenizado, fgtsDoContrato: fgts },
+    tabelasDaRescisao(ultimoDia, ctx),
+  );
+}
+
+export interface SimulacaoDesligamento {
+  funcionario: Funcionario;
+  diasDeAviso: number;
+  /** Sai hoje; o aviso é pago sem trabalho. */
+  indenizado: CalculoRescisao;
+  /** Trabalha mais 30 dias com jornada reduzida; a rescisão é estimada. */
+  trabalhado: { ultimoDia: DataISO; diasTrabalhados: number; diasIndenizados: number; calculo: CalculoRescisao; salariosNoAviso: Centavos };
+  /** O que a justa causa custaria (só é permitida com falta grave registrada). */
+  justaCausa: CalculoRescisao;
+  justaCausaPermitida: boolean;
+  motivoSemJustaCausa: string;
+}
+
+function exigirFuncionario(empresa: EstadoEmpresa, funcionarioId: number): Funcionario {
+  const f = empresa.rh.funcionarios.find((x) => x.id === funcionarioId);
+  if (!f) throw new RangeError('Esse funcionário não está mais na empresa.');
+  return f;
+}
+
+/**
+ * A justa causa exige falta grave (CLT, art. 482) comprovada. O jogo ainda não
+ * registra faltas, advertências nem suspensões, então ela nunca é permitida.
+ */
+export function justaCausaPermitida(f: Funcionario): { permitida: boolean; motivo: string } {
+  return {
+    permitida: false,
+    motivo: `Não há nenhuma falta grave registrada para ${f.nome}. Sem falta grave comprovada, a justa causa é revertida na Justiça do Trabalho.`,
+  };
+}
+
+/** Compara o que custaria desligar o funcionário hoje em cada modalidade. */
+export function simularDesligamento(empresa: EstadoEmpresa, funcionarioId: number, data: DataISO, ctx: ContextoEmpresa): SimulacaoDesligamento {
+  const f = exigirFuncionario(empresa, funcionarioId);
+  if (f.aviso) throw new RangeError(`${f.nome} já está cumprindo aviso-prévio.`);
+  const clt = tabelasDaRescisao(data, ctx).clt;
+  const diasDeAviso = diasDeAvisoPrevio(f.admissao, data, clt);
+  const diasTrabalhados = Math.min(diasDeAviso, clt.aviso_previo.dias_trabalhados_no_aviso);
+  const ultimoDia = somarDias(data, diasTrabalhados);
+  const diasIndenizados = diasDeAviso - diasTrabalhados;
+  const trabalhado = calcularRescisaoDe(empresa, f, 'sem_justa_causa', ultimoDia, diasIndenizados, ctx, fgtsAteOFim(empresa, f, ultimoDia, ctx));
+  const justa = justaCausaPermitida(f);
+  return {
+    funcionario: f,
+    diasDeAviso,
+    indenizado: calcularRescisaoDe(empresa, f, 'sem_justa_causa', data, diasDeAviso, ctx),
+    trabalhado: {
+      ultimoDia,
+      diasTrabalhados,
+      diasIndenizados,
+      calculo: trabalhado,
+      salariosNoAviso: Number(BigInt(f.salario) * BigInt(diasTrabalhados) / BigInt(clt.mes_comercial_dias)),
+    },
+    justaCausa: calcularRescisaoDe(empresa, f, 'justa_causa', data, 0, ctx),
+    justaCausaPermitida: justa.permitida,
+    motivoSemJustaCausa: justa.motivo,
+  };
+}
+
+/** Tira o funcionário da equipe, guarda o termo de rescisão e cria as contas (pagas em até 10 dias). */
+function concluirDesligamento(
+  empresa: EstadoEmpresa,
+  f: Funcionario,
+  modalidade: ModalidadeDesligamento,
+  aviso: TipoAviso | null,
+  comunicadoEm: DataISO,
+  calculo: CalculoRescisao,
+  ctx: ContextoEmpresa,
+): { empresa: EstadoEmpresa; desligamento: Desligamento } {
+  const { aviso: _aviso, ...semAviso } = f;
+  void _aviso;
+  const desligamento: Desligamento = { funcionario: semAviso, modalidade, aviso, comunicadoEm, calculo };
+  const clt = tabelasDaRescisao(calculo.ultimoDia, ctx).clt;
+  const vencimento = ctx.calendario.ajustarVencimento(calculo.prazoPagamento, clt.rescisao.regra_dia_nao_util);
+  const competencia = competenciaDe(calculo.ultimoDia);
+  const contas: ContaAPagar[] = [
+    {
+      id: `rescisao:${f.id}:verbas`,
+      descricao: `Rescisão de ${f.nome} (líquido)`,
+      categoria: 'salarios',
+      competencia,
+      vencimento,
+      valor: calculo.liquido,
+      pagaEm: null,
+      detalhe: `Verbas ${formatarReais(calculo.bruto)} − INSS ${formatarReais(calculo.inss)} − IRRF ${formatarReais(calculo.irrf)}`,
+      base: calculo.bruto,
+    },
+  ];
+  const fgts = calculo.fgtsRescisorio + calculo.multaFgts;
+  if (fgts > 0) {
+    contas.push({
+      id: `rescisao:${f.id}:fgts`,
+      descricao: calculo.multaFgts > 0 ? `FGTS rescisório de ${f.nome} (com multa de ${calculo.percentualMulta}%)` : `FGTS rescisório de ${f.nome}`,
+      categoria: 'encargos',
+      competencia,
+      vencimento,
+      valor: fgts,
+      pagaEm: null,
+      detalhe:
+        calculo.multaFgts > 0
+          ? `FGTS do mês ${formatarReais(calculo.fgtsRescisorio)} + multa de ${calculo.percentualMulta}% sobre ${formatarReais(calculo.baseMulta)}`
+          : `FGTS do mês ${formatarReais(calculo.fgtsRescisorio)}`,
+    });
+  }
+  return {
+    empresa: {
+      ...empresa,
+      rh: {
+        ...empresa.rh,
+        funcionarios: empresa.rh.funcionarios.filter((x) => x.id !== f.id),
+        desligamentos: [...empresa.rh.desligamentos, desligamento],
+      },
+      contas: [...empresa.contas, ...contas],
+    },
+    desligamento,
+  };
+}
+
+export type ResultadoDesligamento =
+  | { tipo: 'desligado'; desligamento: Desligamento }
+  | { tipo: 'cumprindo_aviso'; ultimoDia: DataISO };
+
+/**
+ * Desliga o funcionário. Sem justa causa: com aviso indenizado, sai hoje; com
+ * aviso trabalhado, trabalha mais 30 dias (2 h a menos por dia) e a rescisão
+ * acontece no dia seguinte ao último. A justa causa só com falta grave.
+ */
+export function desligarFuncionario(
+  empresa: EstadoEmpresa,
+  funcionarioId: number,
+  modalidade: ModalidadeDesligamento,
+  aviso: TipoAviso,
+  data: DataISO,
+  ctx: ContextoEmpresa,
+): { empresa: EstadoEmpresa; resultado: ResultadoDesligamento } {
+  const f = exigirFuncionario(empresa, funcionarioId);
+  if (f.aviso) throw new RangeError(`${f.nome} já está cumprindo aviso-prévio.`);
+  if (modalidade === 'justa_causa') {
+    const justa = justaCausaPermitida(f);
+    if (!justa.permitida) throw new RangeError(justa.motivo);
+    const r = concluirDesligamento(empresa, f, modalidade, null, data, calcularRescisaoDe(empresa, f, modalidade, data, 0, ctx), ctx);
+    return { empresa: r.empresa, resultado: { tipo: 'desligado', desligamento: r.desligamento } };
+  }
+  const sim = simularDesligamento(empresa, funcionarioId, data, ctx);
+  if (aviso === 'indenizado') {
+    const r = concluirDesligamento(empresa, f, modalidade, 'indenizado', data, sim.indenizado, ctx);
+    return { empresa: r.empresa, resultado: { tipo: 'desligado', desligamento: r.desligamento } };
+  }
+  const t = sim.trabalhado;
+  const comAviso: Funcionario = { ...f, aviso: { comunicadoEm: data, ultimoDia: t.ultimoDia, diasIndenizados: t.diasIndenizados } };
+  return {
+    empresa: { ...empresa, rh: { ...empresa.rh, funcionarios: empresa.rh.funcionarios.map((x) => (x.id === f.id ? comAviso : x)) } },
+    resultado: { tipo: 'cumprindo_aviso', ultimoDia: t.ultimoDia },
+  };
 }

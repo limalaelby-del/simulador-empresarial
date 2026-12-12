@@ -23,6 +23,13 @@ const MIGRACOES: Record<number, Migracao> = {
     versaoSave: 4,
     empresa: ehObjeto(d.empresa) ? { ...d.empresa, rh: { vagas: [], candidatos: [], funcionarios: [], folhas: [], proximoId: 1 } } : d.empresa,
   }),
+  // Versão 5: desligamentos (rescisões concluídas) e aviso-prévio trabalhado. Ninguém foi desligado antes.
+  4: (d) => ({
+    ...d,
+    versaoSave: 5,
+    empresa:
+      ehObjeto(d.empresa) && ehObjeto(d.empresa.rh) ? { ...d.empresa, rh: { ...d.empresa.rh, desligamentos: [] } } : d.empresa,
+  }),
 };
 
 /** Reputação de quem já tinha empresa antes dos clientes existirem (a mesma de data/economia/comercial.json). */
@@ -138,7 +145,13 @@ function validarEmpresa(e: unknown): string | null {
 
 function validarRh(rh: unknown): string | null {
   if (!ehObjeto(rh)) return 'bloco "rh" ausente';
-  if (!Array.isArray(rh.vagas) || !Array.isArray(rh.candidatos) || !Array.isArray(rh.funcionarios) || !Array.isArray(rh.folhas)) {
+  if (
+    !Array.isArray(rh.vagas) ||
+    !Array.isArray(rh.candidatos) ||
+    !Array.isArray(rh.funcionarios) ||
+    !Array.isArray(rh.folhas) ||
+    !Array.isArray(rh.desligamentos)
+  ) {
     return 'registros de RH inválidos';
   }
   if (!ehCentavos(rh.proximoId) || rh.proximoId < 1) return 'numeração do RH inválida';
@@ -155,6 +168,20 @@ function validarRh(rh: unknown): string | null {
   for (const f of rh.funcionarios) {
     if (!ehObjeto(f) || !ehCentavos(f.id) || !ehCentavos(f.salario) || !ehData(f.admissao) || !ehCentavos(f.estacao)) return 'funcionário inválido';
     if (!ehNumeroFinito(f.tecnica) || !ehNumeroFinito(f.comportamento) || !ehCentavos(f.diasTrabalhados)) return 'funcionário inválido';
+    if (f.aviso !== undefined) {
+      if (!ehObjeto(f.aviso) || !ehData(f.aviso.comunicadoEm) || !ehData(f.aviso.ultimoDia) || !ehCentavos(f.aviso.diasIndenizados)) {
+        return 'aviso-prévio inválido';
+      }
+    }
+  }
+  for (const d of rh.desligamentos) {
+    if (!ehObjeto(d) || !ehObjeto(d.funcionario) || !ehData(d.comunicadoEm) || !['sem_justa_causa', 'justa_causa'].includes(d.modalidade as string)) {
+      return 'desligamento inválido';
+    }
+    const c = d.calculo;
+    if (!ehObjeto(c) || !ehData(c.ultimoDia) || !Array.isArray(c.verbas) || !ehCentavos(c.bruto) || !ehCentavos(c.liquido) || !ehCentavos(c.custoTotal)) {
+      return 'desligamento inválido';
+    }
   }
   for (const folha of rh.folhas) {
     if (!ehObjeto(folha) || typeof folha.competencia !== 'string' || !Array.isArray(folha.itens)) return 'folha inválida';
