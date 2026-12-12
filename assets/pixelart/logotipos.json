@@ -1,0 +1,91 @@
+{
+  "descricao": "Símbolos dos logotipos (8x8). X = símbolo. O logotipo é montado em 12x12: contorno, fundo na cor escolhida e o símbolo no centro.",
+  "tamanho": 12,
+  "tamanho_simbolo": 8,
+  "paleta": {
+    "O": "#1b1420",
+    "W": "#fff5e6"
+  },
+  "simbolos": {
+    "chaves": [
+      ".XX..XX.",
+      ".X....X.",
+      ".X....X.",
+      "X......X",
+      ".X....X.",
+      ".X....X.",
+      ".XX..XX.",
+      "........"
+    ],
+    "foguete": [
+      "...XX...",
+      "..XXXX..",
+      "..X..X..",
+      "..XXXX..",
+      "..XXXX..",
+      ".XXXXXX.",
+      ".X.XX.X.",
+      "...XX..."
+    ],
+    "raio": [
+      "....XXX.",
+      "...XXX..",
+      "..XXX...",
+      ".XXXXXX.",
+      "....XX..",
+      "...XX...",
+      "..XX....",
+      ".X......"
+    ],
+    "folha": [
+      "....XXXX",
+      "..XXXXXX",
+      ".XXXXX.X",
+      ".XXX.XXX",
+      ".XX.XXX.",
+      ".X.XXX..",
+      "X.......",
+      "........"
+    ],
+    "estrela": [
+      "...XX...",
+      "...XX...",
+      "XXXXXXXX",
+      ".XXXXXX.",
+      "..XXXX..",
+      ".XXXXXX.",
+      ".XX..XX.",
+      "X......X"
+    ],
+    "cubo": [
+      "..XXXXX.",
+      ".X....XX",
+      "XXXXXX.X",
+      "X....X.X",
+      "X....X.X",
+      "X....XX.",
+      "XXXXXX..",
+      "........"
+    ],
+    "engrenagem": [
+      "...XX...",
+      ".XXXXXX.",
+      ".XX..XX.",
+      "XX....XX",
+      "XX....XX",
+      ".XX..XX.",
+      ".XXXXXX.",
+      "...XX..."
+    ],
+    "coracao": [
+      ".XX..XX.",
+      "XXXXXXXX",
+      "XXXXXXXX",
+      "XXXXXXXX",
+      ".XXXXXX.",
+      "..XXXX..",
+      "...XX...",
+      "........"
+    ]
+  }
+}

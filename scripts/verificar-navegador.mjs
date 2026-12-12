@@ -58,25 +58,43 @@ try {
   await pagina.goto(URL);
   await pagina.waitForSelector('canvas', { timeout: 15_000 });
   await pagina.waitForTimeout(1500);
-  conferir(await pagina.locator('canvas').isVisible(), 'o canvas do jogo aparece');
+  conferir(await pagina.locator('canvas').first().isVisible(), 'o canvas do jogo aparece');
   conferir((await pagina.locator('.relogio .data').textContent())?.includes('2026'), 'a barra superior mostra a data do jogo');
   conferir((await pagina.locator('.rodape').textContent())?.includes('Simulação educativa'), 'o aviso de simulação educativa aparece');
-  await pagina.screenshot({ path: join(pastaCapturas, '1-inicio.png') });
 
-  const inicio = await estado();
-  conferir(inicio.tempo.fracaoDia > 0, 'o relógio está andando');
+  // Criação da empresa: a tela aparece e o relógio espera.
+  conferir(await pagina.locator('.tela-criacao').isVisible(), 'jogo novo abre a tela de criação da empresa');
+  conferir((await estado()).tempo.fracaoDia === 0, 'o relógio fica parado até a empresa existir');
+  await pagina.locator('.cartao-criacao').screenshot({ path: join(pastaCapturas, '1-criacao.png') });
+  await pagina.click('text=Abrir a empresa');
+  conferir((await pagina.locator('.erro-campo').count()) > 0 && (await estado()).empresa === null, 'sem nome, a empresa não abre e os erros aparecem');
+  await pagina.getByLabel('Razão social').fill('Pixel Sistemas Ltda.');
+  await pagina.getByLabel('Nome fantasia').fill('Pixel');
+  await pagina.click('button[title=Foguete]');
+  await pagina.click('[aria-label=roxo]');
+  await pagina.locator('.campo-dinheiro input').fill('3.000,00');
+  conferir((await pagina.locator('.calculo-pro-labore').first().textContent())?.includes('R$ 2.670,00'), 'o pró-labore mostra INSS e líquido na hora (R$ 3.000 → R$ 2.670)');
+  await pagina.click('text=Abrir a empresa');
+  await pagina.waitForTimeout(800);
+  const criada = await estado();
+  conferir(criada.empresa?.dados.nomeFantasia === 'Pixel' && criada.empresa.saldo === 9_820_000, 'a empresa é criada com o capital menos a abertura (R$ 98.200,00)');
+  conferir((await pagina.locator('.marca').textContent())?.includes('Pixel'), 'a barra superior mostra o nome e o saldo da empresa');
+  conferir(criada.tempo.fracaoDia > 0, 'o relógio anda depois da criação');
+  await pagina.screenshot({ path: join(pastaCapturas, '2-escritorio.png') });
 
-  // O jogador começa diante do próprio computador.
+  // O jogador começa diante do próprio computador, que abre o painel da empresa.
   conferir((await instantaneo()).dica === 'Seu computador', 'o computador do dono está ao alcance no início');
   await pagina.keyboard.press('e');
   await pagina.waitForTimeout(200);
   let i = await instantaneo();
-  conferir(i.interacao === 'Seu computador' && i.velocidade === 0, 'E abre a interação e pausa o jogo');
-  await pagina.screenshot({ path: join(pastaCapturas, '2-interacao.png') });
+  conferir(i.interacao === 'Seu computador' && i.velocidade === 0 && (await pagina.locator('.dialogo.painel').isVisible()), 'E abre o painel da empresa e pausa o jogo');
+  await pagina.click('role=tab[name="Contas a pagar"]');
+  conferir((await pagina.locator('.conteudo-painel tbody tr').count()) >= 6, 'o painel lista as contas a pagar do mês');
+  await pagina.screenshot({ path: join(pastaCapturas, '3-painel.png') });
   await pagina.keyboard.press('Escape');
   await pagina.waitForTimeout(200);
   i = await instantaneo();
-  conferir(i.interacao === null && i.velocidade !== 0, 'Esc fecha a interação e o tempo volta a andar');
+  conferir(i.interacao === null && i.velocidade !== 0, 'Esc fecha o painel e o tempo volta a andar');
 
   // Andar: sai da sala do dono pela porta (para baixo).
   const antes = (await estado()).mundo.jogador;
@@ -98,7 +116,20 @@ try {
   conferir((await instantaneo()).velocidade === 0, 'Espaço pausa');
   await pagina.keyboard.press('Space');
   conferir((await instantaneo()).velocidade === 4, 'Espaço retoma na última velocidade');
-  await pagina.screenshot({ path: join(pastaCapturas, '3-andando.png') });
+  await pagina.screenshot({ path: join(pastaCapturas, '4-andando.png') });
+
+  // Fechamento do mês: avança o tempo até 1º de fevereiro.
+  await pagina.evaluate(() => {
+    const c = window.__simulador;
+    for (let n = 0; n < 5000 && !c.obterInstantaneo().fechamento; n++) c.passo(250);
+  });
+  await pagina.waitForTimeout(300);
+  conferir(await pagina.locator('text=Fechamento de 01/2026').isVisible(), 'na virada do mês aparece o fechamento de janeiro');
+  const fev = await estado();
+  conferir(fev.empresa.saldo === 9_820_000 - 267_000, 'em janeiro saiu só o pró-labore líquido (R$ 2.670,00)');
+  await pagina.screenshot({ path: join(pastaCapturas, '5-fechamento.png') });
+  await pagina.click('text=Continuar');
+  conferir((await instantaneo()).velocidade === 4, 'Continuar fecha o resumo e o jogo segue');
 
   // Salvamento automático: espera o salvamento periódico e recarrega.
   await pagina.waitForTimeout(6000);
@@ -113,6 +144,7 @@ try {
     'a posição do personagem sobrevive a recarregar a página',
   );
   conferir(recarregado.tempo.data >= salvo.tempo.data && recarregado.tempo.velocidade === 4, 'a data e a velocidade sobrevivem a recarregar a página');
+  conferir(recarregado.empresa?.dados.nomeFantasia === 'Pixel' && recarregado.empresa.extrato.length >= salvo.empresa.extrato.length, 'a empresa e o extrato sobrevivem a recarregar a página');
 
   // Novo jogo: confirmação dentro do jogo, depois volta ao início.
   await pagina.click('text=Novo jogo');
@@ -125,7 +157,7 @@ try {
   await pagina.waitForTimeout(500);
   const novo = await estado();
   conferir(novo.tempo.data === '2026-01-01' && novo.seed !== recarregado.seed, 'Novo jogo recomeça em 01/01/2026 com outra seed');
-  conferir((await instantaneo()).dica === 'Seu computador', 'Novo jogo devolve o personagem ao ponto inicial');
+  conferir(novo.empresa === null && (await pagina.locator('.tela-criacao').isVisible()), 'Novo jogo volta para a criação da empresa');
 
   conferir(errosConsole.length === 0, `nenhum erro no console${errosConsole.length ? `: ${errosConsole.join(' | ')}` : ''}`);
   console.log(`\nCapturas em ${pastaCapturas}`);

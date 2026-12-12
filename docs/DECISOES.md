@@ -161,3 +161,66 @@ Registro das decisões importantes do projeto: o que foi decidido, por quê e o 
 - `src/core/trabalho/escala.ts` confere a escala contra a lei: horas por semana, dias de descanso, almoço entre 1h e 2h, e se passa de 8h por dia (o que exige acordo de compensação).
 - O relógio mostra "Horário de almoço" na barra superior.
 - **Consequência:** em dezembro de 2027 o limite cai para 40h, e a escala atual passa a gerar 2h extras por semana. A folha (Fase 5) e os funcionários (Fase 9) vão precisar tratar isso: pagar as horas extras ou mudar a escala.
+
+---
+
+## D-022 · Criação da empresa
+**Fase 3 · Proposta**
+
+- Ao começar um jogo novo, o jogador abre a empresa e escolhe:
+  - razão social e nome fantasia;
+  - logotipo: 8 símbolos em pixel art e 6 cores;
+  - tipo de empresa;
+  - cidade;
+  - capital inicial;
+  - pró-labore;
+  - objetivo.
+- O relógio só começa a andar depois disso.
+- **Tipos de empresa:** Sociedade Limitada Unipessoal (SLU) e Empresário Individual (EI).
+  - A diferença está na responsabilidade: limitada ou ilimitada. Ela fica registrada agora e terá efeito quando existirem dívidas (etapa 6).
+  - O MEI aparece bloqueado, porque desenvolvimento de software não é atividade permitida ao MEI (A VALIDAR).
+  - A LTDA com sócios fica para o futuro.
+  - Os tipos estão em `data/legislacao/naturezas_juridicas.json`.
+- **Estrutura inicial:** uma sala comercial de 80 m² (o escritório do mapa). Escolher outro tamanho de sala fica para a etapa 8 (crescimento), quando o mapa puder mudar.
+- **Capital inicial:** três opções (R$ 50 mil, R$ 100 mil e R$ 200 mil), que funcionam como níveis de dificuldade.
+- **Objetivos:**
+  - "Primeiro ano no azul", que já pode ser cumprido;
+  - "Equipe de 10" e "Primeiro milhão", que avançam quando chegarem as contratações e os clientes.
+- **Dados de equilíbrio:** cidades, aluguéis, despesas e opções de início ficam em `data/economia/`. São valores aproximados para o jogo, não dados oficiais. O segmento fica em `data/segmentos/` (D-001).
+
+## D-023 · Contas em reais: BigInt e arredondamento meio para cima
+**Fase 3 · Proposta**
+
+- Completa a D-004.
+- Valores e alíquotas em texto ("7.5", "0.133145") viram frações exatas.
+- As contas usam BigInt e arredondam ao centavo pela regra "meio para cima" (0,5 centavo vira 1 centavo), simétrica nos negativos.
+- **A validar na etapa 5:** se algum tributo exige truncar em vez de arredondar.
+
+## D-024 · Contas do mês, vencimentos e débito automático
+**Fase 3 · Proposta**
+
+- No 1º dia de cada mês (e na abertura), o jogo gera as contas daquele mês (a competência).
+- **Despesas fixas** (aluguel, condomínio e IPTU, contador, internet, energia):
+  - se referem ao mês e vencem no mês seguinte, num dia fixo;
+  - se o dia cair sem expediente bancário, o vencimento vai para o próximo dia útil.
+- **Tributos** usam a regra da sua tabela (`regra_dia_nao_util`). INSS, IRRF e FGTS antecipam para o dia útil anterior; o DAS prorroga para o seguinte (A VALIDAR).
+- **Pagamento:** as contas são pagas automaticamente no vencimento (débito automático). Pagar manualmente, atrasar com multa e juros e negociar fica para a etapa 6.
+- **Saldo negativo:** a conta pode ficar negativa. O jogo avisa e pausa. Juros de cheque especial e empréstimo chegam na etapa 6.
+- **Fechamento do mês:** no 1º dia do mês, o mês anterior é fechado (saldo inicial, entradas, saídas, saldo final). O jogo pausa e mostra o resumo (pausa automática da D-007).
+
+## D-025 · Pró-labore: pagamento e recolhimento
+**Fase 3 · Proposta**
+
+- O pró-labore é pago no último dia com expediente bancário do mês. Assim, a competência do INSS e o mês do pagamento (que define o IRRF) são o mesmo mês.
+- A empresa retém 11% de INSS (até o teto) e o IRRF, que tem a redução da Lei 15.270/2025.
+- Os dois são recolhidos num só DARF da DCTFWeb até o dia 20 do mês seguinte, antecipado se não for dia útil (A VALIDAR).
+- Na contribuição patronal de 20% sobre o pró-labore, o Simples (Anexos III e V) já inclui a CPP no DAS. Sem faturamento, o DAS é zero, por isso ele ainda não aparece.
+- Mudar o pró-labore vale para o mês atual se ele ainda não foi pago; senão, a partir do mês seguinte.
+- **Calendários diferentes:**
+  - "dia útil trabalhista": segunda a sábado, fora dos feriados. O sábado conta para o prazo de salário (IN SIT/MTb nº 1/1989).
+  - "dia bancário": segunda a sexta, fora dos feriados e do Carnaval.
+
+## D-026 · Save versão 2
+**Fase 3 · Registro**
+
+- O estado ganhou o bloco `empresa`. Saves da versão 1 são migrados com `empresa: null` e abrem na tela de criação, mantendo a data e a posição.

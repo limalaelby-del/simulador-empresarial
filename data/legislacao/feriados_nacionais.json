@@ -14,25 +14,82 @@
         "Lei nº 9.093/1995 (feriados religiosos definidos por lei municipal)"
       ],
       "feriados_fixos": [
-        { "dia": 1, "mes": 1, "nome": "Confraternização Universal" },
-        { "dia": 21, "mes": 4, "nome": "Tiradentes" },
-        { "dia": 1, "mes": 5, "nome": "Dia do Trabalho" },
-        { "dia": 7, "mes": 9, "nome": "Independência do Brasil" },
-        { "dia": 12, "mes": 10, "nome": "Nossa Senhora Aparecida" },
-        { "dia": 2, "mes": 11, "nome": "Finados" },
-        { "dia": 15, "mes": 11, "nome": "Proclamação da República" },
-        { "dia": 20, "mes": 11, "nome": "Dia Nacional de Zumbi e da Consciência Negra" },
-        { "dia": 25, "mes": 12, "nome": "Natal" }
+        {
+          "dia": 1,
+          "mes": 1,
+          "nome": "Confraternização Universal"
+        },
+        {
+          "dia": 21,
+          "mes": 4,
+          "nome": "Tiradentes"
+        },
+        {
+          "dia": 1,
+          "mes": 5,
+          "nome": "Dia do Trabalho"
+        },
+        {
+          "dia": 7,
+          "mes": 9,
+          "nome": "Independência do Brasil"
+        },
+        {
+          "dia": 12,
+          "mes": 10,
+          "nome": "Nossa Senhora Aparecida"
+        },
+        {
+          "dia": 2,
+          "mes": 11,
+          "nome": "Finados"
+        },
+        {
+          "dia": 15,
+          "mes": 11,
+          "nome": "Proclamação da República"
+        },
+        {
+          "dia": 20,
+          "mes": 11,
+          "nome": "Dia Nacional de Zumbi e da Consciência Negra"
+        },
+        {
+          "dia": 25,
+          "mes": 12,
+          "nome": "Natal"
+        }
       ],
       "datas_moveis_relativas_a_pascoa": [
-        { "deslocamento_dias": -48, "nome": "Carnaval (segunda-feira)", "tipo": "ponto_facultativo" },
-        { "deslocamento_dias": -47, "nome": "Carnaval (terça-feira)", "tipo": "ponto_facultativo" },
-        { "deslocamento_dias": -2, "nome": "Sexta-feira da Paixão", "tipo": "feriado_religioso_municipal_usual" },
-        { "deslocamento_dias": 60, "nome": "Corpus Christi", "tipo": "ponto_facultativo" }
+        {
+          "deslocamento_dias": -48,
+          "nome": "Carnaval (segunda-feira)",
+          "tipo": "ponto_facultativo",
+          "expediente_bancario": false
+        },
+        {
+          "deslocamento_dias": -47,
+          "nome": "Carnaval (terça-feira)",
+          "tipo": "ponto_facultativo",
+          "expediente_bancario": false
+        },
+        {
+          "deslocamento_dias": -2,
+          "nome": "Sexta-feira da Paixão",
+          "tipo": "feriado_religioso_municipal_usual",
+          "expediente_bancario": false
+        },
+        {
+          "deslocamento_dias": 60,
+          "nome": "Corpus Christi",
+          "tipo": "ponto_facultativo",
+          "expediente_bancario": true
+        }
       ],
       "observacoes": [
         "A V1 não modela feriados estaduais e municipais da cidade escolhida.",
-        "Decisão de jogo pendente: se Carnaval, Sexta-feira da Paixão e Corpus Christi serão tratados como dias não úteis."
+        "D-016: a empresa do jogo fecha na Sexta-feira da Paixão e abre no Carnaval e no Corpus Christi.",
+        "expediente_bancario: A VALIDAR. Assumido que os bancos não abrem no Carnaval (calendário da Febraban) nem na Sexta-feira da Paixão, e abrem no Corpus Christi (feriado só em alguns municípios)."
       ]
     }
   ]

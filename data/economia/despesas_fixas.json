@@ -1,0 +1,45 @@
+{
+  "descricao": "Despesas fixas mensais da empresa. Valores aproximados para o equilíbrio do jogo. Cada conta se refere a um mês (competência) e vence no mês seguinte; se o vencimento cair em dia sem expediente bancário, passa para o próximo dia útil.",
+  "despesas": [
+    {
+      "id": "aluguel",
+      "descricao": "Aluguel da sala",
+      "categoria": "ocupacao",
+      "calculo": "por_m2_da_cidade",
+      "campo_cidade": "aluguel_m2",
+      "dia_vencimento": 10
+    },
+    {
+      "id": "condominio_iptu",
+      "descricao": "Condomínio e IPTU",
+      "categoria": "ocupacao",
+      "calculo": "por_m2_da_cidade",
+      "campo_cidade": "condominio_iptu_m2",
+      "dia_vencimento": 10
+    },
+    {
+      "id": "contabilidade",
+      "descricao": "Honorários do contador",
+      "categoria": "servicos",
+      "calculo": "fixo",
+      "valor": "900.00",
+      "dia_vencimento": 10
+    },
+    {
+      "id": "internet",
+      "descricao": "Internet e telefone",
+      "categoria": "servicos",
+      "calculo": "fixo",
+      "valor": "199.90",
+      "dia_vencimento": 15
+    },
+    {
+      "id": "energia",
+      "descricao": "Energia elétrica",
+      "categoria": "servicos",
+      "calculo": "fixo",
+      "valor": "480.00",
+      "dia_vencimento": 18
+    }
+  ]
+}

@@ -7,6 +7,10 @@
  */
 
 import { CONFIG_TEMPO, type Velocidade } from '../core/config/jogo';
+import type { Centavos } from '../core/dinheiro/dinheiro';
+import { formatarReais } from '../core/dinheiro/dinheiro';
+import { abrirEmpresa, alterarProLabore, nomeDaCompetencia, processarDia } from '../core/empresa/empresa';
+import type { ContextoEmpresa, DadosEmpresa, EstadoEmpresa, EventoEmpresa, FechamentoMensal } from '../core/empresa/tipos';
 import { criarEstadoInicial, type EstadoJogador, type EstadoJogo } from '../core/estado/estado';
 import { serializarSave } from '../core/estado/save';
 import { avancarTempo, formatarHora, type CalendarioExpediente, type EstadoTempo } from '../core/tempo/relogio';
@@ -15,11 +19,23 @@ import type { Armazenamento, TipoArmazenamento } from '../persistencia/armazenam
 export const CHAVE_SAVE = 'autosave';
 export const CHAVE_SAVE_CORROMPIDO = 'autosave-corrompido';
 
+/** O que acontece ao interagir com um objeto: só um texto, ou abrir o painel da empresa. */
+export type AcaoObjeto = 'painel' | 'documentos';
+
 export interface ObjetoInterativo {
   id: string;
   titulo: string;
   texto: string;
+  acao?: AcaoObjeto;
 }
+
+export interface Notificacao {
+  id: number;
+  texto: string;
+  tipo: 'info' | 'alerta';
+}
+
+const MAXIMO_NOTIFICACOES = 4;
 
 export interface Instantaneo {
   tempo: EstadoTempo;
@@ -31,6 +47,10 @@ export interface Instantaneo {
   salvoEm: Date | null;
   erroAoSalvar: string | null;
   tipoArmazenamento: TipoArmazenamento;
+  empresa: EstadoEmpresa | null;
+  /** Resumo do mês que acabou de fechar (janela aberta, jogo pausado). */
+  fechamento: FechamentoMensal | null;
+  notificacoes: Notificacao[];
 }
 
 type Ouvinte = () => void;
@@ -54,11 +74,15 @@ export class ControladorJogo {
   private chaveExibida = '';
   /** Depois de "novo jogo", ignora a cena antiga até a página recarregar. */
   private reiniciando = false;
+  private fechamento: FechamentoMensal | null = null;
+  private notificacoes: Notificacao[] = [];
+  private proximaNotificacao = 1;
 
   constructor(
     estadoInicial: EstadoJogo,
     private readonly calendario: CalendarioExpediente,
     private readonly armazenamento: Armazenamento,
+    private readonly contexto: ContextoEmpresa,
   ) {
     this.estado = estadoInicial;
     if (estadoInicial.tempo.velocidade !== 0) this.ultimaVelocidade = estadoInicial.tempo.velocidade;
@@ -83,6 +107,9 @@ export class ControladorJogo {
       salvoEm: this.salvoEm,
       erroAoSalvar: this.erroAoSalvar,
       tipoArmazenamento: this.armazenamento.tipo,
+      empresa: this.estado.empresa,
+      fechamento: this.fechamento,
+      notificacoes: this.notificacoes,
     };
   }
 
@@ -103,23 +130,125 @@ export class ControladorJogo {
   }
 
   entradaDoJogadorAtiva(): boolean {
-    return this.interacao === null;
+    return this.interacao === null && this.fechamento === null && this.estado.empresa !== null;
+  }
+
+  private janelaAberta(): boolean {
+    return this.interacao !== null || this.fechamento !== null;
   }
 
   // ---- tempo ------------------------------------------------------------
 
   /** Avança o jogo por `msReais` de tempo real. Chamado a cada quadro. */
   passo(msReais: number): void {
+    if (this.estado.empresa === null) return; // o tempo só corre depois que a empresa existe
     const ms = Math.min(Math.max(msReais, 0), CONFIG_TEMPO.msMaximoPorPasso);
     const { tempo, diasIniciados } = avancarTempo(this.estado.tempo, ms, this.calendario);
     if (tempo === this.estado.tempo) return;
     this.estado = { ...this.estado, tempo };
+    let mudouEmpresa = false;
+    for (const dia of diasIniciados) {
+      mudouEmpresa = this.processarDiaDaEmpresa(dia) || mudouEmpresa;
+    }
     if (diasIniciados.length > 0) void this.salvar();
-    if (this.chaveDoRelogio() !== this.chaveExibida) this.notificar();
+    if (mudouEmpresa || this.chaveDoRelogio() !== this.chaveExibida) this.notificar();
+  }
+
+  /** Roda o dia na empresa e transforma os eventos em notificações e pausas. Devolve se algo mudou. */
+  private processarDiaDaEmpresa(dia: string): boolean {
+    const empresa = this.estado.empresa;
+    if (!empresa) return false;
+    const { empresa: nova, eventos } = processarDia(empresa, dia, this.contexto);
+    if (nova === empresa) return false;
+    this.estado = { ...this.estado, empresa: nova };
+    this.tratarEventos(eventos);
+    return true;
+  }
+
+  private tratarEventos(eventos: EventoEmpresa[]): void {
+    const pagamentos = eventos.filter((e) => e.tipo === 'pagamento');
+    if (pagamentos.length === 1) {
+      const p = pagamentos[0]!;
+      this.adicionarNotificacao(`Pago: ${p.descricao} (${formatarReais(p.valor)})`, 'info');
+    } else if (pagamentos.length > 1) {
+      const total = pagamentos.reduce((s, p) => s + p.valor, 0);
+      this.adicionarNotificacao(`${pagamentos.length} contas pagas hoje: ${formatarReais(total)}`, 'info');
+    }
+    for (const evento of eventos) {
+      if (evento.tipo === 'saldo_negativo') {
+        this.adicionarNotificacao(
+          `A conta da empresa ficou no vermelho: ${formatarReais(evento.saldo)}. O jogo foi pausado.`,
+          'alerta',
+        );
+        this.pausarPorAlerta();
+      } else if (evento.tipo === 'mes_fechado') {
+        this.adicionarNotificacao(`Mês ${nomeDaCompetencia(evento.fechamento.competencia)} fechado.`, 'info');
+        this.abrirFechamento(evento.fechamento);
+      }
+    }
+  }
+
+  private adicionarNotificacao(texto: string, tipo: Notificacao['tipo']): void {
+    const nova = { id: this.proximaNotificacao++, texto, tipo };
+    this.notificacoes = [...this.notificacoes, nova].slice(-MAXIMO_NOTIFICACOES);
+  }
+
+  dispensarNotificacao(id: number): void {
+    const restantes = this.notificacoes.filter((n) => n.id !== id);
+    if (restantes.length === this.notificacoes.length) return;
+    this.notificacoes = restantes;
+    this.notificar();
+  }
+
+  /** Pausa de verdade (não é restaurada sozinha): o jogador decide quando continuar. */
+  private pausarPorAlerta(): void {
+    if (this.janelaAberta()) {
+      // Já pausado pela janela: ao fechá-la, o jogo continua pausado.
+      if (this.velocidadeAntesDaPausaAutomatica !== null) {
+        this.ultimaVelocidade = this.velocidadeAntesDaPausaAutomatica;
+        this.velocidadeAntesDaPausaAutomatica = null;
+      }
+      return;
+    }
+    if (this.estado.tempo.velocidade !== 0) {
+      this.ultimaVelocidade = this.estado.tempo.velocidade;
+      this.estado = { ...this.estado, tempo: { ...this.estado.tempo, velocidade: 0 } };
+    }
+  }
+
+  private abrirFechamento(fechamento: FechamentoMensal): void {
+    if (this.fechamento) {
+      this.fechamento = fechamento; // vários meses de uma vez: mostra o último
+      return;
+    }
+    if (!this.interacao) this.pausarParaJanela();
+    this.fechamento = fechamento;
+  }
+
+  fecharFechamento(): void {
+    if (!this.fechamento) return;
+    this.fechamento = null;
+    if (!this.interacao) this.retomarDepoisDaJanela();
+    this.notificar();
+  }
+
+  private pausarParaJanela(): void {
+    if (this.estado.tempo.velocidade !== 0) {
+      this.velocidadeAntesDaPausaAutomatica = this.estado.tempo.velocidade;
+      this.estado = { ...this.estado, tempo: { ...this.estado.tempo, velocidade: 0 } };
+    }
+  }
+
+  private retomarDepoisDaJanela(): void {
+    if (this.velocidadeAntesDaPausaAutomatica !== null) {
+      const velocidade = this.velocidadeAntesDaPausaAutomatica;
+      this.velocidadeAntesDaPausaAutomatica = null;
+      this.estado = { ...this.estado, tempo: { ...this.estado.tempo, velocidade } };
+    }
   }
 
   definirVelocidade(velocidade: Velocidade): void {
-    if (this.interacao) return; // com uma janela aberta, o jogo fica pausado
+    if (this.janelaAberta() || this.estado.empresa === null) return; // com uma janela aberta, o jogo fica pausado
     this.velocidadeAntesDaPausaAutomatica = null;
     if (velocidade !== 0) this.ultimaVelocidade = velocidade;
     this.estado = { ...this.estado, tempo: { ...this.estado.tempo, velocidade } };
@@ -149,24 +278,39 @@ export class ControladorJogo {
   }
 
   abrirInteracao(objeto: ObjetoInterativo): void {
-    if (this.interacao) return;
+    if (this.janelaAberta() || this.estado.empresa === null) return;
     this.interacao = objeto;
-    if (this.estado.tempo.velocidade !== 0) {
-      this.velocidadeAntesDaPausaAutomatica = this.estado.tempo.velocidade;
-      this.estado = { ...this.estado, tempo: { ...this.estado.tempo, velocidade: 0 } };
-    }
+    this.pausarParaJanela();
     this.notificar();
   }
 
   fecharInteracao(): void {
     if (!this.interacao) return;
     this.interacao = null;
-    if (this.velocidadeAntesDaPausaAutomatica !== null) {
-      const velocidade = this.velocidadeAntesDaPausaAutomatica;
-      this.velocidadeAntesDaPausaAutomatica = null;
-      this.estado = { ...this.estado, tempo: { ...this.estado.tempo, velocidade } };
-    }
+    if (!this.fechamento) this.retomarDepoisDaJanela();
     this.notificar();
+  }
+
+  // ---- empresa ----------------------------------------------------------
+
+  /** Cria a empresa na data atual do jogo e liga o relógio. Lança erro se os dados forem inválidos. */
+  criarEmpresa(dados: DadosEmpresa): void {
+    if (this.estado.empresa !== null) throw new Error('A empresa já existe');
+    const empresa = abrirEmpresa(dados, this.estado.tempo.data, this.contexto);
+    this.estado = { ...this.estado, empresa, tempo: { ...this.estado.tempo, velocidade: 1 } };
+    this.ultimaVelocidade = 1;
+    this.adicionarNotificacao(`${empresa.dados.nomeFantasia} está aberta! Boa sorte.`, 'info');
+    this.notificar();
+    void this.salvar();
+  }
+
+  alterarProLabore(valor: Centavos): void {
+    const empresa = this.estado.empresa;
+    if (!empresa) throw new Error('A empresa ainda não existe');
+    this.estado = { ...this.estado, empresa: alterarProLabore(empresa, valor, this.estado.tempo.data, this.contexto) };
+    this.adicionarNotificacao(`Pró-labore alterado para ${formatarReais(valor)}.`, 'info');
+    this.notificar();
+    void this.salvar();
   }
 
   // ---- salvamento -------------------------------------------------------
@@ -214,6 +358,7 @@ export class ControladorJogo {
     this.reiniciando = true;
     this.estado = criarEstadoInicial(seed);
     this.interacao = null;
+    this.fechamento = null;
     this.dica = null;
     this.velocidadeAntesDaPausaAutomatica = null;
     await this.gravarAgora();

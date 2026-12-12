@@ -125,6 +125,33 @@ Esta tabela foi preenchida com base em notícias de outubro de 2026 sobre o fim 
 | [ ] | Carnaval e Corpus Christi como ponto facultativo | Alta |
 | [ ] | Decisão de jogo: tratar datas móveis como dias não úteis? | — |
 
+## 9. `naturezas_juridicas.json`
+
+| ✓ | Item | Confiança |
+|---|---|---|
+| [ ] | SLU: um sócio, responsabilidade limitada (Código Civil, art. 1.052, §§ 1º e 2º) | Alta |
+| [ ] | EI: responsabilidade ilimitada (Código Civil, art. 966) | Alta |
+
+## 10. Regras de recolhimento e calendário bancário (etapa 3)
+
+| ✓ | Item | Onde | Confiança |
+|---|---|---|---|
+| [ ] | INSS retido do pró-labore: dia 20 do mês seguinte, antecipa se não for dia útil | `inss.json` | Alta |
+| [ ] | IRRF retido: dia 20 do mês seguinte ao pagamento, antecipa | `irrf.json` | Média |
+| [ ] | INSS e IRRF do pró-labore recolhidos juntos no DARF da DCTFWeb | `inss.json` | Média |
+| [ ] | FGTS (FGTS Digital): dia 20, antecipa | `fgts.json` | Média |
+| [ ] | DAS: dia 20, prorroga para o próximo dia útil | `simples_nacional.json` | **Baixa** |
+| [ ] | Bancos fechados no Carnaval (segunda e terça) e na Sexta-feira da Paixão; abertos no Corpus Christi | `feriados_nacionais.json` | **Baixa** |
+| [ ] | Sábado conta como dia útil para o prazo do salário (IN SIT/MTb nº 1/1989) | código do calendário | Média |
+
+## 11. `data/segmentos/desenvolvimento_software.json`
+
+| ✓ | Item | Valor | Confiança |
+|---|---|---|---|
+| [ ] | CNAE | 6201-5/01 | Alta |
+| [ ] | **Atividade não permitida ao MEI** | Resolução CGSN nº 140/2018, Anexo XI | Média |
+| [ ] | Anexo V, ou III com Fator R de 28% ou mais | LC nº 123/2006, art. 18, § 5º-I e § 5º-J | Alta |
+
 ## Fora da V1 (registrado para o futuro)
 
 - Encargos fora do Simples: CPP de 20%, RAT de 1% a 3% × FAP, terceiros (cerca de 5,8%). Entram com Lucro Presumido e Lucro Real.

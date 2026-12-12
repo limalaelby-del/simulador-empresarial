@@ -1,0 +1,96 @@
+{
+  "descricao": "Opções de início de jogo: capital, sala e objetivos. Valores de equilíbrio do jogo.",
+  "sala": {
+    "descricao": "Sala comercial",
+    "area_m2": 80
+  },
+  "custos_de_abertura": {
+    "descricao": "Abertura da empresa: Junta Comercial, alvará, certificado digital e honorários do contador",
+    "valor": "1800.00"
+  },
+  "pro_labore": {
+    "dia_util_de_pagamento_no_mes_seguinte": 5,
+    "observacao": "Pago junto com a folha, até o 5º dia útil do mês seguinte."
+  },
+  "capitais": [
+    {
+      "id": "apertado",
+      "rotulo": "Apertado",
+      "valor": "50000.00",
+      "descricao": "Pouca margem para erro."
+    },
+    {
+      "id": "equilibrado",
+      "rotulo": "Equilibrado",
+      "valor": "100000.00",
+      "descricao": "O recomendado para começar."
+    },
+    {
+      "id": "folgado",
+      "rotulo": "Folgado",
+      "valor": "200000.00",
+      "descricao": "Tempo para aprender com calma."
+    }
+  ],
+  "objetivos": [
+    {
+      "id": "primeiro_ano_no_azul",
+      "titulo": "Primeiro ano no azul",
+      "descricao": "Fechar 12 meses seguidos sem terminar nenhum mês com saldo negativo.",
+      "tipo": "meses_no_azul",
+      "meta": 12
+    },
+    {
+      "id": "equipe_de_dez",
+      "titulo": "Equipe de 10",
+      "descricao": "Ter 10 funcionários contratados ao mesmo tempo.",
+      "tipo": "funcionarios",
+      "meta": 10
+    },
+    {
+      "id": "primeiro_milhao",
+      "titulo": "Primeiro milhão",
+      "descricao": "Faturar R$ 1.000.000,00 desde a abertura.",
+      "tipo": "faturamento_acumulado",
+      "meta": "1000000.00"
+    }
+  ],
+  "logotipos": {
+    "simbolos": [
+      "chaves",
+      "foguete",
+      "raio",
+      "folha",
+      "estrela",
+      "cubo",
+      "engrenagem",
+      "coracao"
+    ],
+    "cores": [
+      {
+        "id": "verde",
+        "hex": "#3fa66b"
+      },
+      {
+        "id": "azul",
+        "hex": "#3a78c9"
+      },
+      {
+        "id": "roxo",
+        "hex": "#7a52c7"
+      },
+      {
+        "id": "vermelho",
+        "hex": "#d0484a"
+      },
+      {
+        "id": "laranja",
+        "hex": "#e58a2e"
+      },
+      {
+        "id": "grafite",
+        "hex": "#4a4a5a"
+      }
+    ]
+  }
+}

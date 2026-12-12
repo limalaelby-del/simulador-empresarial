@@ -7,12 +7,14 @@
  * art fica em src/mundo/pixelart/escritorio.ts.
  */
 
+import type { AcaoObjeto } from '../../app/controlador';
+
 export const TAMANHO_TILE = 32;
 
 export interface TipoTile {
   nome: string;
   solido: boolean;
-  interativo?: { titulo: string; texto: string };
+  interativo?: { titulo: string; texto: string; acao?: AcaoObjeto };
 }
 
 export const TIPOS_DE_TILE: Record<string, TipoTile> = {
@@ -30,7 +32,7 @@ export const TIPOS_DE_TILE: Record<string, TipoTile> = {
     solido: true,
     interativo: {
       titulo: 'Estação de trabalho vazia',
-      texto: 'Esta mesa ainda não tem ninguém. Ela será ocupada quando você contratar funcionários (Fase 4).',
+      texto: 'Esta mesa ainda não tem ninguém. Ela será ocupada quando você contratar funcionários.',
     },
   },
   C: {
@@ -38,8 +40,8 @@ export const TIPOS_DE_TILE: Record<string, TipoTile> = {
     solido: true,
     interativo: {
       titulo: 'Seu computador',
-      texto:
-        'Daqui você vai administrar a empresa: cadastro, recrutamento, folha de pagamento e finanças. Os painéis de gestão chegam a partir da Fase 3.',
+      texto: 'Painel da empresa: saldo, extrato, contas a pagar e pró-labore.',
+      acao: 'painel',
     },
   },
   r: {
@@ -47,7 +49,7 @@ export const TIPOS_DE_TILE: Record<string, TipoTile> = {
     solido: true,
     interativo: {
       titulo: 'Recepção',
-      texto: 'Candidatos, clientes e fornecedores serão atendidos aqui (Fases 4 e 7).',
+      texto: 'Candidatos, clientes e fornecedores serão atendidos aqui.',
     },
   },
   k: {
@@ -65,7 +67,7 @@ export const TIPOS_DE_TILE: Record<string, TipoTile> = {
     solido: true,
     interativo: {
       titulo: 'Quadro branco',
-      texto: 'Aqui serão planejados os projetos dos clientes (Fase 7).',
+      texto: 'Aqui serão planejados os projetos dos clientes.',
     },
   },
   a: {
@@ -73,7 +75,8 @@ export const TIPOS_DE_TILE: Record<string, TipoTile> = {
     solido: true,
     interativo: {
       titulo: 'Arquivo',
-      texto: 'Pastas com os documentos da empresa: contrato social, CNPJ, alvarás. Disponível a partir da Fase 3.',
+      texto: 'Pastas com os documentos da empresa.',
+      acao: 'documentos',
     },
   },
   p: { nome: 'planta', solido: true },
