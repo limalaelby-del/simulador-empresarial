@@ -89,6 +89,50 @@ Registro das decisões importantes do projeto: o que foi decidido, por quê e o 
 - O plano da Fase 1 citava "dia 7: FGTS". Desde o FGTS Digital (Lei nº 14.438/2022), o depósito vence no **dia 20** do mês seguinte, junto do DAS. Isso fica pendente de validação em `docs/LEGISLACAO.md`.
 
 ## D-013 · Repositório do código
-**Fase 1 · Pendente**
+**Fase 1 · Resolvida**
 
-- Aguardando a definição do repositório GitHub para salvar o projeto.
+- O código fica em `limalaelby-del/simulador-empresarial`, no GitHub.
+- Cada fase é desenvolvida num branch próprio (ex.: `claude/fase-2`). Quando a fase é aprovada, o branch é incorporado ao `main`.
+
+---
+
+## D-014 · Phaser 3.90 (e não Phaser 4)
+**Fase 2 · Registro**
+
+- A tecnologia aprovada foi o Phaser 3. A versão usada é a 3.90.0, a última da linha 3.
+- O Phaser 4 já foi lançado. Por enquanto seguimos no 3, que é estável e tem muito material de referência. A migração pode ser avaliada na Fase 10.
+- **Consequência:** como só `src/mundo/` importa Phaser (D-003), uma troca futura de versão fica restrita a essa pasta.
+
+## D-015 · "Dia de expediente" é diferente de "dia útil" legal
+**Fase 2 · Aprovada**
+
+- O relógio do escritório usa **dia de expediente**: segunda a sexta, sem feriado. É ele que define se o dia dura 15 s ou 3 s.
+- Prazos legais usam regras próprias. Por exemplo, para o pagamento do salário até o 5º dia útil, o sábado conta como dia útil. Essas funções serão criadas na Fase 5, com testes, e não podem reaproveitar o "dia de expediente".
+
+## D-016 · Datas móveis no calendário do jogo
+**Fase 2 · Proposta**
+
+- Sexta-feira da Paixão: **sem expediente**. É feriado religioso definido por lei municipal, mas adotado na prática em todo o país.
+- Carnaval e Corpus Christi: **com expediente**, por serem pontos facultativos.
+- A regra fica em `src/core/config/jogo.ts` (`REGRAS_EXPEDIENTE`). As datas e os tipos vêm de `data/legislacao/feriados_nacionais.json`.
+- Feriados estaduais e municipais da cidade escolhida ficam para versões futuras.
+
+## D-017 · Relógio exibido das 08:00 às 18:00
+**Fase 2 · Aprovada**
+
+- Cada dia do jogo é exibido como um expediente de 08:00 a 18:00, em passos de 10 minutos. Fins de semana e feriados usam a mesma escala, mas passam 5 vezes mais rápido.
+- Se o jogador sai da aba, o relógio para: só avança enquanto a página está visível, com no máximo 250 ms processados por quadro.
+
+## D-018 · Colisão própria em grade (sem o motor de física do Phaser)
+**Fase 2 · Aprovada**
+
+- A colisão do personagem com paredes e móveis é uma função pura (`src/mundo/fisica.ts`) sobre a grade do mapa, testada sem navegador.
+- **Motivo:** é simples, determinística e testável. A física Arcade do Phaser seria excessiva para um escritório em grade.
+- **Consequência:** NPCs (Fase 9) vão usar a mesma função e a mesma grade para achar caminhos.
+
+## D-019 · Salvamento: quando acontece
+**Fase 2 · Aprovada**
+
+- O jogo salva: ao começar cada novo dia do jogo, ao mudar a velocidade, a cada 5 s se o personagem se moveu, e ao esconder ou fechar a página.
+- A pausa automática (janela aberta) não é gravada como pausa: ao recarregar, o jogo volta na velocidade que o jogador tinha escolhido.
+- Um save que não abre é guardado como cópia (`autosave-corrompido`), e o jogo avisa e começa um jogo novo. Ele nunca é apagado em silêncio.

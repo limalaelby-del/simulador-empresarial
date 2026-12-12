@@ -1,0 +1,312 @@
+:root {
+  --fundo: #1b1d2a;
+  --painel: #24273a;
+  --painel-2: #2e3248;
+  --borda: #3a3f5c;
+  --texto: #e8e6f0;
+  --texto-suave: #a5a8c0;
+  --destaque: #ffd166;
+  --verde: #2a9d8f;
+  --vermelho: #e76f51;
+  --azul: #1e88e5;
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  color: var(--texto);
+  background: var(--fundo);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#raiz {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+kbd {
+  display: inline-block;
+  min-width: 1.5em;
+  padding: 0 4px;
+  margin: 0 1px;
+  border: 1px solid var(--borda);
+  border-bottom-width: 2px;
+  border-radius: 4px;
+  background: var(--painel-2);
+  font-family: inherit;
+  font-size: 0.85em;
+  text-align: center;
+}
+
+.app {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+/* ---- barra superior ---- */
+.barra-superior {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 8px 16px;
+  background: var(--painel);
+  border-bottom: 1px solid var(--borda);
+  flex-wrap: wrap;
+}
+
+.marca {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.marca .logo {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  background: var(--verde);
+  font-size: 20px;
+}
+.marca div {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.15;
+}
+.marca small {
+  color: var(--texto-suave);
+}
+
+.relogio {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.relogio .data {
+  font-weight: 600;
+}
+.relogio .hora {
+  font-variant-numeric: tabular-nums;
+  font-size: 1.15em;
+  font-weight: 700;
+  color: var(--destaque);
+}
+.tipo-dia {
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.8em;
+}
+.tipo-dia.expediente {
+  background: rgba(42, 157, 143, 0.2);
+  color: #7fd8cc;
+}
+.tipo-dia.folga {
+  background: rgba(231, 111, 81, 0.2);
+  color: #f4a28c;
+}
+
+.controles {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.velocidades {
+  display: flex;
+  border: 1px solid var(--borda);
+  border-radius: 8px;
+  overflow: hidden;
+}
+.velocidades button {
+  min-width: 40px;
+  padding: 5px 8px;
+  border: 0;
+  border-right: 1px solid var(--borda);
+  background: var(--painel-2);
+  font-weight: 600;
+}
+.velocidades button:last-child {
+  border-right: 0;
+}
+.velocidades button.ativo {
+  background: var(--destaque);
+  color: var(--fundo);
+}
+.velocidades button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.estado-save {
+  font-size: 0.85em;
+  color: var(--texto-suave);
+  min-width: 110px;
+}
+.estado-save.erro {
+  color: var(--vermelho);
+}
+.botao-secundario {
+  padding: 5px 12px;
+  border: 1px solid var(--borda);
+  border-radius: 8px;
+  background: transparent;
+}
+.botao-secundario:hover {
+  background: var(--painel-2);
+}
+
+/* ---- avisos ---- */
+.avisos {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 16px;
+  background: #5c3d1e;
+  border-bottom: 1px solid #8a5a2b;
+}
+.avisos p {
+  margin: 0;
+  flex: 1;
+}
+.avisos button {
+  padding: 4px 12px;
+  border: 0;
+  border-radius: 6px;
+  background: var(--destaque);
+  color: var(--fundo);
+}
+
+/* ---- mundo ---- */
+.mundo {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+.mundo-canvas {
+  position: absolute;
+  inset: 0;
+}
+.selo-pausa {
+  position: absolute;
+  top: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 4px 14px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.65);
+  color: var(--destaque);
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  pointer-events: none;
+}
+
+.aviso-foco {
+  position: absolute;
+  bottom: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.7);
+  color: var(--texto);
+  pointer-events: none;
+}
+
+/* ---- diálogo ---- */
+.fundo-dialogo {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: rgba(10, 10, 20, 0.45);
+}
+.dialogo {
+  width: min(460px, calc(100% - 32px));
+  padding: 20px 22px 16px;
+  border: 1px solid var(--borda);
+  border-radius: 12px;
+  background: var(--painel);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45);
+}
+.dialogo h2 {
+  margin: 0 0 8px;
+  font-size: 1.2em;
+}
+.dialogo p {
+  margin: 0 0 16px;
+  line-height: 1.5;
+  color: var(--texto-suave);
+}
+.rodape-dialogo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.rodape-dialogo .nota {
+  font-size: 0.8em;
+  color: var(--texto-suave);
+}
+.rodape-dialogo button {
+  padding: 6px 14px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--destaque);
+  color: var(--fundo);
+  font-weight: 600;
+}
+.rodape-dialogo button kbd {
+  background: rgba(0, 0, 0, 0.1);
+  border-color: rgba(0, 0, 0, 0.25);
+  color: var(--fundo);
+}
+
+.fundo-tela {
+  position: fixed;
+  z-index: 10;
+}
+.rodape-dialogo.acoes {
+  justify-content: flex-end;
+}
+.rodape-dialogo .botao-perigo {
+  background: var(--vermelho);
+  color: #fff;
+}
+
+/* ---- rodapé ---- */
+.rodape {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 6px 16px;
+  background: var(--painel);
+  border-top: 1px solid var(--borda);
+  font-size: 0.8em;
+  color: var(--texto-suave);
+  flex-wrap: wrap;
+}
+.rodape .pendentes {
+  color: var(--destaque);
+  cursor: help;
+}
+
+/* ---- erro fatal ---- */
+.erro-fatal {
+  max-width: 640px;
+  margin: 10vh auto;
+  padding: 24px;
+}
+.erro-fatal pre {
+  white-space: pre-wrap;
+  padding: 12px;
+  border-radius: 8px;
+  background: var(--painel);
+}

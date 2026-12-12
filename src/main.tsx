@@ -1,0 +1,60 @@
+import { StrictMode } from 'react';
+import { createRoot } from 'react-dom/client';
+import { CHAVE_SAVE, CHAVE_SAVE_CORROMPIDO, ControladorJogo } from './app/controlador';
+import { carregarLegislacao } from './app/legislacao';
+import { REGRAS_EXPEDIENTE } from './core/config/jogo';
+import { criarEstadoInicial, type EstadoJogo } from './core/estado/estado';
+import { carregarSave } from './core/estado/save';
+import { Calendario } from './core/tempo/calendario';
+import { criarArmazenamento } from './persistencia/armazenamento';
+import { App } from './ui/App';
+import { ErroFatal } from './ui/componentes/ErroFatal';
+import './ui/estilos/app.css';
+
+function novaSeed(): number {
+  const valores = new Uint32Array(1);
+  crypto.getRandomValues(valores);
+  return valores[0]!;
+}
+
+async function iniciar(): Promise<void> {
+  const raiz = createRoot(document.getElementById('raiz')!);
+  try {
+    const legislacao = carregarLegislacao();
+    const calendario = new Calendario(legislacao.feriados, REGRAS_EXPEDIENTE);
+    const armazenamento = await criarArmazenamento();
+
+    const avisos: string[] = [];
+    const texto = await armazenamento.ler(CHAVE_SAVE);
+    let estado: EstadoJogo | null = null;
+    if (texto !== null) {
+      const resultado = carregarSave(texto);
+      if (resultado.ok) {
+        estado = resultado.estado;
+      } else {
+        await armazenamento.gravar(CHAVE_SAVE_CORROMPIDO, texto);
+        avisos.push(`Não foi possível abrir o jogo salvo (${resultado.erro}). Começamos um jogo novo; o save antigo foi guardado como cópia de segurança.`);
+      }
+    }
+    if (armazenamento.tipo === 'memoria') {
+      avisos.push('Este navegador não permite salvar dados. O progresso será perdido ao fechar a página.');
+    }
+
+    const controlador = new ControladorJogo(estado ?? criarEstadoInicial(novaSeed()), calendario, armazenamento);
+    if (estado === null) await controlador.salvar();
+
+    // Acesso para depuração e para o script de verificação automática.
+    (window as unknown as { __simulador?: ControladorJogo }).__simulador = controlador;
+
+    raiz.render(
+      <StrictMode>
+        <App controlador={controlador} calendario={calendario} legislacao={legislacao} avisosIniciais={avisos} />
+      </StrictMode>,
+    );
+  } catch (erro) {
+    console.error(erro);
+    raiz.render(<ErroFatal erro={erro} />);
+  }
+}
+
+void iniciar();
