@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { avancarTempo, formatarHora, type CalendarioExpediente, type EstadoTempo } from '../../src/core/tempo/relogio';
+import { avancarTempo, ehHorarioDeAlmoco, formatarHora, type CalendarioExpediente, type EstadoTempo } from '../../src/core/tempo/relogio';
 import { REGRAS_EXPEDIENTE } from '../../src/core/config/jogo';
 import { validarTabelaLegal } from '../../src/core/legislacao/tabelas';
 import { Calendario, type VigenciaFeriados } from '../../src/core/tempo/calendario';
@@ -59,10 +59,23 @@ describe('relógio do jogo', () => {
     expect(tempo.fracaoDia).toBeLessThan(0.001);
   });
 
-  it('exibe a hora do expediente entre 08:00 e 18:00', () => {
+  it('exibe a hora do expediente entre 08:00 e 17:36 (D-021)', () => {
     expect(formatarHora(0)).toBe('08:00');
-    expect(formatarHora(0.5)).toBe('13:00');
-    expect(formatarHora(0.999)).toBe('17:50');
-    expect(formatarHora(0.26)).toBe('10:30'); // arredonda para baixo em passos de 10 min
+    expect(formatarHora(0.5)).toBe('12:40'); // metade de 9h36 = 12:48, arredonda para 12:40
+    expect(formatarHora(0.999)).toBe('17:30');
+    expect(formatarHora(0.26)).toBe('10:20'); // 10:29 arredonda para baixo em passos de 10 min
+    expect(formatarHora(0.999, 1)).toBe('17:35');
+    expect(formatarHora(1, 1)).toBe('17:36');
+  });
+
+  it('marca o almoço das 12:00 às 13:12', () => {
+    const fracao = (hhmm: string) => {
+      const [h, m] = hhmm.split(':').map(Number) as [number, number];
+      return (h * 60 + m - 480) / 576;
+    };
+    expect(ehHorarioDeAlmoco(fracao('11:59'))).toBe(false);
+    expect(ehHorarioDeAlmoco(fracao('12:00'))).toBe(true);
+    expect(ehHorarioDeAlmoco(fracao('13:11'))).toBe(true);
+    expect(ehHorarioDeAlmoco(fracao('13:12'))).toBe(false);
   });
 });

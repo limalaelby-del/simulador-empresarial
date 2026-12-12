@@ -117,10 +117,10 @@ Registro das decisões importantes do projeto: o que foi decidido, por quê e o 
 - A regra fica em `src/core/config/jogo.ts` (`REGRAS_EXPEDIENTE`). As datas e os tipos vêm de `data/legislacao/feriados_nacionais.json`.
 - Feriados estaduais e municipais da cidade escolhida ficam para versões futuras.
 
-## D-017 · Relógio exibido das 08:00 às 18:00
-**Fase 2 · Aprovada**
+## D-017 · Relógio exibido no horário do expediente
+**Fase 2 · Aprovada (horário alterado pela D-021)**
 
-- Cada dia do jogo é exibido como um expediente de 08:00 a 18:00, em passos de 10 minutos. Fins de semana e feriados usam a mesma escala, mas passam 5 vezes mais rápido.
+- Cada dia do jogo é exibido como um expediente de 08:00 a 17:36 (antes, 08:00 a 18:00), em passos de 10 minutos. O horário vem da escala da empresa (D-021). Fins de semana e feriados usam a mesma escala, mas passam 5 vezes mais rápido.
 - Se o jogador sai da aba, o relógio para: só avança enquanto a página está visível, com no máximo 250 ms processados por quadro.
 
 ## D-018 · Colisão própria em grade (sem o motor de física do Phaser)
@@ -146,3 +146,18 @@ Registro das decisões importantes do projeto: o que foi decidido, por quê e o 
 - Personagens são modulares (penteado, corpo, pele, cabelo, roupa, calça, óculos). Isso prepara os NPCs da Fase 9.
 - A interface usa a fonte Pixelify Sans (licença OFL 1.1), registrada em docs/ASSETS.md.
 - **Consequência:** na Fase 10, dá para manter esta arte ou trocá-la por um pacote licenciado sem mexer na lógica do jogo.
+
+## D-021 · Escala 5x2 de 42h e nova jornada legal
+**Fase 2 · Aprovada (pedido do jogador)**
+
+- A empresa trabalha de segunda a sexta, das 08:00 às 17:36, com 1h12 de almoço (12:00 às 13:12). São 8h24 por dia e 42h por semana.
+- O jogador pediu o fim do expediente às 17:36 por causa da nova escala 5x2. Com 1h12 de almoço, o horário fecha exatamente nas 42h da primeira etapa da nova jornada.
+- A escala é escolha da empresa e fica em `src/core/config/jogo.ts` (`ESCALA_DA_EMPRESA`). Os limites legais ficam em `data/legislacao/jornada.json`, por vigência:
+  - até 15/12/2026: 44h semanais e 1 dia de descanso;
+  - de 16/12/2026 a 15/12/2027: 42h e 2 dias de descanso (fim da escala 6x1);
+  - a partir de 16/12/2027: 40h.
+  - Fonte: Emenda Constitucional nº 141/2026, segundo notícias da imprensa. As datas foram estimadas a partir da promulgação em outubro de 2026. Tudo está marcado como **A VALIDAR**.
+- O bloco "jornada" saiu de `clt.json` e foi para `jornada.json`, porque mudou de valor em datas diferentes das outras regras da CLT.
+- `src/core/trabalho/escala.ts` confere a escala contra a lei: horas por semana, dias de descanso, almoço entre 1h e 2h, e se passa de 8h por dia (o que exige acordo de compensação).
+- O relógio mostra "Horário de almoço" na barra superior.
+- **Consequência:** em dezembro de 2027 o limite cai para 40h, e a escala atual passa a gerar 2h extras por semana. A folha (Fase 5) e os funcionários (Fase 9) vão precisar tratar isso: pagar as horas extras ou mudar a escala.

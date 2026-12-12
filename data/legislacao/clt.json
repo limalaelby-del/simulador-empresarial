@@ -1,7 +1,7 @@
 {
   "tabela": "clt",
   "status": "A VALIDAR",
-  "descricao": "Regras e parâmetros da CLT usados na folha, férias, 13º, aviso-prévio e rescisão.",
+  "descricao": "Regras e parâmetros da CLT usados na folha, férias, 13º, aviso-prévio e rescisão. A jornada fica em jornada.json.",
   "convencoes": {
     "aliquotas": "string decimal em percentual",
     "fracoes": "string no formato \"n/d\""
@@ -14,13 +14,6 @@
         "Decreto-Lei nº 5.452/1943 (CLT), com redação da Lei nº 13.467/2017",
         "Constituição Federal, art. 7º"
       ],
-      "jornada": {
-        "horas_semanais": 44,
-        "horas_diarias": 8,
-        "divisor_mensal_horas": 220,
-        "adicional_hora_extra": "50",
-        "fonte": "CF, art. 7º, XIII e XVI; CLT, arts. 58 e 59"
-      },
       "pagamento_salario": {
         "prazo": "até o 5º dia útil do mês seguinte ao trabalhado",
         "fonte": "CLT, art. 459, § 1º"

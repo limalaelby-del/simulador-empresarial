@@ -160,6 +160,10 @@ kbd {
   background: #5a2a2a;
   color: #ffb4a8;
 }
+.tipo-dia.almoco {
+  background: #5c4416;
+  color: #ffe2a0;
+}
 
 .controles {
   display: flex;

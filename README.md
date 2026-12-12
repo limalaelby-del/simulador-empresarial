@@ -36,6 +36,11 @@ Depois abra o endereço que aparecer no terminal (normalmente http://localhost:5
 | Espaço | Pausar / continuar |
 | 1, 2, 3 | Velocidade 1x, 2x, 4x |
 
+## Tempo no jogo
+
+- A empresa trabalha de segunda a sexta, das 08:00 às 17:36, com almoço das 12:00 às 13:12. São 42h por semana, na escala 5x2 (D-021).
+- Na velocidade 1x, um dia de trabalho dura 15 segundos. Fins de semana e feriados passam mais rápido.
+
 ## Comandos de desenvolvimento
 
 | Comando | O que faz |

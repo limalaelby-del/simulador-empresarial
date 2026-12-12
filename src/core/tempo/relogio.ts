@@ -4,7 +4,8 @@
  */
 
 import { somarDias, type DataISO } from '../datas/data';
-import { CONFIG_TEMPO, type Velocidade } from '../config/jogo';
+import { CONFIG_TEMPO, ESCALA_DA_EMPRESA, type Velocidade } from '../config/jogo';
+import { minutosDoHorario, type EscalaDeTrabalho } from '../trabalho/escala';
 
 export interface EstadoTempo {
   /** Dia atual do jogo. */
@@ -53,17 +54,33 @@ export function avancarTempo(tempo: EstadoTempo, msReais: number, calendario: Ca
   return { tempo: { ...tempo, data, fracaoDia }, diasIniciados };
 }
 
-/** Hora do dia exibida (expediente das 08:00 às 18:00), arredondada para baixo no múltiplo de `passoMinutos`. */
-export function horaExibida(fracaoDia: number, passoMinutos = 10): { horas: number; minutos: number } {
-  const totalMinutos = (CONFIG_TEMPO.horaFinal - CONFIG_TEMPO.horaInicial) * 60;
-  const decorridos = Math.floor((fracaoDia * totalMinutos) / passoMinutos) * passoMinutos;
-  const absoluto = CONFIG_TEMPO.horaInicial * 60 + decorridos;
+/**
+ * Hora do dia exibida: o dia do jogo vai da entrada à saída da escala
+ * (08:00 às 17:36, D-017/D-021), arredondada para baixo no múltiplo de `passoMinutos`.
+ */
+export function horaExibida(
+  fracaoDia: number,
+  passoMinutos = 10,
+  escala: EscalaDeTrabalho = ESCALA_DA_EMPRESA,
+): { horas: number; minutos: number } {
+  const inicio = minutosDoHorario(escala.inicio);
+  const totalMinutos = minutosDoHorario(escala.fim) - inicio;
+  const exato = inicio + Math.floor(fracaoDia * totalMinutos);
+  const absoluto = Math.floor(exato / passoMinutos) * passoMinutos;
   return { horas: Math.floor(absoluto / 60), minutos: absoluto % 60 };
 }
 
-export function formatarHora(fracaoDia: number, passoMinutos = 10): string {
-  const { horas, minutos } = horaExibida(fracaoDia, passoMinutos);
+export function formatarHora(fracaoDia: number, passoMinutos = 10, escala: EscalaDeTrabalho = ESCALA_DA_EMPRESA): string {
+  const { horas, minutos } = horaExibida(fracaoDia, passoMinutos, escala);
   return `${String(horas).padStart(2, '0')}:${String(minutos).padStart(2, '0')}`;
+}
+
+/** Verdadeiro durante o almoço da escala. */
+export function ehHorarioDeAlmoco(fracaoDia: number, escala: EscalaDeTrabalho = ESCALA_DA_EMPRESA): boolean {
+  const inicio = minutosDoHorario(escala.inicio);
+  const agora = inicio + fracaoDia * (minutosDoHorario(escala.fim) - inicio);
+  const almoco = minutosDoHorario(escala.inicioIntervalo);
+  return agora >= almoco && agora < almoco + escala.intervaloMinutos;
 }
 
 export function ehVelocidadeValida(valor: unknown): valor is Velocidade {

@@ -3,7 +3,7 @@ import type { ControladorJogo, Instantaneo } from '../../app/controlador';
 import type { Velocidade } from '../../core/config/jogo';
 import { formatarPorExtenso } from '../../core/datas/data';
 import type { Calendario } from '../../core/tempo/calendario';
-import { formatarHora } from '../../core/tempo/relogio';
+import { ehHorarioDeAlmoco, formatarHora } from '../../core/tempo/relogio';
 import { DialogoConfirmacao } from './DialogoConfirmacao';
 
 interface Props {
@@ -30,6 +30,7 @@ function formatarHoraReal(data: Date): string {
 export function BarraSuperior({ controlador, instantaneo, calendario }: Props) {
   const { tempo, interacao, salvoEm, erroAoSalvar } = instantaneo;
   const dia = calendario.descreverDia(tempo.data);
+  const almoco = dia.expediente && ehHorarioDeAlmoco(tempo.fracaoDia);
 
   const [confirmando, setConfirmando] = useState(false);
 
@@ -56,7 +57,9 @@ export function BarraSuperior({ controlador, instantaneo, calendario }: Props) {
       <div className="relogio" aria-live="polite">
         <span className="data">{capitalizar(formatarPorExtenso(tempo.data))}</span>
         <span className="hora">{formatarHora(tempo.fracaoDia)}</span>
-        <span className={`tipo-dia ${dia.expediente ? 'expediente' : 'folga'}`}>{dia.rotulo}</span>
+        <span className={`tipo-dia ${almoco ? 'almoco' : dia.expediente ? 'expediente' : 'folga'}`}>
+          {almoco ? 'Horário de almoço' : dia.rotulo}
+        </span>
       </div>
 
       <div className="controles">

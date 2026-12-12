@@ -10,7 +10,7 @@ const arquivos = readdirSync(PASTA).filter((f) => f.endsWith('.json'));
 describe('arquivos de data/legislacao', () => {
   it('existem as tabelas esperadas', () => {
     expect(arquivos.sort()).toEqual(
-      ['clt', 'feriados_nacionais', 'fgts', 'inss', 'irrf', 'salario_minimo', 'simples_nacional'].map((n) => `${n}.json`),
+      ['clt', 'feriados_nacionais', 'fgts', 'inss', 'irrf', 'jornada', 'salario_minimo', 'simples_nacional'].map((n) => `${n}.json`),
     );
   });
 

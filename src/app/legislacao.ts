@@ -5,6 +5,7 @@
 
 import { validarTabelaLegal, type StatusTabela, type TabelaLegal } from '../core/legislacao/tabelas';
 import type { VigenciaFeriados } from '../core/tempo/calendario';
+import type { VigenciaJornada } from '../core/trabalho/escala';
 
 import salarioMinimo from '../../data/legislacao/salario_minimo.json';
 import inss from '../../data/legislacao/inss.json';
@@ -13,6 +14,7 @@ import fgts from '../../data/legislacao/fgts.json';
 import simplesNacional from '../../data/legislacao/simples_nacional.json';
 import clt from '../../data/legislacao/clt.json';
 import feriadosNacionais from '../../data/legislacao/feriados_nacionais.json';
+import jornada from '../../data/legislacao/jornada.json';
 
 const BRUTAS: Record<string, unknown> = {
   salario_minimo: salarioMinimo,
@@ -22,10 +24,12 @@ const BRUTAS: Record<string, unknown> = {
   simples_nacional: simplesNacional,
   clt,
   feriados_nacionais: feriadosNacionais,
+  jornada,
 };
 
 export interface Legislacao {
   feriados: TabelaLegal<VigenciaFeriados>;
+  jornada: TabelaLegal<VigenciaJornada>;
   /** Todas as tabelas validadas, para consulta de status. */
   todas: Record<string, TabelaLegal>;
 }
@@ -37,6 +41,7 @@ export function carregarLegislacao(): Legislacao {
   }
   return {
     feriados: todas.feriados_nacionais as TabelaLegal<VigenciaFeriados>,
+    jornada: todas.jornada as TabelaLegal<VigenciaJornada>,
     todas,
   };
 }

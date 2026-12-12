@@ -1,0 +1,52 @@
+{
+  "tabela": "jornada",
+  "status": "A VALIDAR",
+  "descricao": "Limites legais da jornada de trabalho, repouso semanal e intervalo de almoço. Mudou com o fim da escala 6x1.",
+  "vigencias": [
+    {
+      "inicio": "1988-10-05",
+      "fim": "2026-12-15",
+      "fonte": [
+        "Constituição Federal, art. 7º, XIII, XV e XVI (redação original)",
+        "CLT, arts. 58, 59, 67 e 71"
+      ],
+      "horas_semanais": 44,
+      "horas_diarias": 8,
+      "divisor_mensal_horas": 220,
+      "dias_de_repouso_semanal": 1,
+      "intervalo_almoco_minutos": { "minimo": 60, "maximo": 120 },
+      "adicional_hora_extra": "50",
+      "observacao": "Jornada diária acima de 8h só com acordo de compensação (CLT, art. 59, §§ 2º e 6º), como na escala 5x2 de 8h48."
+    },
+    {
+      "inicio": "2026-12-16",
+      "fim": "2027-12-15",
+      "fonte": [
+        "Emenda Constitucional nº 141/2026 (fim da escala 6x1), primeira etapa",
+        "CLT, arts. 58, 59 e 71"
+      ],
+      "horas_semanais": 42,
+      "horas_diarias": 8,
+      "divisor_mensal_horas": 210,
+      "dias_de_repouso_semanal": 2,
+      "intervalo_almoco_minutos": { "minimo": 60, "maximo": 120 },
+      "adicional_hora_extra": "50",
+      "observacao": "A VALIDAR: número da emenda, data de publicação (a etapa vale 60 dias depois), divisor 210 e se o limite diário de 8h mudou."
+    },
+    {
+      "inicio": "2027-12-16",
+      "fim": null,
+      "fonte": [
+        "Emenda Constitucional nº 141/2026 (fim da escala 6x1), segunda etapa",
+        "CLT, arts. 58, 59 e 71"
+      ],
+      "horas_semanais": 40,
+      "horas_diarias": 8,
+      "divisor_mensal_horas": 200,
+      "dias_de_repouso_semanal": 2,
+      "intervalo_almoco_minutos": { "minimo": 60, "maximo": 120 },
+      "adicional_hora_extra": "50",
+      "observacao": "A VALIDAR: a etapa final vale cerca de 14 meses após a publicação da emenda."
+    }
+  ]
+}

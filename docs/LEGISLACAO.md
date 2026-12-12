@@ -17,6 +17,7 @@ Fontes oficiais sugeridas:
 - Simples Nacional: LC nº 123/2006 (texto compilado em planalto.gov.br) e www8.receita.fazenda.gov.br/simplesnacional.
 - CLT: planalto.gov.br (Decreto-Lei nº 5.452/1943, texto compilado).
 - Salário mínimo: decreto de 2026 em planalto.gov.br.
+- Jornada (fim da escala 6x1): texto da emenda constitucional em planalto.gov.br (Emendas Constitucionais) e no Diário Oficial da União.
 
 ## 1. `salario_minimo.json`
 
@@ -86,7 +87,6 @@ Os valores de 2026 foram estimados aplicando o reajuste de 2026 sobre a tabela d
 
 | ✓ | Item | Confiança |
 |---|---|---|
-| [ ] | Jornada 44h/8h, divisor 220, hora extra 50% | Alta |
 | [ ] | Salário até o 5º dia útil | Alta |
 | [ ] | Contrato de experiência: 90 dias, 1 prorrogação | Alta |
 | [ ] | Férias: tabela de faltas, 1/3, pagamento 2 dias antes, abono, fracionamento, dobro | Alta |
@@ -98,7 +98,26 @@ Os valores de 2026 foram estimados aplicando o reajuste de 2026 sobre a tabela d
 | [ ] | Prazo determinado: arts. 479, 480 e 481 | Média |
 | [ ] | Desconto de VT até 6% | Alta |
 
-## 7. `feriados_nacionais.json`
+## 7. `jornada.json`
+
+Esta tabela foi preenchida com base em notícias de outubro de 2026 sobre o fim da escala 6x1. As páginas oficiais não puderam ser abertas neste ambiente.
+
+| ✓ | Item | Valor | Confiança |
+|---|---|---|---|
+| [ ] | Até a mudança: 44h semanais, 8h por dia, divisor 220, 1 dia de descanso | — | Alta |
+| [ ] | **Número da emenda** | EC nº 141/2026 | **Média** |
+| [ ] | **Data de publicação e início da 1ª etapa** (60 dias após a publicação) | 16/12/2026 | **Baixa** |
+| [ ] | 1ª etapa: 42h semanais e 2 dias de descanso | — | Média |
+| [ ] | **Início da 2ª etapa** (cerca de 14 meses após a publicação) | 16/12/2027 | **Baixa** |
+| [ ] | 2ª etapa: 40h semanais | — | Média |
+| [ ] | **Divisor mensal na nova jornada** | 210 e 200 | **Baixa** |
+| [ ] | Limite diário de 8h continua igual | — | **Baixa** |
+| [ ] | Os 2 dias de descanso precisam ser seguidos ou incluir domingo? | não preenchido | — |
+| [ ] | Exceções (servidores; diploma superior e salário a partir de R$ 21.188,00) | não usado no jogo | Média |
+| [ ] | Almoço: mínimo 1h e máximo 2h para quem trabalha mais de 6h | — | Alta |
+| [ ] | Hora extra: adicional de 50% | — | Alta |
+
+## 8. `feriados_nacionais.json`
 
 | ✓ | Item | Confiança |
 |---|---|---|
