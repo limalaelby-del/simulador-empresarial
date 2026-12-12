@@ -13,7 +13,7 @@ Simulador de empreendedorismo em pixel art 2D, ambientado no Brasil, com folha d
 | Fase | Status |
 |---|---|
 | 1. Planejamento e arquitetura | Concluída |
-| 2. Ambiente visual e movimentação (pixel art própria) | Em revisão (branch `claude/fase-2`) |
+| 2. Ambiente visual e movimentação (pixel art própria) | Concluída |
 
 ## Como rodar no seu computador
 

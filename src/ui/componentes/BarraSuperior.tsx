@@ -50,7 +50,7 @@ export function BarraSuperior({ controlador, instantaneo, calendario }: Props) {
         </span>
         <div>
           <strong>Sua empresa</strong>
-          <small>Protótipo · Fase 2</small>
+          <small>Versão de testes</small>
         </div>
       </div>
 

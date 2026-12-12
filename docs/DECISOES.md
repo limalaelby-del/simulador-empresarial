@@ -110,7 +110,7 @@ Registro das decisões importantes do projeto: o que foi decidido, por quê e o 
 - Prazos legais usam regras próprias. Por exemplo, para o pagamento do salário até o 5º dia útil, o sábado conta como dia útil. Essas funções serão criadas na Fase 5, com testes, e não podem reaproveitar o "dia de expediente".
 
 ## D-016 · Datas móveis no calendário do jogo
-**Fase 2 · Proposta**
+**Fase 2 · Aprovada**
 
 - Sexta-feira da Paixão: **sem expediente**. É feriado religioso definido por lei municipal, mas adotado na prática em todo o país.
 - Carnaval e Corpus Christi: **com expediente**, por serem pontos facultativos.
@@ -138,7 +138,7 @@ Registro das decisões importantes do projeto: o que foi decidido, por quê e o 
 - Um save que não abre é guardado como cópia (`autosave-corrompido`), e o jogo avisa e começa um jogo novo. Ele nunca é apagado em silêncio.
 
 ## D-020 · Pixel art própria, guardada como dados
-**Fase 2 · Proposta (pedido do jogador)**
+**Fase 2 · Aprovada (pedido do jogador)**
 
 - O jogador pediu um visual em pixel art no estilo das referências enviadas (personagens chibi de escritório), com personagens próprios.
 - Em vez de placeholders geométricos ou de um pacote de terceiros, a arte é desenhada pixel a pixel e guardada em `assets/pixelart/*.json` (grades de letras e paletas). O código só pinta esses dados; ele não "inventa" formas.
