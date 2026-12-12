@@ -26,7 +26,10 @@
       "contrato_experiencia": {
         "duracao_maxima_dias": 90,
         "prorrogacoes_permitidas": 1,
-        "fonte": "CLT, arts. 445, parágrafo único, e 451"
+        "fonte": [
+          "CLT, arts. 445, parágrafo único, e 451"
+        ],
+        "observacao": "Passar de 90 dias, ou de uma prorrogação, torna o contrato por prazo indeterminado (CLT, art. 451)."
       },
       "ferias": {
         "periodo_aquisitivo_meses": 12,
@@ -65,25 +68,80 @@
         "fonte": [
           "CF, art. 7º, XVII",
           "CLT, arts. 129 a 145",
-          "CLT, art. 146, parágrafo único (fração de 15 dias conta como mês)"
+          "CLT, art. 146, parágrafo único (fração de 15 dias conta como mês)",
+          "CLT, art. 134, § 3º (início não pode cair nos 2 dias antes de feriado ou repouso semanal)",
+          "CLT, art. 135 (aviso com 30 dias de antecedência)",
+          "CLT, art. 143 (abono pecuniário)"
         ],
         "observacao": "A Súmula 450 do TST (dobro por pagamento fora do prazo) foi declarada inconstitucional pelo STF na ADPF 501; o dobro do art. 137 (concessão fora do período concessivo) continua.",
-        "dias_minimos_para_avo_proporcional": 15
+        "dias_minimos_para_avo_proporcional": 15,
+        "aviso_antecedencia_dias": 30,
+        "inicio_proibido_dias_antes_de_descanso": 2,
+        "incidencias": {
+          "inss": [
+            "ferias",
+            "terco"
+          ],
+          "irrf": [
+            "ferias",
+            "terco",
+            "dobra"
+          ],
+          "fgts": [
+            "ferias",
+            "terco"
+          ],
+          "fonte": [
+            "Lei nº 8.212/1991, art. 28, § 9º, alíneas d e e.6 (abono e dobra do art. 137 não integram o salário de contribuição)",
+            "Lei nº 8.036/1990, art. 15, § 6º",
+            "Ato Declaratório Interpretativo RFB nº 28/2009 (abono pecuniário isento de IR)"
+          ],
+          "observacao": "Férias gozadas e 1/3: INSS, IRRF e FGTS. Abono pecuniário e seu 1/3: nada. Dobra do art. 137: só IRRF (A VALIDAR). O IRRF das férias é calculado em separado do salário, no pagamento."
+        },
+        "competencia": "O jogo lança o recibo inteiro (INSS, IRRF e FGTS) na competência do pagamento; o INSS da folha desse mês é recalculado somando as férias e descontando o que já foi retido no recibo. A VALIDAR para férias que atravessam dois meses.",
+        "dias_de_salario_no_mes": "dias do mês fora das férias, no máximo 30 (A VALIDAR para meses de 31 dias)"
       },
       "decimo_terceiro": {
         "avos_por_ano": 12,
         "dias_minimos_no_mes_para_contar_avo": 15,
         "primeira_parcela": {
           "fracao_da_remuneracao": "1/2",
-          "prazo": "entre 1º de fevereiro e 30 de novembro, ou junto das férias se pedido em janeiro"
+          "prazo": "entre 1º de fevereiro e 30 de novembro, ou junto das férias se pedido em janeiro",
+          "ate": {
+            "mes": 11,
+            "dia": 30
+          },
+          "regra": "metade do 13º esperado no ano (salário × avos de janeiro, ou da admissão, a dezembro ÷ 12), sem INSS e IRRF",
+          "observacao": "A VALIDAR: a lei fala em metade do salário do mês anterior; para quem entrou no ano, o jogo paga a metade proporcional (prática comum)."
         },
         "segunda_parcela": {
-          "prazo": "até 20 de dezembro"
+          "prazo": "até 20 de dezembro",
+          "ate": {
+            "mes": 12,
+            "dia": 20
+          }
         },
         "fonte": [
           "Lei nº 4.090/1962",
           "Lei nº 4.749/1965"
-        ]
+        ],
+        "regra_dia_nao_util": "antecipa",
+        "recolhimento_inss_irrf": {
+          "mes": 12,
+          "dia": 20,
+          "descricao": "INSS e IRRF do 13º na DCTFWeb da competência 13, até 20 de dezembro",
+          "fonte": "Decreto nº 3.048/1999 (RPS), art. 216, § 1º; DCTFWeb da competência 13"
+        },
+        "incidencias": {
+          "inss": "sobre o total, em separado do salário",
+          "irrf": "tributação exclusiva, em separado",
+          "fgts": "sobre cada parcela, na competência do pagamento",
+          "fonte": [
+            "Lei nº 8.212/1991, art. 28, § 7º",
+            "Lei nº 7.713/1988, art. 26",
+            "Lei nº 8.036/1990, art. 15"
+          ]
+        }
       },
       "aviso_previo": {
         "dias_base": 30,
@@ -147,7 +205,9 @@
             "aviso_previo": "cumprido pelo empregado ou descontado",
             "saque_fgts": false,
             "seguro_desemprego": false,
-            "fonte": "CLT, art. 487, § 2º; Súmulas 171 e 261 do TST"
+            "fonte": "CLT, art. 487, § 2º; Súmulas 171 e 261 do TST",
+            "aviso_cumprido_sem_reducao_de_jornada": true,
+            "dispensa_do_cumprimento": "se a empresa dispensar o aviso, não paga os dias não trabalhados"
           },
           "acordo_entre_as_partes": {
             "verbas": [
@@ -160,7 +220,10 @@
             ],
             "saque_fgts_percentual": "80",
             "seguro_desemprego": false,
-            "fonte": "CLT, art. 484-A"
+            "fonte": "CLT, art. 484-A",
+            "projecao": "só os dias de aviso pagos (metade)",
+            "observacao": "A VALIDAR: projeção da metade do aviso para 13º e férias.",
+            "fracao_aviso_previo": "1/2"
           },
           "termino_contrato_prazo_determinado": {
             "verbas": [
@@ -174,11 +237,27 @@
             "rescisao_antecipada_pelo_empregador": "indenização de metade da remuneração devida até o termo do contrato (art. 479)",
             "rescisao_antecipada_pelo_empregado": "indeniza prejuízos, limitado ao que receberia na hipótese do art. 479 (art. 480)",
             "observacao": "A VALIDAR: havendo cláusula assecuratória (art. 481), aplicam-se as regras da rescisão por prazo indeterminado."
+          },
+          "rescisao_antecipada_experiencia": {
+            "verbas": [
+              "saldo_salario",
+              "decimo_terceiro_proporcional",
+              "ferias_vencidas_com_terco",
+              "ferias_proporcionais_com_terco",
+              "indenizacao_art_479",
+              "multa_fgts_40"
+            ],
+            "saque_fgts": true,
+            "seguro_desemprego": true,
+            "fonte": "CLT, art. 479; Decreto nº 99.684/1990, art. 14 (multa de 40% na rescisão antecipada do contrato a termo)",
+            "observacao": "Sem cláusula assecuratória (art. 481): não há aviso-prévio; a indenização é metade do que o empregado receberia até o fim do contrato.",
+            "fracao_indenizacao_art_479": "1/2",
+            "indenizacao_art_479": "salário ÷ 30 × dias que faltavam para o fim do contrato × 1/2"
           }
         },
         "regra_dia_nao_util": "antecipa",
         "contagem_prazo": "exclui o dia do término e inclui o último dia (OJ 162 da SDI-1 do TST)",
-        "observacao": "A VALIDAR: se o 10º dia cair em dia sem banco, o jogo paga no dia útil anterior. 13º de anos anteriores ainda não pago é devido em qualquer modalidade (direito já adquirido). Enquanto o jogo não concede férias, as vencidas entram simples, sem a dobra do art. 137.",
+        "observacao": "A VALIDAR: se o 10º dia cair em dia sem banco, o jogo paga no dia útil anterior. Férias vencidas fora do período concessivo são pagas em dobro (art. 137).",
         "saldo_salario": {
           "divisor": "mes_comercial_dias",
           "regra": "salário ÷ 30 × dias trabalhados no mês do desligamento (máximo 30; mês inteiro trabalhado = salário cheio)",
@@ -204,8 +283,10 @@
             "Súmula 386 do STJ (férias indenizadas isentas de IR)",
             "Lei nº 8.036/1990, art. 15, e Súmula 305 do TST (FGTS sobre aviso-prévio indenizado)"
           ],
-          "observacao": "O INSS e o IRRF do 13º são calculados à parte do saldo de salário (tributação exclusiva do 13º). A VALIDAR: uso do desconto simplificado e da redução da Lei nº 15.270/2025 no 13º."
-        }
+          "observacao": "O INSS e o IRRF do 13º são calculados à parte do saldo de salário (tributação exclusiva do 13º). A VALIDAR: uso do desconto simplificado e da redução da Lei nº 15.270/2025 no 13º. A indenização do art. 479 não tem INSS, IRRF nem FGTS. A dobra das férias vencidas (art. 137) não tem INSS nem FGTS."
+        },
+        "compensacao_maxima_salarios": 1,
+        "compensacao_fonte": "CLT, art. 477, § 5º (compensação no acerto limitada a um mês de remuneração)"
       },
       "vale_transporte": {
         "desconto_maximo_percentual_salario_base": "6",
@@ -225,6 +306,47 @@
         "ferias_fracao_mensal": "1/12",
         "terco_ferias": "1/3",
         "observacao": "Usadas só para mostrar o custo real por mês; o pagamento de férias e 13º entra na etapa 5."
+      },
+      "faltas": {
+        "falta_injustificada": {
+          "desconto_dias": 1,
+          "perde_repouso_da_semana": true,
+          "fonte": "Lei nº 605/1949, art. 6º; CLT, art. 130 (reduz as férias)"
+        },
+        "atestado_medico": {
+          "empresa_paga_primeiros_dias": 15,
+          "fonte": "Lei nº 8.213/1991, art. 60, § 3º; CLT, art. 473"
+        },
+        "repouso_semanal": "domingo",
+        "observacao": "Faltas justificadas por atestado não descontam e não contam para as férias. A VALIDAR: perda do feriado da semana junto com o repouso."
+      },
+      "disciplina": {
+        "medidas": [
+          "advertencia",
+          "suspensao"
+        ],
+        "suspensao_dias_maximos": 30,
+        "suspensao_desconta_dias": true,
+        "imediatidade_dias": 30,
+        "justa_causa_por_desidia": "falta sem justificativa depois de o empregado já ter sido suspenso (gradação das penas)",
+        "fonte": [
+          "CLT, art. 474 (suspensão acima de 30 dias equivale a rescisão injusta)",
+          "CLT, art. 482, alínea e (desídia)",
+          "Jurisprudência do TST sobre imediatidade e gradação das penas"
+        ],
+        "observacao": "A VALIDAR: o prazo de imediatidade (30 dias) é referência de jurisprudência, não está na lei."
+      },
+      "horas_extras": {
+        "limite_diario_horas": 2,
+        "divisor": "horas semanais do contrato × 5",
+        "reflexo_no_repouso": "horas extras ÷ dias úteis do mês × (domingos e feriados do mês)",
+        "fonte": [
+          "CLT, art. 59",
+          "CF, art. 7º, XVI",
+          "Lei nº 605/1949, art. 7º",
+          "Súmula 172 do TST"
+        ],
+        "observacao": "O adicional fica em jornada.json. A VALIDAR: dias úteis contam de segunda a sábado; o sábado sem expediente da escala 5x2 conta como útil."
       }
     }
   ]

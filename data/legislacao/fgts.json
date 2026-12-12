@@ -13,7 +13,8 @@
         "Lei nº 8.036/1990, arts. 15, 18 e 20",
         "CLT, art. 484-A (rescisão por acordo)",
         "Lei nº 14.438/2022 (prazo de recolhimento pelo FGTS Digital)",
-        "Súmula 305 do TST (FGTS sobre aviso-prévio indenizado)"
+        "Súmula 305 do TST (FGTS sobre aviso-prévio indenizado)",
+        "Decreto nº 99.684/1990, art. 14 (multa na rescisão antecipada de contrato a termo)"
       ],
       "aliquota_deposito_mensal": "8",
       "aliquota_deposito_aprendiz": "2",
@@ -30,14 +31,16 @@
       "multa_rescisoria": {
         "sem_justa_causa": "40",
         "acordo_entre_as_partes": "20",
-        "base": "saldo de depósitos do contrato, com atualização, para fins rescisórios"
+        "base": "saldo de depósitos do contrato, com atualização, para fins rescisórios",
+        "rescisao_antecipada_experiencia": "40"
       },
       "saque_pelo_empregado": {
         "sem_justa_causa": "100",
         "acordo_entre_as_partes": "80",
         "termino_contrato_prazo_determinado": "100",
         "pedido_de_demissao": "0",
-        "justa_causa": "0"
+        "justa_causa": "0",
+        "rescisao_antecipada_experiencia": "100"
       },
       "vencimento": {
         "dia_do_mes_seguinte": 20,

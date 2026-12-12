@@ -108,6 +108,15 @@ export function somarDias(data: DataISO, quantidade: number): DataISO {
   return deDias(paraDias(data) + quantidade);
 }
 
+/** Soma meses mantendo o dia; se o mês não tem esse dia, usa o último (31/01 + 1 mês = 28/02). */
+export function somarMeses(data: DataISO, meses: number): DataISO {
+  const { ano, mes, dia } = lerData(data);
+  const total = ano * 12 + (mes - 1) + meses;
+  const a = Math.floor(total / 12);
+  const m = (total % 12) + 1;
+  return formatarISO({ ano: a, mes: m, dia: Math.min(dia, diasNoMes(a, m)) });
+}
+
 export function diferencaEmDias(de: DataISO, ate: DataISO): number {
   return paraDias(ate) - paraDias(de);
 }

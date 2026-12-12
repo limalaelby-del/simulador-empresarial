@@ -9,18 +9,26 @@ import type { VigenciaBase } from '../legislacao/tabelas';
 import { calcularIrrf, type CalculoIrrf, type RegraRecolhimento, type VigenciaInss, type VigenciaIrrf } from './proLabore';
 import type { RegraDiaNaoUtil } from '../tempo/calendario';
 import type { RegrasRescisao } from './rescisao';
+import type { RegrasDisciplina, RegrasFaltas, RegrasHorasExtras } from './remuneracao';
 
 export interface VigenciaFgts extends VigenciaBase {
   aliquota_deposito_mensal: string;
   vencimento: RegraRecolhimento;
   /** Multa rescisória por modalidade (percentual); a chave "base" é só descrição. */
   multa_rescisoria: Record<string, string>;
+  /** Percentual do saldo que o empregado saca em cada modalidade de desligamento. */
+  saque_pelo_empregado?: Record<string, string>;
 }
 
 export interface VigenciaClt extends VigenciaBase, RegrasRescisao {
   mes_comercial_dias: number;
   pagamento_salario: { dia_util_do_mes_seguinte: number; regra_dia_sem_banco: RegraDiaNaoUtil };
   provisoes: { decimo_terceiro_fracao_mensal: string; ferias_fracao_mensal: string; terco_ferias: string };
+  contrato_experiencia: { duracao_maxima_dias: number; prorrogacoes_permitidas: number };
+  vale_transporte: { desconto_maximo_percentual_salario_base: string };
+  faltas: RegrasFaltas;
+  disciplina: RegrasDisciplina;
+  horas_extras: RegrasHorasExtras;
 }
 
 /** Lê "1/3", "1/12" ou um decimal ("0.5") como fração exata. */

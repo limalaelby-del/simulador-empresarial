@@ -251,6 +251,10 @@ export function PainelDesligamento({
 const ROTULO_MODALIDADE: Record<ModalidadeDesligamento, string> = {
   sem_justa_causa: 'sem justa causa',
   justa_causa: 'por justa causa',
+  pedido_de_demissao: 'a pedido do funcionário',
+  acordo_entre_as_partes: 'por acordo',
+  termino_contrato_prazo_determinado: 'no fim da experiência',
+  rescisao_antecipada_experiencia: 'antes do fim da experiência',
 };
 
 /** Rescisões já feitas, com o termo de cada uma. */

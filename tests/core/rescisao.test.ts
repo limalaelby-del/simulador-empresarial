@@ -197,3 +197,182 @@ describe('aviso que passa da virada do ano', () => {
     ).toThrow();
   });
 });
+
+describe('pedido de demissão (R$ 3.000, de 02/03 a 10/06/2026, aviso cumprido)', () => {
+  const c = calcularRescisao(
+    { salario: r('3000.00'), admissao: '2026-03-02', ultimoDia: '2026-06-10', modalidade: 'pedido_de_demissao', diasAvisoIndenizado: 30, fgtsDoContrato: r('712.00') },
+    tabelas,
+  );
+  const valor = (id: string) => c.verbas.find((v) => v.id === id)?.valor;
+
+  it('sem aviso indenizado nem projeção, sem multa e sem saque', () => {
+    expect(c.dataProjetada).toBe('2026-06-10');
+    expect(c.verbas.map((v) => v.id)).toEqual(['saldo_salario', 'decimo_terceiro_proporcional_2026', 'ferias_proporcionais', 'terco_ferias_proporcionais']);
+    expect(valor('decimo_terceiro_proporcional_2026')).toBe(r('750.00')); // junho com 10 dias não conta: 3/12
+    expect(valor('ferias_proporcionais')).toBe(r('750.00'));
+    expect(c.bruto).toBe(r('2750.00'));
+    expect(c.inss).toBe(r('131.25')); // 75,00 + 56,25
+    expect(c.fgtsRescisorio).toBe(r('140.00'));
+    expect(c.multaFgts).toBe(0);
+    expect(c.custoTotal).toBe(r('2890.00'));
+    expect(c.sacaFgts).toBe(false);
+    expect(c.seguroDesemprego).toBe(false);
+  });
+});
+
+describe('acordo entre as partes (mesmo contrato)', () => {
+  const c = calcularRescisao(
+    { salario: r('3000.00'), admissao: '2026-03-02', ultimoDia: '2026-06-10', modalidade: 'acordo_entre_as_partes', diasAvisoIndenizado: 30, fgtsDoContrato: r('712.00') },
+    tabelas,
+  );
+  const valor = (id: string) => c.verbas.find((v) => v.id === id)?.valor;
+
+  it('metade do aviso, projetando 15 dias', () => {
+    expect(valor('aviso_previo')).toBe(r('1500.00'));
+    expect(c.verbas.find((v) => v.id === 'aviso_previo')?.referencia).toBe('30 dias × 1/2');
+    expect(c.dataProjetada).toBe('2026-06-25');
+    expect(valor('decimo_terceiro_proporcional_2026')).toBe(r('1000.00')); // junho até 25: 4/12
+    expect(valor('ferias_proporcionais')).toBe(r('1000.00'));
+    expect(c.bruto).toBe(r('4833.33'));
+  });
+
+  it('multa de 20%, saque de 80% e sem seguro-desemprego', () => {
+    expect(c.inss).toBe(r('150.00'));
+    expect(c.fgtsRescisorio).toBe(r('280.00')); // 8% de 3.500
+    expect(c.multaFgts).toBe(r('198.40')); // 20% de 992
+    expect(c.custoTotal).toBe(r('5311.73'));
+    expect(c.percentualSaqueFgts).toBe('80');
+    expect(c.sacaFgts).toBe(true);
+    expect(c.seguroDesemprego).toBe(false);
+  });
+});
+
+describe('contrato de experiência', () => {
+  it('termina no prazo (45 dias): sem aviso e sem multa, com saque', () => {
+    const c = calcularRescisao(
+      { salario: r('3000.00'), admissao: '2026-03-02', ultimoDia: '2026-04-15', modalidade: 'termino_contrato_prazo_determinado', diasAvisoIndenizado: 0, fgtsDoContrato: r('232.00') },
+      tabelas,
+    );
+    const valor = (id: string) => c.verbas.find((v) => v.id === id)?.valor;
+    expect(valor('saldo_salario')).toBe(r('1500.00'));
+    expect(valor('decimo_terceiro_proporcional_2026')).toBe(r('500.00')); // 2/12
+    expect(valor('ferias_proporcionais')).toBe(r('250.00')); // 1/12: 02/04 a 15/04 são 14 dias
+    expect(c.bruto).toBe(r('2333.33'));
+    expect(c.inss).toBe(r('150.00'));
+    expect(c.fgtsRescisorio).toBe(r('160.00'));
+    expect(c.multaFgts).toBe(0);
+    expect(c.sacaFgts).toBe(true);
+    expect(c.seguroDesemprego).toBe(false);
+  });
+
+  it('encerrada antes do fim (contrato até 30/05): metade dos 45 dias que faltavam, sem encargos', () => {
+    const c = calcularRescisao(
+      {
+        salario: r('3000.00'),
+        admissao: '2026-03-02',
+        ultimoDia: '2026-04-15',
+        modalidade: 'rescisao_antecipada_experiencia',
+        diasAvisoIndenizado: 30,
+        fgtsDoContrato: r('232.00'),
+        diasRestantesContrato: 45,
+      },
+      tabelas,
+    );
+    const ind = c.verbas.find((v) => v.id === 'indenizacao_art_479');
+    expect(ind?.valor).toBe(r('2250.00'));
+    expect(ind?.grupo).toBe('indenizacao');
+    expect(c.verbas.some((v) => v.id === 'aviso_previo')).toBe(false);
+    expect(c.dataProjetada).toBe('2026-04-15');
+    expect(c.bruto).toBe(r('4583.33'));
+    expect(c.inss).toBe(r('150.00'));
+    expect(c.fgtsRescisorio).toBe(r('160.00'));
+    expect(c.multaFgts).toBe(r('156.80')); // 40% de 392
+    expect(c.custoTotal).toBe(r('4900.13'));
+    expect(c.seguroDesemprego).toBe(true);
+  });
+});
+
+describe('13º já adiantado (R$ 3.600, de 02/03 a 10/12/2026)', () => {
+  it('sem justa causa: abate a 1ª parcela; INSS sobre o 13º inteiro, FGTS só sobre o resto', () => {
+    const c = calcularRescisao(
+      {
+        salario: r('3600.00'),
+        admissao: '2026-03-02',
+        ultimoDia: '2026-12-10',
+        modalidade: 'sem_justa_causa',
+        diasAvisoIndenizado: 30,
+        fgtsDoContrato: 0,
+        decimoTerceiroPago: { 2026: r('1500.00') },
+      },
+      tabelas,
+    );
+    const valor = (id: string) => c.verbas.find((v) => v.id === id)?.valor;
+    expect(valor('decimo_terceiro_proporcional_2026')).toBe(r('3000.00')); // 10/12
+    expect(valor('adiantamento_decimo_terceiro_2026')).toBe(r('-1500.00'));
+    expect(valor('decimo_terceiro_proporcional_2027')).toBeUndefined(); // janeiro com 9 dias
+    expect(c.bruto).toBe(r('10300.00')); // 1.200 + 3.600 + 3.000 − 1.500 + 3.000 + 1.000
+    expect(c.inss).toBe(r('338.60')); // 90,00 + 248,60
+    expect(c.fgtsRescisorio).toBe(r('504.00')); // 8% de 6.300
+  });
+
+  it('justa causa: o adiantamento deixa de ser devido e é compensado até zerar o líquido', () => {
+    const c = calcularRescisao(
+      {
+        salario: r('3600.00'),
+        admissao: '2026-03-02',
+        ultimoDia: '2026-12-10',
+        modalidade: 'justa_causa',
+        diasAvisoIndenizado: 0,
+        fgtsDoContrato: 0,
+        decimoTerceiroPago: { 2026: r('1500.00') },
+      },
+      tabelas,
+    );
+    expect(c.verbas.map((v) => v.id)).toEqual(['saldo_salario', 'compensacao_decimo_terceiro']);
+    expect(c.verbas[1]?.valor).toBe(r('-1110.00')); // 1.200 − 90 de INSS
+    expect(c.inss).toBe(r('90.00'));
+    expect(c.liquido).toBe(0);
+    expect(c.fgtsRescisorio).toBe(r('96.00'));
+  });
+
+  it('13º do ano anterior já pago não aparece', () => {
+    const c = calcularRescisao(
+      { salario: r('2400.00'), admissao: '2025-02-10', ultimoDia: '2026-03-20', modalidade: 'justa_causa', diasAvisoIndenizado: 0, fgtsDoContrato: 0, decimoTerceiroPago: { 2025: r('2200.00') } },
+      tabelas,
+    );
+    expect(c.verbas.map((v) => v.id)).toEqual(['saldo_salario', 'ferias_vencidas', 'terco_ferias_vencidas']);
+  });
+});
+
+describe('férias vencidas com faltas, dias já gozados e dobra', () => {
+  // Admitido em 04/03/2024. Período 0 (até 03/03/2025) venceu o prazo de concessão em 03/03/2026:
+  // tirou 20 dias, os 10 restantes saem em dobro. Período 1 teve 10 faltas: 24 dias simples.
+  const c = calcularRescisao(
+    {
+      salario: r('3000.00'),
+      admissao: '2024-03-04',
+      ultimoDia: '2026-04-10',
+      modalidade: 'sem_justa_causa',
+      diasAvisoIndenizado: 36,
+      fgtsDoContrato: 0,
+      feriasUsadas: [20, 0],
+      faltasPorPeriodo: [0, 10],
+    },
+    tabelas,
+  );
+  const verba = (id: string) => c.verbas.find((v) => v.id === id);
+
+  it('simples e em dobro separadas', () => {
+    expect(verba('ferias_vencidas')?.valor).toBe(r('2400.00'));
+    expect(verba('ferias_vencidas')?.referencia).toBe('24 dias');
+    expect(verba('terco_ferias_vencidas')?.valor).toBe(r('800.00'));
+    expect(verba('ferias_vencidas_em_dobro')?.valor).toBe(r('2000.00'));
+    expect(verba('terco_ferias_vencidas_em_dobro')?.valor).toBe(r('666.67'));
+  });
+
+  it('proporcionais pelo direito do período em curso', () => {
+    expect(c.dataProjetada).toBe('2026-05-16');
+    expect(verba('ferias_proporcionais')?.valor).toBe(r('500.00')); // 2/12
+    expect(verba('terco_ferias_proporcionais')?.valor).toBe(r('166.67'));
+  });
+});

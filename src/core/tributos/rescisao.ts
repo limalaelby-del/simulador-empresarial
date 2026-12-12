@@ -4,17 +4,41 @@
  * incidências, prazos) vêm de data/legislacao/clt.json e fgts.json.
  */
 
-import { compararDatas, diasNoMes, diferencaEmDias, formatarISO, lerData, somarDias, type DataISO } from '../datas/data';
+import { compararDatas, diasNoMes, diferencaEmDias, formatarISO, lerData, somarDias, somarMeses, type DataISO } from '../datas/data';
 import { aplicarPercentual, dividirArredondando, type Centavos } from '../dinheiro/dinheiro';
 import { calcularIrrf, type VigenciaInss, type VigenciaIrrf } from './proLabore';
 import { inssDoEmpregado, lerFracao, type VigenciaClt, type VigenciaFgts } from './folha';
 import type { RegraDiaNaoUtil } from '../tempo/calendario';
+import { avosDeDecimoTerceiro as avosNoAno, type RegrasDecimoTerceiro } from './decimoTerceiro';
+import { diasDeFeriasPorFaltas, periodoAquisitivo, type RegrasDeFerias } from './ferias';
 
-/** Modalidades que o jogo permite ao empregador. */
-export type ModalidadeDesligamento = 'sem_justa_causa' | 'justa_causa';
+/** Modalidades de desligamento que o jogo trata. */
+export type ModalidadeDesligamento =
+  | 'sem_justa_causa'
+  | 'justa_causa'
+  | 'pedido_de_demissao'
+  | 'acordo_entre_as_partes'
+  | 'termino_contrato_prazo_determinado'
+  | 'rescisao_antecipada_experiencia';
 
-/** Grupos de verbas: cada um tem incidências próprias de INSS, IRRF e FGTS. */
-export type GrupoVerba = 'saldo_salario' | 'aviso_previo' | 'decimo_terceiro' | 'ferias';
+/**
+ * Grupos de verbas: cada um tem incidências próprias de INSS, IRRF e FGTS.
+ * "indenizacao" (art. 479) e "desconto" (compensações) não têm incidência.
+ */
+export type GrupoVerba = 'saldo_salario' | 'aviso_previo' | 'decimo_terceiro' | 'ferias' | 'indenizacao' | 'desconto';
+
+export interface RegrasModalidade {
+  verbas: string[];
+  saque_fgts?: boolean;
+  seguro_desemprego?: boolean;
+  exige?: string;
+  exemplos_de_falta_grave?: string[];
+  sem_motivo?: string;
+  /** Acordo (art. 484-A): fração do aviso-prévio indenizado. */
+  fracao_aviso_previo?: string;
+  /** Rescisão antecipada do contrato a termo (art. 479): fração dos dias que faltavam. */
+  fracao_indenizacao_art_479?: string;
+}
 
 export interface RegrasRescisao {
   aviso_previo: {
@@ -24,16 +48,14 @@ export interface RegrasRescisao {
     dias_trabalhados_no_aviso: number;
     reducao_horas_por_dia: number;
   };
-  decimo_terceiro: { avos_por_ano: number; dias_minimos_no_mes_para_contar_avo: number };
-  ferias: { periodo_aquisitivo_meses: number; terco_constitucional: string; dias_minimos_para_avo_proporcional: number };
+  decimo_terceiro: RegrasDecimoTerceiro;
+  ferias: RegrasDeFerias;
   rescisao: {
     prazo_pagamento_dias: number;
     regra_dia_nao_util: RegraDiaNaoUtil;
+    compensacao_maxima_salarios: number;
     incidencias: { inss: GrupoVerba[]; irrf: GrupoVerba[]; fgts: GrupoVerba[] };
-    modalidades: Record<
-      string,
-      { verbas: string[]; saque_fgts?: boolean; seguro_desemprego?: boolean; exige?: string; exemplos_de_falta_grave?: string[]; sem_motivo?: string }
-    >;
+    modalidades: Record<string, RegrasModalidade>;
   };
 }
 
@@ -59,11 +81,22 @@ export interface EntradaRescisao {
   /** Último dia do contrato (o dia do desligamento, ou o fim do aviso trabalhado). */
   ultimoDia: DataISO;
   modalidade: ModalidadeDesligamento;
-  /** Dias de aviso-prévio pagos sem trabalho (projetam o contrato para 13º e férias). 0 na justa causa. */
+  /**
+   * Dias de aviso-prévio sem trabalho (projetam o contrato para 13º e férias).
+   * Só conta nas modalidades com aviso indenizado; no acordo, paga-se a fração da tabela.
+   */
   diasAvisoIndenizado: number;
   /** FGTS já depositado ou devido nos meses anteriores do contrato (base da multa). */
   fgtsDoContrato: Centavos;
   dependentes?: number;
+  /** 13º já pago por ano (a 1ª parcela, ou o ano inteiro). */
+  decimoTerceiroPago?: Record<number, Centavos>;
+  /** Dias de férias já gozados ou vendidos, por período aquisitivo (índice 0 = primeiro ano). */
+  feriasUsadas?: number[];
+  /** Faltas sem justificativa por período aquisitivo (reduzem as férias, art. 130). */
+  faltasPorPeriodo?: number[];
+  /** Contrato a termo: dias que faltavam até o fim (base da indenização do art. 479). */
+  diasRestantesContrato?: number;
 }
 
 export interface CalculoRescisao {
@@ -87,19 +120,14 @@ export interface CalculoRescisao {
   /** Prazo de pagamento (sem ajuste de dia útil; quem chama ajusta pelo calendário). */
   prazoPagamento: DataISO;
   sacaFgts: boolean;
+  /** Percentual do saldo do FGTS que o empregado pode sacar. */
+  percentualSaqueFgts: string;
   seguroDesemprego: boolean;
 }
 
 // ---- datas ----------------------------------------------------------------
 
-/** Soma meses mantendo o dia; se o mês não tem esse dia, usa o último (31/01 + 1 mês = 28/02). */
-export function somarMeses(data: DataISO, meses: number): DataISO {
-  const { ano, mes, dia } = lerData(data);
-  const total = ano * 12 + (mes - 1) + meses;
-  const a = Math.floor(total / 12);
-  const m = (total % 12) + 1;
-  return formatarISO({ ano: a, mes: m, dia: Math.min(dia, diasNoMes(a, m)) });
-}
+export { somarMeses };
 
 /** Anos completos de contrato na data (aniversário da admissão). */
 export function anosCompletos(admissao: DataISO, data: DataISO): number {
@@ -129,14 +157,7 @@ function diasNoIntervalo(inicio: DataISO, fim: DataISO): number {
 
 /** Avos de 13º no ano: cada mês com 15 dias ou mais de contrato conta 1/12. */
 export function avosDeDecimoTerceiro(admissao: DataISO, fim: DataISO, ano: number, clt: RegrasRescisao): number {
-  let avos = 0;
-  for (let mes = 1; mes <= 12; mes++) {
-    const inicioMes = formatarISO({ ano, mes, dia: 1 });
-    const fimMes = formatarISO({ ano, mes, dia: diasNoMes(ano, mes) });
-    const dias = diasNoIntervalo(maisTarde(inicioMes, admissao), maisCedo(fimMes, fim));
-    if (dias >= clt.decimo_terceiro.dias_minimos_no_mes_para_contar_avo) avos++;
-  }
-  return Math.min(avos, clt.decimo_terceiro.avos_por_ano);
+  return avosNoAno(admissao, fim, ano, clt.decimo_terceiro);
 }
 
 /**
@@ -190,77 +211,149 @@ export function calcularRescisao(entrada: EntradaRescisao, tabelas: TabelasResci
   const regras = clt.rescisao.modalidades[modalidade];
   if (!regras) throw new RangeError(`Modalidade sem regras na tabela: ${modalidade}`);
   const devidas = new Set(regras.verbas);
-  const diasAviso = modalidade === 'justa_causa' ? 0 : Math.max(0, entrada.diasAvisoIndenizado);
-  const dataProjetada = somarDias(ultimoDia, diasAviso);
-  const verbas: VerbaRescisoria[] = [];
   const mesComercial = clt.mes_comercial_dias;
+  const verbas: VerbaRescisoria[] = [];
+
+  // Aviso-prévio indenizado: inteiro (dispensa sem justa causa) ou a fração do acordo.
+  const avisoDevido = Math.max(0, entrada.diasAvisoIndenizado);
+  let diasProjecao = 0;
+  if (devidas.has('aviso_previo') && avisoDevido > 0) {
+    diasProjecao = avisoDevido;
+  } else if (devidas.has('metade_aviso_previo_indenizado') && avisoDevido > 0) {
+    const f = lerFracao(regras.fracao_aviso_previo ?? '1/2');
+    diasProjecao = Number((BigInt(avisoDevido) * f.num) / f.den);
+  }
+  const dataProjetada = somarDias(ultimoDia, diasProjecao);
 
   // Saldo de salário (sempre devido).
   const diasSaldo = diasDeSaldoDeSalario(admissao, ultimoDia, clt);
   verbas.push({ id: 'saldo_salario', grupo: 'saldo_salario', descricao: 'Saldo de salário', referencia: dias(diasSaldo), valor: proporcao(salario, diasSaldo, mesComercial) });
 
-  if (devidas.has('aviso_previo') && diasAviso > 0) {
-    verbas.push({ id: 'aviso_previo', grupo: 'aviso_previo', descricao: 'Aviso-prévio indenizado', referencia: dias(diasAviso), valor: proporcao(salario, diasAviso, mesComercial) });
+  if (devidas.has('aviso_previo') && avisoDevido > 0) {
+    verbas.push({ id: 'aviso_previo', grupo: 'aviso_previo', descricao: 'Aviso-prévio indenizado', referencia: dias(avisoDevido), valor: proporcao(salario, avisoDevido, mesComercial) });
+  } else if (devidas.has('metade_aviso_previo_indenizado') && avisoDevido > 0) {
+    const fracao = regras.fracao_aviso_previo ?? '1/2';
+    verbas.push({
+      id: 'aviso_previo',
+      grupo: 'aviso_previo',
+      descricao: `Aviso-prévio indenizado (${fracao}, acordo)`,
+      referencia: `${dias(avisoDevido)} × ${fracao}`,
+      valor: fracaoDe(proporcao(salario, avisoDevido, mesComercial), fracao),
+    });
   }
 
-  // 13º: anos anteriores ainda não pagos (direito adquirido) e o proporcional do ano da saída.
+  // Indenização do art. 479: metade do que o empregado receberia até o fim do contrato a termo.
+  const restantes = Math.max(0, entrada.diasRestantesContrato ?? 0);
+  if (devidas.has('indenizacao_art_479') && restantes > 0) {
+    const fracao = regras.fracao_indenizacao_art_479 ?? '1/2';
+    verbas.push({
+      id: 'indenizacao_art_479',
+      grupo: 'indenizacao',
+      descricao: 'Indenização por encerrar a experiência antes do fim (art. 479)',
+      referencia: `${dias(restantes)} × ${fracao}`,
+      valor: fracaoDe(proporcao(salario, restantes, mesComercial), fracao),
+    });
+  }
+
+  // 13º: anos anteriores ainda não pagos (direito adquirido) e o proporcional do ano da saída,
+  // descontado o que já foi adiantado. O que sobrar de adiantamento é compensado no fim.
   const anoSaida = lerData(ultimoDia).ano;
   const ultimoAno = lerData(dataProjetada).ano;
   const avosPorAno = clt.decimo_terceiro.avos_por_ano;
+  const pagos = entrada.decimoTerceiroPago ?? {};
+  let adiantadoACompensar = 0;
   for (let ano = lerData(admissao).ano; ano <= ultimoAno; ano++) {
+    const pago = Math.max(0, pagos[ano] ?? 0);
     const proporcional = ano >= anoSaida;
-    if (proporcional && !devidas.has('decimo_terceiro_proporcional')) continue;
+    if (proporcional && !devidas.has('decimo_terceiro_proporcional')) {
+      adiantadoACompensar += pago;
+      continue;
+    }
     const avos = avosDeDecimoTerceiro(admissao, proporcional ? dataProjetada : ultimoDia, ano, clt);
-    if (avos === 0) continue;
+    const valor = proporcao(salario, avos, avosPorAno);
+    if (pago >= valor) {
+      adiantadoACompensar += pago - valor;
+      continue;
+    }
     verbas.push({
       id: proporcional ? `decimo_terceiro_proporcional_${ano}` : `decimo_terceiro_${ano}`,
       grupo: 'decimo_terceiro',
       descricao: proporcional ? `13º salário proporcional de ${ano}` : `13º salário de ${ano} (ainda não pago)`,
       referencia: `${avos}/${avosPorAno}`,
-      valor: proporcao(salario, avos, avosPorAno),
-    });
-  }
-
-  // Férias: vencidas (sempre devidas) e proporcionais, cada uma com 1/3.
-  const ferias = periodosDeFerias(admissao, dataProjetada, clt);
-  const mesesPeriodo = clt.ferias.periodo_aquisitivo_meses;
-  if (ferias.vencidos > 0 && devidas.has('ferias_vencidas_com_terco')) {
-    const valor = salario * ferias.vencidos;
-    verbas.push({
-      id: 'ferias_vencidas',
-      grupo: 'ferias',
-      descricao: ferias.vencidos === 1 ? 'Férias vencidas' : `Férias vencidas (${ferias.vencidos} períodos)`,
-      referencia: `${ferias.vencidos * mesesPeriodo}/${mesesPeriodo}`,
       valor,
     });
-    verbas.push({ id: 'terco_ferias_vencidas', grupo: 'ferias', descricao: '1/3 sobre férias vencidas', referencia: clt.ferias.terco_constitucional, valor: fracaoDe(valor, clt.ferias.terco_constitucional) });
-  }
-  if (ferias.mesesProporcionais > 0 && devidas.has('ferias_proporcionais_com_terco')) {
-    const valor = proporcao(salario, ferias.mesesProporcionais, mesesPeriodo);
-    verbas.push({ id: 'ferias_proporcionais', grupo: 'ferias', descricao: 'Férias proporcionais', referencia: `${ferias.mesesProporcionais}/${mesesPeriodo}`, valor });
-    verbas.push({ id: 'terco_ferias_proporcionais', grupo: 'ferias', descricao: '1/3 sobre férias proporcionais', referencia: clt.ferias.terco_constitucional, valor: fracaoDe(valor, clt.ferias.terco_constitucional) });
+    if (pago > 0) {
+      verbas.push({ id: `adiantamento_decimo_terceiro_${ano}`, grupo: 'decimo_terceiro', descricao: `13º de ${ano} já adiantado (1ª parcela)`, referencia: '', valor: -pago });
+    }
   }
 
-  // Descontos: INSS e IRRF do saldo de salário e, à parte, do 13º.
+  // Férias vencidas: por período aquisitivo, conforme as faltas, menos o que já foi gozado ou vendido.
+  // Período concessivo vencido antes do desligamento: em dobro (art. 137).
+  const ferias = periodosDeFerias(admissao, dataProjetada, clt);
+  const mesesPeriodo = clt.ferias.periodo_aquisitivo_meses;
+  const terco = clt.ferias.terco_constitucional;
+  const faltas = (k: number) => entrada.faltasPorPeriodo?.[k] ?? 0;
+  if (devidas.has('ferias_vencidas_com_terco')) {
+    let simples = 0;
+    let emDobro = 0;
+    for (let k = 0; k < ferias.vencidos; k++) {
+      const restante = Math.max(0, diasDeFeriasPorFaltas(faltas(k), clt.ferias) - (entrada.feriasUsadas?.[k] ?? 0));
+      if (compararDatas(periodoAquisitivo(admissao, k, clt.ferias).limiteConcessao, ultimoDia) < 0) emDobro += restante;
+      else simples += restante;
+    }
+    if (simples > 0) {
+      const valor = proporcao(salario, simples, mesComercial);
+      verbas.push({ id: 'ferias_vencidas', grupo: 'ferias', descricao: 'Férias vencidas', referencia: dias(simples), valor });
+      verbas.push({ id: 'terco_ferias_vencidas', grupo: 'ferias', descricao: '1/3 sobre férias vencidas', referencia: terco, valor: fracaoDe(valor, terco) });
+    }
+    if (emDobro > 0) {
+      const valor = 2 * proporcao(salario, emDobro, mesComercial);
+      verbas.push({ id: 'ferias_vencidas_em_dobro', grupo: 'ferias', descricao: 'Férias vencidas em dobro (passou do prazo de concessão)', referencia: `${dias(emDobro)} × 2`, valor });
+      verbas.push({ id: 'terco_ferias_vencidas_em_dobro', grupo: 'ferias', descricao: '1/3 sobre férias vencidas em dobro', referencia: terco, valor: fracaoDe(valor, terco) });
+    }
+  }
+  if (ferias.mesesProporcionais > 0 && devidas.has('ferias_proporcionais_com_terco')) {
+    const direito = diasDeFeriasPorFaltas(faltas(ferias.vencidos), clt.ferias);
+    const valor = Number(dividirArredondando(BigInt(salario) * BigInt(direito * ferias.mesesProporcionais), BigInt(mesComercial * mesesPeriodo)));
+    if (valor > 0) {
+      verbas.push({ id: 'ferias_proporcionais', grupo: 'ferias', descricao: 'Férias proporcionais', referencia: `${ferias.mesesProporcionais}/${mesesPeriodo}`, valor });
+      verbas.push({ id: 'terco_ferias_proporcionais', grupo: 'ferias', descricao: '1/3 sobre férias proporcionais', referencia: terco, valor: fracaoDe(valor, terco) });
+    }
+  }
+
+  // Descontos: INSS e IRRF do saldo de salário e, à parte, do 13º (sobre o 13º inteiro, sem abater o adiantamento).
   const inc = clt.rescisao.incidencias;
-  const somaGrupo = (grupos: GrupoVerba[], g: GrupoVerba) => (grupos.includes(g) ? verbas.filter((v) => v.grupo === g).reduce((s, v) => s + v.valor, 0) : 0);
+  const somaPositiva = (grupos: GrupoVerba[], g: GrupoVerba) =>
+    grupos.includes(g) ? verbas.filter((v) => v.grupo === g && v.valor > 0).reduce((s, v) => s + v.valor, 0) : 0;
   let inss = 0;
   let irrf = 0;
   for (const grupo of ['saldo_salario', 'decimo_terceiro'] as const) {
-    const baseInss = somaGrupo(inc.inss, grupo);
+    const baseInss = somaPositiva(inc.inss, grupo);
     const inssGrupo = baseInss > 0 ? inssDoEmpregado(baseInss, tabelas.inss) : 0;
-    const baseIr = somaGrupo(inc.irrf, grupo);
+    const baseIr = somaPositiva(inc.irrf, grupo);
     const irGrupo = baseIr > 0 ? calcularIrrf({ rendimento: baseIr, inssRetido: inssGrupo, dependentes: entrada.dependentes ?? 0 }, tabelas.irrf).imposto : 0;
     inss += inssGrupo;
     irrf += irGrupo;
   }
 
+  // Adiantamento de 13º que deixou de ser devido (justa causa, por exemplo): compensado no acerto,
+  // até um mês de salário (art. 477, § 5º) e sem deixar o líquido negativo.
+  if (adiantadoACompensar > 0) {
+    const disponivel = verbas.reduce((s, v) => s + v.valor, 0) - inss - irrf;
+    const compensado = Math.min(adiantadoACompensar, salario * clt.rescisao.compensacao_maxima_salarios, Math.max(0, disponivel));
+    if (compensado > 0) {
+      verbas.push({ id: 'compensacao_decimo_terceiro', grupo: 'desconto', descricao: 'Devolução do 13º adiantado e não devido', referencia: '', valor: -compensado });
+    }
+  }
+
   const bruto = verbas.reduce((s, v) => s + v.valor, 0);
-  const baseFgts = verbas.filter((v) => inc.fgts.includes(v.grupo)).reduce((s, v) => s + v.valor, 0);
+  // FGTS sobre o líquido de adiantamentos: o da 1ª parcela do 13º já foi depositado.
+  const baseFgts = Math.max(0, verbas.filter((v) => inc.fgts.includes(v.grupo)).reduce((s, v) => s + v.valor, 0));
   const fgtsRescisorio = aplicarPercentual(baseFgts, tabelas.fgts.aliquota_deposito_mensal);
   const baseMulta = Math.max(0, entrada.fgtsDoContrato) + fgtsRescisorio;
   const percentualMulta = tabelas.fgts.multa_rescisoria[modalidade] ?? '0';
   const multaFgts = aplicarPercentual(baseMulta, percentualMulta);
+  const percentualSaqueFgts = tabelas.fgts.saque_pelo_empregado?.[modalidade] ?? (regras.saque_fgts ? '100' : '0');
 
   return {
     modalidade,
@@ -277,7 +370,8 @@ export function calcularRescisao(entrada: EntradaRescisao, tabelas: TabelasResci
     multaFgts,
     custoTotal: bruto + fgtsRescisorio + multaFgts,
     prazoPagamento: somarDias(ultimoDia, clt.rescisao.prazo_pagamento_dias),
-    sacaFgts: regras.saque_fgts ?? false,
+    sacaFgts: Number(percentualSaqueFgts) > 0,
+    percentualSaqueFgts,
     seguroDesemprego: regras.seguro_desemprego ?? false,
   };
 }
