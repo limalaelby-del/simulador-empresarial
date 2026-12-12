@@ -1,0 +1,684 @@
+{
+ "descricao": "Personagens em pixel art 16x24 (cabeça 16x14 + corpo 16x10), autoria própria do projeto (ver docs/ASSETS.md). Direção 'lado' olha para a direita; a esquerda é espelhada. Quadros do corpo: 0 parado, 1 e 2 passos.",
+ "largura": 16,
+ "altura": 24,
+ "alturaCabeca": 14,
+ "paletaFixa": {
+  "O": "#1b1420",
+  "E": "#2b1d2e",
+  "W": "#ffffff",
+  "M": "#9e3b45",
+  "B": "#f29a8e",
+  "F": "#5a3a2a",
+  "f": "#3a2418"
+ },
+ "peles": [
+  {
+   "nome": "clara",
+   "S": "#f7d9c4",
+   "s": "#e0b49a"
+  },
+  {
+   "nome": "clara rosada",
+   "S": "#f5c9a0",
+   "s": "#d9a07a"
+  },
+  {
+   "nome": "morena clara",
+   "S": "#e0a878",
+   "s": "#b97f55"
+  },
+  {
+   "nome": "morena",
+   "S": "#b87a4b",
+   "s": "#8f5a33"
+  },
+  {
+   "nome": "negra",
+   "S": "#7a4a2a",
+   "s": "#5a331b"
+  }
+ ],
+ "coresCabelo": [
+  {
+   "nome": "castanho",
+   "H": "#4a2c22",
+   "h": "#2e1a14",
+   "G": "#6e4436"
+  },
+  {
+   "nome": "preto",
+   "H": "#1c1a20",
+   "h": "#0c0b10",
+   "G": "#3a3846"
+  },
+  {
+   "nome": "loiro",
+   "H": "#d9a23a",
+   "h": "#a8741f",
+   "G": "#f2cc6a"
+  },
+  {
+   "nome": "ruivo",
+   "H": "#a8402e",
+   "h": "#7a2a1d",
+   "G": "#cf6a4f"
+  },
+  {
+   "nome": "grisalho",
+   "H": "#9a9aa6",
+   "h": "#6c6c78",
+   "G": "#c4c4cc"
+  }
+ ],
+ "roupas": [
+  {
+   "nome": "camisa azul com gravata",
+   "T": "#3b6fd1",
+   "t": "#2a4f9e",
+   "K": "#d9443a",
+   "C": "#f2f2f2"
+  },
+  {
+   "nome": "camiseta laranja",
+   "T": "#e07a3a",
+   "t": "#b55a22",
+   "K": "#e07a3a",
+   "C": "#e07a3a"
+  },
+  {
+   "nome": "polo verde",
+   "T": "#2f9e6e",
+   "t": "#21744f",
+   "K": "#2f9e6e",
+   "C": "#f2f2f2"
+  },
+  {
+   "nome": "blusa rosa",
+   "T": "#c94f7c",
+   "t": "#9c3a5e",
+   "K": "#c94f7c",
+   "C": "#c94f7c"
+  },
+  {
+   "nome": "camisa branca com gravata",
+   "T": "#f2f2f2",
+   "t": "#c8c8d0",
+   "K": "#3a3a4f",
+   "C": "#f2f2f2"
+  },
+  {
+   "nome": "camisa roxa com gravata",
+   "T": "#6a4fb5",
+   "t": "#4b3788",
+   "K": "#f2c94c",
+   "C": "#f2f2f2"
+  },
+  {
+   "nome": "terno marinho",
+   "T": "#2e3a5c",
+   "t": "#1f2840",
+   "K": "#d9443a",
+   "C": "#f2f2f2"
+  }
+ ],
+ "coresCalca": [
+  {
+   "nome": "cinza escuro",
+   "P": "#3a3a4f",
+   "p": "#28283a"
+  },
+  {
+   "nome": "jeans",
+   "P": "#2f4f7a",
+   "p": "#203a5c"
+  },
+  {
+   "nome": "marrom",
+   "P": "#5a4636",
+   "p": "#3f3125"
+  },
+  {
+   "nome": "preta",
+   "P": "#2a2a30",
+   "p": "#18181c"
+  }
+ ],
+ "cabecas": {
+  "curto": {
+   "baixo": [
+    "................",
+    ".....OOOOOO.....",
+    "...OOHHHHHHOO...",
+    "..OHHGHHHHHHHO..",
+    ".OHHGHHHHHHHHhO.",
+    ".OHHHHHHHHHHHhO.",
+    ".OHHHHHHHHHhHhO.",
+    ".OHSHHHSSHHSHhO.",
+    ".OSSSSSSSSSSSSO.",
+    ".OSSSESSSSESSSO.",
+    ".OSSSESSSSESSSO.",
+    ".OSBSSSSSSSSBSO.",
+    "..OsSSSMMSSSsO..",
+    "...OOOOOOOOOO..."
+   ],
+   "cima": [
+    "................",
+    ".....OOOOOO.....",
+    "...OOHHHHHHOO...",
+    "..OHHHHHHHHGHO..",
+    ".OHHHHHHHHHGHhO.",
+    ".OHHHHHHHHHHHhO.",
+    ".OhHHHHHHHHHHhO.",
+    ".OhHHHHHHHHHHhO.",
+    ".OhHHHHHHHHHhhO.",
+    ".OhhHHHHHHHHhhO.",
+    ".OShhHHHHHHhhSO.",
+    "..OshhhhhhhhsO..",
+    "...OSSSSSSSSO...",
+    "...OOOOOOOOOO..."
+   ],
+   "lado": [
+    "................",
+    ".....OOOOOO.....",
+    "...OOHHHHHHOO...",
+    "..OHHHHHHHGHHO..",
+    ".OHHHHHHHHHGHHO.",
+    ".OhHHHHHHHHHHHO.",
+    ".OhHHHHHHHHHHHO.",
+    ".OhHHHHSHHHSSHO.",
+    ".OhHHHSSSSSSSSO.",
+    ".OhHHsSSSSSESSO.",
+    ".OhHHsSSSSSESSO.",
+    "..OhSSSSSSSSBSO.",
+    "...OsSSSSSMSSO..",
+    "....OOOOOOOOO..."
+   ]
+  },
+  "longo": {
+   "baixo": [
+    "................",
+    ".....OOOOOO.....",
+    "...OOHHHHHHOO...",
+    "..OHHGHHHHHHHO..",
+    ".OHHGHHHHHHHHhO.",
+    ".OHHHHHHHHHHHhO.",
+    ".OHHHHHHHHHHhhO.",
+    ".OHHHSSSSSSHHhO.",
+    ".OHHSSSSSSSSHhO.",
+    ".OHSSESSSSESShO.",
+    ".OHSSESSSSESShO.",
+    ".OHSBSSSSSSBShO.",
+    ".OHOsSSMMSSsOhO.",
+    ".OHHOOOOOOOOHhO."
+   ],
+   "cima": [
+    "................",
+    ".....OOOOOO.....",
+    "...OOHHHHHHOO...",
+    "..OHHHHHHHHGHO..",
+    ".OHHHHHHHHHGHhO.",
+    ".OHHHHHHHHHHHhO.",
+    ".OhHHHHHHHHHHhO.",
+    ".OhHHHHHHHHHHhO.",
+    ".OhHHHHHHHHHHhO.",
+    ".OhHHHHHHHHHHhO.",
+    ".OhHHHHHHHHHHhO.",
+    ".OhHHHHHHHHHHhO.",
+    ".OhHHHHHHHHHHhO.",
+    ".OhhHHHHHHHHhhO."
+   ],
+   "lado": [
+    "................",
+    ".....OOOOOO.....",
+    "...OOHHHHHHOO...",
+    "..OHHHHHHHGHHO..",
+    ".OHHHHHHHHHGHHO.",
+    ".OhHHHHHHHHHHHO.",
+    ".OhHHHHHHHHHHHO.",
+    ".OhHHHHHSHHSSHO.",
+    ".OhHHHHSSSSSSSO.",
+    ".OhHHHsSSSSESSO.",
+    ".OhHHHsSSSSESSO.",
+    ".OhHHSSSSSSSBSO.",
+    ".OhHHOsSSSSMSSO.",
+    ".OhHHOOOOOOOOO.."
+   ]
+  },
+  "cacheado": {
+   "baixo": [
+    "...OOO.OO.OOO...",
+    "..OHHHOHHOHHHO..",
+    ".OHHGHHHHHHHHhO.",
+    "OHHGHHHHHHHHHHhO",
+    "OHHHHHhHHHHhHhhO",
+    "OHhHHHHHHhHHHhhO",
+    "OHHHHhHHHHHHhHhO",
+    "OhHHSSSSSSSSHhhO",
+    "OhOSSSSSSSSSSOhO",
+    ".OSSSESSSSESSSO.",
+    ".OSSSESSSSESSSO.",
+    ".OSBSSSSSSSSBSO.",
+    "..OsSSSMMSSSsO..",
+    "...OOOOOOOOOO..."
+   ],
+   "cima": [
+    "...OOO.OO.OOO...",
+    "..OHHHOHHOHHHO..",
+    ".OHHHHHHHHHGHhO.",
+    "OHHHHHhHHHHGHHhO",
+    "OHHhHHHHHhHHHhhO",
+    "OHHHHHHhHHHHHhhO",
+    "OhHHhHHHHHHhHhhO",
+    "OhHHHHHhHHHHHhhO",
+    "OhhHHhHHHHhHhhhO",
+    ".OhhHHHHHHHHhhO.",
+    ".OShhhHHHhhhhSO.",
+    "..OshhhhhhhhsO..",
+    "...OSSSSSSSSO...",
+    "...OOOOOOOOOO..."
+   ],
+   "lado": [
+    "...OOO.OO.OOO...",
+    "..OHHHOHHOHHHO..",
+    ".OHHHHHHHHGHHHO.",
+    "OHHHHHhHHHHGHHHO",
+    "OhHHhHHHHhHHHHHO",
+    "OhHHHHHhHHHHHHHO",
+    "OhhHHHHHHHHhHHHO",
+    "OhHHhHHSSHHSSHO.",
+    "OhhHHHSSSSSSSSO.",
+    ".OhHHsSSSSSESSO.",
+    ".OhHHsSSSSSESSO.",
+    "..OhSSSSSSSSBSO.",
+    "...OsSSSSSMSSO..",
+    "....OOOOOOOOO..."
+   ]
+  },
+  "coque": {
+   "baixo": [
+    "......OOOO......",
+    ".....OHHGHO.....",
+    "...OOOHHHHOOO...",
+    "..OHHGHHHHHHHO..",
+    ".OHHGHHHHHHHHhO.",
+    ".OHHHHHHHHHHHhO.",
+    ".OHHHSSSSSSHHhO.",
+    ".OHSSSSSSSSSShO.",
+    ".OSSSSSSSSSSSSO.",
+    ".OSSSESSSSESSSO.",
+    ".OSSSESSSSESSSO.",
+    ".OSBSSSSSSSSBSO.",
+    "..OsSSSMMSSSsO..",
+    "...OOOOOOOOOO..."
+   ],
+   "cima": [
+    "......OOOO......",
+    ".....OHHGHO.....",
+    "...OOOhHHhOOO...",
+    "..OHHHHHHHHGHO..",
+    ".OHHHHHHHHHGHhO.",
+    ".OHHHHHHHHHHHhO.",
+    ".OhHHHHHHHHHHhO.",
+    ".OhHHHHHHHHHHhO.",
+    ".OhHHHHHHHHHhhO.",
+    ".OhhHHHHHHHHhhO.",
+    ".OShhHHHHHHhhSO.",
+    "..OshhhhhhhhsO..",
+    "...OSSSSSSSSO...",
+    "...OOOOOOOOOO..."
+   ],
+   "lado": [
+    "................",
+    "..OOO.OOOOOO....",
+    ".OHGHOHHHHHHOO..",
+    ".OHHHOHHHHHGHHO.",
+    "..OOHHHHHHHHGHO.",
+    ".OhHHHHHHHHHHHO.",
+    ".OhHHHHHHHSSSHO.",
+    ".OhHHHHSSSSSSSO.",
+    ".OhHHHSSSSSSSSO.",
+    ".OhHHsSSSSSESSO.",
+    ".OhHHsSSSSSESSO.",
+    "..OhSSSSSSSSBSO.",
+    "...OsSSSSSMSSO..",
+    "....OOOOOOOOO..."
+   ]
+  },
+  "raspado": {
+   "baixo": [
+    "................",
+    ".....OOOOOO.....",
+    "...OOhhhhhhOO...",
+    "..OhhhGhhhhhhO..",
+    ".OhhhGhhhhhhhhO.",
+    ".OhhhhhhhhhhhhO.",
+    ".OhhhhhhhhhhhhO.",
+    ".OSShhhhhhhhSSO.",
+    ".OSSSSSSSSSSSSO.",
+    ".OSSSESSSSESSSO.",
+    ".OSSSESSSSESSSO.",
+    ".OSBSSSSSSSSBSO.",
+    "..OsSSSMMSSSsO..",
+    "...OOOOOOOOOO..."
+   ],
+   "cima": [
+    "................",
+    ".....OOOOOO.....",
+    "...OOhhhhhhOO...",
+    "..OhhhhhhhhGhO..",
+    ".OhhhhhhhhhGhhO.",
+    ".OhhhhhhhhhhhhO.",
+    ".OhhhhhhhhhhhhO.",
+    ".OhhhhhhhhhhhhO.",
+    ".OhhhhhhhhhhhhO.",
+    ".OShhhhhhhhhhSO.",
+    ".OSShhhhhhhhSSO.",
+    "..OsSSSSSSSSsO..",
+    "...OSSSSSSSSO...",
+    "...OOOOOOOOOO..."
+   ],
+   "lado": [
+    "................",
+    ".....OOOOOO.....",
+    "...OOhhhhhhOO...",
+    "..OhhhhhhhGhhO..",
+    ".OhhhhhhhhhGhhO.",
+    ".OhhhhhhhhhhhhO.",
+    ".OhhhhhhhhhhhhO.",
+    ".OhhhhhSSSSSShO.",
+    ".OhhhhSSSSSSSSO.",
+    ".OhhhsSSSSSESSO.",
+    ".OhhhsSSSSSESSO.",
+    "..OhSSSSSSSSBSO.",
+    "...OsSSSSSMSSO..",
+    "....OOOOOOOOO..."
+   ]
+  }
+ },
+ "cabeloSobreCorpo": {
+  "longo": {
+   "baixo": [
+    ".OHO........OhO.",
+    ".OHO........OhO.",
+    "..OO........OO.."
+   ],
+   "cima": [
+    "..OhHHHHHHHhO...",
+    "..OhhHHHHHhhO...",
+    "...OOhhhhhOO....",
+    ".....OOOOO......"
+   ],
+   "lado": [
+    ".OhHHO..........",
+    ".OhHHO..........",
+    "..OhO...........",
+    "...O............"
+   ]
+  }
+ },
+ "oculos": {
+  "baixo": [
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   "...OOOO..OOOO...",
+   "...O..OOOO..O...",
+   "...O..O..O..O...",
+   "...OOOO..OOOO..."
+  ],
+  "lado": [
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   "..........OOOO..",
+   ".....OOOOOO..O..",
+   "..........O..O..",
+   "..........OOOO.."
+  ]
+ },
+ "corpos": {
+  "calca": {
+   "baixo": [
+    [
+     "....OTCSSCTO....",
+     "...OTTTKKTTTO...",
+     "..OTtTTKKTTtTO..",
+     "..OTOTTTKTTOTO..",
+     "..OSOTTTTTTOSO..",
+     "...OOPPPPPPOO...",
+     "....OPPPPPPO....",
+     "....OPPOOPPO....",
+     "....OFFOOFFO....",
+     "....OOOOOOOO...."
+    ],
+    [
+     "....OTCSSCTO....",
+     "...OTTTKKTTTO...",
+     "..OTtTTKKTTtTO..",
+     "..OTOTTTKTTOTO..",
+     "..OSOTTTTTTOSO..",
+     "...OOPPPPPPOO...",
+     "....OPPPPPPO....",
+     "....OFFOOPPO....",
+     "....OOOOOFFO....",
+     "........OOOO...."
+    ],
+    [
+     "....OTCSSCTO....",
+     "...OTTTKKTTTO...",
+     "..OTtTTKKTTtTO..",
+     "..OTOTTTKTTOTO..",
+     "..OSOTTTTTTOSO..",
+     "...OOPPPPPPOO...",
+     "....OPPPPPPO....",
+     "....OPPOOFFO....",
+     "....OFFOOOOO....",
+     "....OOOO........"
+    ]
+   ],
+   "cima": [
+    [
+     "....OTTSSTTO....",
+     "...OTTTTTTTTO...",
+     "..OTtTTTTTTtTO..",
+     "..OTOTTTTTTOTO..",
+     "..OSOTTTTTTOSO..",
+     "...OOPPPPPPOO...",
+     "....OPPPPPPO....",
+     "....OPPOOPPO....",
+     "....OFFOOFFO....",
+     "....OOOOOOOO...."
+    ],
+    [
+     "....OTTSSTTO....",
+     "...OTTTTTTTTO...",
+     "..OTtTTTTTTtTO..",
+     "..OTOTTTTTTOTO..",
+     "..OSOTTTTTTOSO..",
+     "...OOPPPPPPOO...",
+     "....OPPPPPPO....",
+     "....OFFOOPPO....",
+     "....OOOOOFFO....",
+     "........OOOO...."
+    ],
+    [
+     "....OTTSSTTO....",
+     "...OTTTTTTTTO...",
+     "..OTtTTTTTTtTO..",
+     "..OTOTTTTTTOTO..",
+     "..OSOTTTTTTOSO..",
+     "...OOPPPPPPOO...",
+     "....OPPPPPPO....",
+     "....OPPOOFFO....",
+     "....OFFOOOOO....",
+     "....OOOO........"
+    ]
+   ],
+   "lado": [
+    [
+     ".....OTSSTO.....",
+     "....OTTTTTKO....",
+     "....OTtTTTTO....",
+     "....OTtTTTTO....",
+     "....OTSOTTTO....",
+     ".....OPPPPO.....",
+     ".....OPPPPO.....",
+     ".....OPPPPO.....",
+     ".....OFFFFFO....",
+     ".....OOOOOOO...."
+    ],
+    [
+     ".....OTSSTO.....",
+     "....OTTTTTKO....",
+     "....OTtTTTTO....",
+     "....OtTTTTTO....",
+     "....OSOTTTTO....",
+     ".....OPPPPO.....",
+     "....OpPOOPPO....",
+     "...OppO..OPPO...",
+     "..OffFO..OFFFO..",
+     "..OOOOO..OOOOO.."
+    ],
+    [
+     ".....OTSSTO.....",
+     "....OTTTTTKO....",
+     "....OTtTTTTO....",
+     "....OTTTTtTO....",
+     "....OTTTTOSO....",
+     ".....OPPPPO.....",
+     "....OPPOOpPO....",
+     "...OPPO..OppO...",
+     "..OFFFO..OffFO..",
+     "..OOOOO..OOOOO.."
+    ]
+   ]
+  },
+  "saia": {
+   "baixo": [
+    [
+     "....OTCSSCTO....",
+     "...OTTTTTTTTO...",
+     "..OTtTTTTTTtTO..",
+     "..OTOTTTTTTOTO..",
+     "..OSOTTTTTTOSO..",
+     "...OOPPPPPPOO...",
+     "...OPPPPPPPPO...",
+     "...OOOOOOOOOO...",
+     ".....OFO.OFO....",
+     ".....OOO.OOO...."
+    ],
+    [
+     "....OTCSSCTO....",
+     "...OTTTTTTTTO...",
+     "..OTtTTTTTTtTO..",
+     "..OTOTTTTTTOTO..",
+     "..OSOTTTTTTOSO..",
+     "...OOPPPPPPOO...",
+     "...OPPPPPPPPO...",
+     "...OOOOOOOOOO...",
+     ".....OOO.OFO....",
+     ".........OOO...."
+    ],
+    [
+     "....OTCSSCTO....",
+     "...OTTTTTTTTO...",
+     "..OTtTTTTTTtTO..",
+     "..OTOTTTTTTOTO..",
+     "..OSOTTTTTTOSO..",
+     "...OOPPPPPPOO...",
+     "...OPPPPPPPPO...",
+     "...OOOOOOOOOO...",
+     ".....OFO.OOO....",
+     ".....OOO........"
+    ]
+   ],
+   "cima": [
+    [
+     "....OTTSSTTO....",
+     "...OTTTTTTTTO...",
+     "..OTtTTTTTTtTO..",
+     "..OTOTTTTTTOTO..",
+     "..OSOTTTTTTOSO..",
+     "...OOPPPPPPOO...",
+     "...OPPPPPPPPO...",
+     "...OOOOOOOOOO...",
+     ".....OFO.OFO....",
+     ".....OOO.OOO...."
+    ],
+    [
+     "....OTTSSTTO....",
+     "...OTTTTTTTTO...",
+     "..OTtTTTTTTtTO..",
+     "..OTOTTTTTTOTO..",
+     "..OSOTTTTTTOSO..",
+     "...OOPPPPPPOO...",
+     "...OPPPPPPPPO...",
+     "...OOOOOOOOOO...",
+     ".....OOO.OFO....",
+     ".........OOO...."
+    ],
+    [
+     "....OTTSSTTO....",
+     "...OTTTTTTTTO...",
+     "..OTtTTTTTTtTO..",
+     "..OTOTTTTTTOTO..",
+     "..OSOTTTTTTOSO..",
+     "...OOPPPPPPOO...",
+     "...OPPPPPPPPO...",
+     "...OOOOOOOOOO...",
+     ".....OFO.OOO....",
+     ".....OOO........"
+    ]
+   ],
+   "lado": [
+    [
+     ".....OTSSTO.....",
+     "....OTTTTTTO....",
+     "....OTtTTTTO....",
+     "....OTtTTTTO....",
+     "....OTSOTTTO....",
+     ".....OPPPPO.....",
+     "....OPPPPPPO....",
+     "....OOOOOOOO....",
+     "......OFFO......",
+     "......OOOO......"
+    ],
+    [
+     ".....OTSSTO.....",
+     "....OTTTTTTO....",
+     "....OTtTTTTO....",
+     "....OtTTTTTO....",
+     "....OSOTTTTO....",
+     ".....OPPPPO.....",
+     "....OPPPPPPO....",
+     "....OOOOOOOO....",
+     ".....OfO.OFFO...",
+     ".....OOO.OOOO..."
+    ],
+    [
+     ".....OTSSTO.....",
+     "....OTTTTTTO....",
+     "....OTtTTTTO....",
+     "....OTTTTtTO....",
+     "....OTTTTOSO....",
+     ".....OPPPPO.....",
+     "....OPPPPPPO....",
+     "....OOOOOOOO....",
+     "....OFFO.OfO....",
+     "....OOOO.OOO...."
+    ]
+   ]
+  }
+ }
+}

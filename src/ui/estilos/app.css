@@ -1,0 +1,363 @@
+/*
+ * Interface com a mesma linguagem da pixel art: contorno escuro (#1b1420),
+ * cantos retos, relevo de 2 px e a fonte Pixelify Sans nos títulos.
+ */
+:root {
+  --contorno: #1b1420;
+  --fundo: #141020;
+  --painel: #2a2340;
+  --painel-claro: #3a3157;
+  --relevo: #51477a;
+  --texto: #f3eee4;
+  --texto-suave: #b9b0d1;
+  --amarelo: #ffd166;
+  --verde: #4caf7a;
+  --vermelho: #e2574c;
+  --azul: #3b6fd1;
+  --pixel: 'Pixelify Sans', system-ui, sans-serif;
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  color: var(--texto);
+  background: var(--fundo);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#raiz {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+/* Botão com relevo de pixel art. */
+.botao,
+.velocidades button,
+.avisos button,
+.rodape-dialogo button {
+  border: 2px solid var(--contorno);
+  border-radius: 0;
+  background: var(--painel-claro);
+  box-shadow:
+    inset 2px 2px 0 var(--relevo),
+    inset -2px -2px 0 rgba(0, 0, 0, 0.35);
+  font-family: var(--pixel);
+  font-weight: 500;
+}
+.botao:active,
+.velocidades button:active,
+.rodape-dialogo button:active {
+  box-shadow: inset 2px 2px 0 rgba(0, 0, 0, 0.35);
+}
+button:focus-visible {
+  outline: 2px solid var(--amarelo);
+  outline-offset: 2px;
+}
+
+kbd {
+  display: inline-block;
+  min-width: 1.6em;
+  padding: 0 4px;
+  margin: 0 1px;
+  border: 2px solid var(--contorno);
+  border-bottom-width: 3px;
+  background: var(--painel-claro);
+  font-family: var(--pixel);
+  font-size: 0.85em;
+  text-align: center;
+  color: var(--texto);
+}
+
+.app {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+/* ---- barra superior ---- */
+.barra-superior {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 8px 14px;
+  background: var(--painel);
+  border-bottom: 3px solid var(--contorno);
+  box-shadow: inset 0 -2px 0 var(--relevo);
+  flex-wrap: wrap;
+}
+
+.marca {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.marca .logo {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 2px solid var(--contorno);
+  background: var(--verde);
+  box-shadow: inset 2px 2px 0 #7fd3a1, inset -2px -2px 0 #2f7d52;
+  font-family: var(--pixel);
+  font-weight: 700;
+  font-size: 18px;
+  color: var(--contorno);
+}
+.marca div {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.1;
+}
+.marca strong {
+  font-family: var(--pixel);
+  font-size: 1.15em;
+  font-weight: 700;
+}
+.marca small {
+  color: var(--texto-suave);
+}
+
+.relogio {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 4px 12px;
+  border: 2px solid var(--contorno);
+  background: var(--fundo);
+  box-shadow: inset 2px 2px 0 rgba(0, 0, 0, 0.4);
+}
+.relogio .data {
+  font-weight: 600;
+}
+.relogio .hora {
+  font-family: var(--pixel);
+  font-variant-numeric: tabular-nums;
+  font-size: 1.35em;
+  font-weight: 700;
+  color: var(--amarelo);
+}
+.tipo-dia {
+  padding: 1px 8px;
+  border: 2px solid var(--contorno);
+  font-family: var(--pixel);
+  font-size: 0.85em;
+}
+.tipo-dia.expediente {
+  background: #23503f;
+  color: #a8ecc6;
+}
+.tipo-dia.folga {
+  background: #5a2a2a;
+  color: #ffb4a8;
+}
+.tipo-dia.almoco {
+  background: #5c4416;
+  color: #ffe2a0;
+}
+
+.controles {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.velocidades {
+  display: flex;
+  gap: 4px;
+}
+.velocidades button {
+  min-width: 42px;
+  padding: 4px 8px;
+}
+.velocidades button.ativo {
+  background: var(--amarelo);
+  color: var(--contorno);
+  box-shadow:
+    inset 2px 2px 0 #ffe7a8,
+    inset -2px -2px 0 #c99a2e;
+}
+.velocidades button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.estado-save {
+  font-size: 0.85em;
+  color: var(--texto-suave);
+  min-width: 110px;
+}
+.estado-save.erro {
+  color: var(--vermelho);
+}
+.botao-secundario {
+  padding: 5px 12px;
+}
+
+/* ---- avisos ---- */
+.avisos {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 14px;
+  background: #5c3d1e;
+  border-bottom: 3px solid var(--contorno);
+}
+.avisos p {
+  margin: 0;
+  flex: 1;
+}
+.avisos button {
+  padding: 4px 12px;
+  background: var(--amarelo);
+  color: var(--contorno);
+}
+
+/* ---- mundo ---- */
+.mundo {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+.mundo-canvas {
+  position: absolute;
+  inset: 0;
+}
+.mundo-canvas canvas {
+  image-rendering: pixelated;
+}
+.selo-pausa,
+.aviso-foco {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 4px 14px;
+  border: 2px solid var(--contorno);
+  background: rgba(27, 20, 32, 0.85);
+  font-family: var(--pixel);
+  pointer-events: none;
+}
+.selo-pausa {
+  top: 12px;
+  color: var(--amarelo);
+  font-weight: 700;
+  letter-spacing: 0.1em;
+}
+.aviso-foco {
+  bottom: 16px;
+  color: var(--texto);
+}
+
+/* ---- diálogo ---- */
+.fundo-dialogo {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: rgba(10, 8, 18, 0.5);
+}
+.fundo-tela {
+  position: fixed;
+  z-index: 10;
+}
+.dialogo {
+  width: min(480px, calc(100% - 32px));
+  padding: 18px 20px 14px;
+  border: 3px solid var(--contorno);
+  background: var(--painel);
+  box-shadow:
+    inset 3px 3px 0 var(--relevo),
+    inset -3px -3px 0 rgba(0, 0, 0, 0.35),
+    6px 6px 0 rgba(0, 0, 0, 0.45);
+}
+.dialogo h2 {
+  margin: 0 0 8px;
+  font-family: var(--pixel);
+  font-size: 1.4em;
+  font-weight: 700;
+  color: var(--amarelo);
+}
+.dialogo p {
+  margin: 0 0 16px;
+  line-height: 1.5;
+  color: var(--texto);
+}
+.rodape-dialogo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.rodape-dialogo.acoes {
+  justify-content: flex-end;
+}
+.rodape-dialogo .nota {
+  font-size: 0.8em;
+  color: var(--texto-suave);
+}
+.rodape-dialogo button {
+  padding: 6px 14px;
+  background: var(--amarelo);
+  color: var(--contorno);
+  box-shadow:
+    inset 2px 2px 0 #ffe7a8,
+    inset -2px -2px 0 #c99a2e;
+}
+.rodape-dialogo button.botao-secundario {
+  background: var(--painel-claro);
+  color: var(--texto);
+  box-shadow:
+    inset 2px 2px 0 var(--relevo),
+    inset -2px -2px 0 rgba(0, 0, 0, 0.35);
+}
+.rodape-dialogo .botao-perigo {
+  background: var(--vermelho);
+  color: #fff;
+  box-shadow:
+    inset 2px 2px 0 #f2897f,
+    inset -2px -2px 0 #a8372e;
+}
+.rodape-dialogo button kbd {
+  background: rgba(0, 0, 0, 0.12);
+  color: var(--contorno);
+}
+
+/* ---- rodapé ---- */
+.rodape {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 6px 14px;
+  background: var(--painel);
+  border-top: 3px solid var(--contorno);
+  font-size: 0.8em;
+  color: var(--texto-suave);
+  flex-wrap: wrap;
+}
+.rodape .pendentes {
+  color: var(--amarelo);
+  cursor: help;
+}
+
+/* ---- erro fatal ---- */
+.erro-fatal {
+  max-width: 640px;
+  margin: 10vh auto;
+  padding: 24px;
+}
+.erro-fatal h1 {
+  font-family: var(--pixel);
+}
+.erro-fatal pre {
+  white-space: pre-wrap;
+  padding: 12px;
+  border: 2px solid var(--contorno);
+  background: var(--painel);
+}

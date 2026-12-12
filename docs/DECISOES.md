@@ -89,6 +89,75 @@ Registro das decisões importantes do projeto: o que foi decidido, por quê e o 
 - O plano da Fase 1 citava "dia 7: FGTS". Desde o FGTS Digital (Lei nº 14.438/2022), o depósito vence no **dia 20** do mês seguinte, junto do DAS. Isso fica pendente de validação em `docs/LEGISLACAO.md`.
 
 ## D-013 · Repositório do código
-**Fase 1 · Pendente**
+**Fase 1 · Resolvida**
 
-- Aguardando a definição do repositório GitHub para salvar o projeto.
+- O código fica em `limalaelby-del/simulador-empresarial`, no GitHub.
+- Cada fase é desenvolvida num branch próprio (ex.: `claude/fase-2`). Quando a fase é aprovada, o branch é incorporado ao `main`.
+
+---
+
+## D-014 · Phaser 3.90 (e não Phaser 4)
+**Fase 2 · Registro**
+
+- A tecnologia aprovada foi o Phaser 3. A versão usada é a 3.90.0, a última da linha 3.
+- O Phaser 4 já foi lançado. Por enquanto seguimos no 3, que é estável e tem muito material de referência. A migração pode ser avaliada na Fase 10.
+- **Consequência:** como só `src/mundo/` importa Phaser (D-003), uma troca futura de versão fica restrita a essa pasta.
+
+## D-015 · "Dia de expediente" é diferente de "dia útil" legal
+**Fase 2 · Aprovada**
+
+- O relógio do escritório usa **dia de expediente**: segunda a sexta, sem feriado. É ele que define se o dia dura 15 s ou 3 s.
+- Prazos legais usam regras próprias. Por exemplo, para o pagamento do salário até o 5º dia útil, o sábado conta como dia útil. Essas funções serão criadas na Fase 5, com testes, e não podem reaproveitar o "dia de expediente".
+
+## D-016 · Datas móveis no calendário do jogo
+**Fase 2 · Aprovada**
+
+- Sexta-feira da Paixão: **sem expediente**. É feriado religioso definido por lei municipal, mas adotado na prática em todo o país.
+- Carnaval e Corpus Christi: **com expediente**, por serem pontos facultativos.
+- A regra fica em `src/core/config/jogo.ts` (`REGRAS_EXPEDIENTE`). As datas e os tipos vêm de `data/legislacao/feriados_nacionais.json`.
+- Feriados estaduais e municipais da cidade escolhida ficam para versões futuras.
+
+## D-017 · Relógio exibido no horário do expediente
+**Fase 2 · Aprovada (horário alterado pela D-021)**
+
+- Cada dia do jogo é exibido como um expediente de 08:00 a 17:36 (antes, 08:00 a 18:00), em passos de 10 minutos. O horário vem da escala da empresa (D-021). Fins de semana e feriados usam a mesma escala, mas passam 5 vezes mais rápido.
+- Se o jogador sai da aba, o relógio para: só avança enquanto a página está visível, com no máximo 250 ms processados por quadro.
+
+## D-018 · Colisão própria em grade (sem o motor de física do Phaser)
+**Fase 2 · Aprovada**
+
+- A colisão do personagem com paredes e móveis é uma função pura (`src/mundo/fisica.ts`) sobre a grade do mapa, testada sem navegador.
+- **Motivo:** é simples, determinística e testável. A física Arcade do Phaser seria excessiva para um escritório em grade.
+- **Consequência:** NPCs (Fase 9) vão usar a mesma função e a mesma grade para achar caminhos.
+
+## D-019 · Salvamento: quando acontece
+**Fase 2 · Aprovada**
+
+- O jogo salva: ao começar cada novo dia do jogo, ao mudar a velocidade, a cada 5 s se o personagem se moveu, e ao esconder ou fechar a página.
+- A pausa automática (janela aberta) não é gravada como pausa: ao recarregar, o jogo volta na velocidade que o jogador tinha escolhido.
+- Um save que não abre é guardado como cópia (`autosave-corrompido`), e o jogo avisa e começa um jogo novo. Ele nunca é apagado em silêncio.
+
+## D-020 · Pixel art própria, guardada como dados
+**Fase 2 · Aprovada (pedido do jogador)**
+
+- O jogador pediu um visual em pixel art no estilo das referências enviadas (personagens chibi de escritório), com personagens próprios.
+- Em vez de placeholders geométricos ou de um pacote de terceiros, a arte é desenhada pixel a pixel e guardada em `assets/pixelart/*.json` (grades de letras e paletas). O código só pinta esses dados; ele não "inventa" formas.
+- Isso ajusta a regra da seção 12 do GAME_DESIGN.md ("não desenhar sprites complexos por código"). Os sprites são pequenos (16x16 e 16x24), ficam em arquivos de dados editáveis e têm testes de formato e de cor.
+- Personagens são modulares (penteado, corpo, pele, cabelo, roupa, calça, óculos). Isso prepara os NPCs da Fase 9.
+- A interface usa a fonte Pixelify Sans (licença OFL 1.1), registrada em docs/ASSETS.md.
+- **Consequência:** na Fase 10, dá para manter esta arte ou trocá-la por um pacote licenciado sem mexer na lógica do jogo.
+
+## D-021 · Escala 5x2 de 42h e nova jornada legal
+**Fase 2 · Aprovada (pedido do jogador)**
+
+- A empresa trabalha de segunda a sexta, das 08:00 às 17:36, com 1h12 de almoço (12:00 às 13:12). São 8h24 por dia e 42h por semana.
+- O jogador pediu o fim do expediente às 17:36 por causa da nova escala 5x2. Com 1h12 de almoço, o horário fecha exatamente nas 42h da primeira etapa da nova jornada.
+- A escala é escolha da empresa e fica em `src/core/config/jogo.ts` (`ESCALA_DA_EMPRESA`). Os limites legais ficam em `data/legislacao/jornada.json`, por vigência:
+  - até 15/12/2026: 44h semanais e 1 dia de descanso;
+  - de 16/12/2026 a 15/12/2027: 42h e 2 dias de descanso (fim da escala 6x1);
+  - a partir de 16/12/2027: 40h.
+  - Fonte: Emenda Constitucional nº 141/2026, segundo notícias da imprensa. As datas foram estimadas a partir da promulgação em outubro de 2026. Tudo está marcado como **A VALIDAR**.
+- O bloco "jornada" saiu de `clt.json` e foi para `jornada.json`, porque mudou de valor em datas diferentes das outras regras da CLT.
+- `src/core/trabalho/escala.ts` confere a escala contra a lei: horas por semana, dias de descanso, almoço entre 1h e 2h, e se passa de 8h por dia (o que exige acordo de compensação).
+- O relógio mostra "Horário de almoço" na barra superior.
+- **Consequência:** em dezembro de 2027 o limite cai para 40h, e a escala atual passa a gerar 2h extras por semana. A folha (Fase 5) e os funcionários (Fase 9) vão precisar tratar isso: pagar as horas extras ou mudar a escala.
