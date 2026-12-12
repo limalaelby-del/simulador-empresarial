@@ -9,6 +9,8 @@ import { Calendario } from './core/tempo/calendario';
 import { criarArmazenamento } from './persistencia/armazenamento';
 import { App } from './ui/App';
 import { ErroFatal } from './ui/componentes/ErroFatal';
+import '@fontsource/pixelify-sans/latin-500.css';
+import '@fontsource/pixelify-sans/latin-700.css';
 import './ui/estilos/app.css';
 
 function novaSeed(): number {

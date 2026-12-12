@@ -1,32 +1,81 @@
 /**
- * Cena do escritório: desenha o mapa com placeholders, move o personagem e
- * detecta objetos interativos. Não contém regra de negócio: tudo passa pelo
+ * Cena do escritório: mostra o mapa em pixel art, move o personagem e detecta
+ * objetos interativos. Não contém regra de negócio: tudo passa pelo
  * ControladorJogo.
  */
 
 import Phaser from 'phaser';
 import type { ControladorJogo } from '../../app/controlador';
 import type { Direcao } from '../../core/estado/estado';
-import { MAPA_ESCRITORIO, TAMANHO_TILE, TIPOS_DE_TILE, pontoInicial } from '../mapas/escritorio';
+import { MAPA_ESCRITORIO, TAMANHO_TILE, pontoInicial } from '../mapas/escritorio';
 import { moverComColisao, objetoAoAlcance, posicaoLivre } from '../fisica';
+import { renderizarEscritorio, TAMANHO_TILE_ARTE } from '../pixelart/escritorio';
+import {
+  ALTURA_PERSONAGEM,
+  APARENCIA_DONO,
+  DIRECOES_SPRITE,
+  LARGURA_PERSONAGEM,
+  QUADROS_POR_DIRECAO,
+  folhaDePersonagem,
+  indiceNaFolha,
+  type Aparencia,
+  type DirecaoSprite,
+} from '../pixelart/personagens';
+import type { ImagemPixels } from '../pixelart/pintar';
 
-const VELOCIDADE_JOGADOR = 130; // px por segundo
-const TILES_VISIVEIS_NA_ALTURA = 13;
+const VELOCIDADE_JOGADOR = 130; // px do mundo por segundo
+const TILES_VISIVEIS_NA_ALTURA = 11;
+/** Cada pixel de arte ocupa ESCALA_ARTE pixels do mundo (16 px de arte = 1 tile de 32). */
+const ESCALA_ARTE = TAMANHO_TILE / TAMANHO_TILE_ARTE;
+const QUADROS_POR_SEGUNDO_ANDANDO = 8;
 
 type Teclas = Record<'cima' | 'baixo' | 'esquerda' | 'direita' | 'w' | 'a' | 's' | 'd', Phaser.Input.Keyboard.Key>;
+
+/** Cria (uma vez) uma textura do Phaser a partir de pixels já pintados. */
+function criarTextura(cena: Phaser.Scene, chave: string, imagem: ImagemPixels): Phaser.Textures.CanvasTexture {
+  const existente = cena.textures.get(chave);
+  if (existente && existente.key === chave) cena.textures.remove(chave);
+  const textura = cena.textures.createCanvas(chave, imagem.largura, imagem.altura)!;
+  textura.context.putImageData(new ImageData(new Uint8ClampedArray(imagem.dados), imagem.largura, imagem.altura), 0, 0);
+  textura.refresh();
+  return textura;
+}
+
+/** Folha de sprites de um personagem com quadros numerados e animações de caminhada. */
+function registrarPersonagem(cena: Phaser.Scene, chave: string, aparencia: Aparencia): void {
+  const textura = criarTextura(cena, chave, folhaDePersonagem(aparencia));
+  DIRECOES_SPRITE.forEach((direcao, linha) => {
+    for (let quadro = 0; quadro < QUADROS_POR_DIRECAO; quadro++) {
+      textura.add(indiceNaFolha(direcao, quadro), 0, quadro * LARGURA_PERSONAGEM, linha * ALTURA_PERSONAGEM, LARGURA_PERSONAGEM, ALTURA_PERSONAGEM);
+    }
+    const chaveAnimacao = `${chave}-andar-${direcao}`;
+    if (!cena.anims.exists(chaveAnimacao)) {
+      cena.anims.create({
+        key: chaveAnimacao,
+        frames: [1, 0, 2, 0].map((q) => ({ key: chave, frame: indiceNaFolha(direcao, q) })),
+        frameRate: QUADROS_POR_SEGUNDO_ANDANDO,
+        repeat: -1,
+      });
+    }
+  });
+}
+
+function direcaoDoSprite(direcao: Direcao): { sprite: DirecaoSprite; espelhar: boolean } {
+  if (direcao === 'esquerda') return { sprite: 'lado', espelhar: true };
+  if (direcao === 'direita') return { sprite: 'lado', espelhar: false };
+  return { sprite: direcao, espelhar: false };
+}
 
 export class CenaEscritorio extends Phaser.Scene {
   private controlador!: ControladorJogo;
   private teclas!: Teclas;
-  private jogador!: Phaser.GameObjects.Container;
-  private corpo!: Phaser.GameObjects.Rectangle;
-  private olhos!: Phaser.GameObjects.Graphics;
+  private jogador!: Phaser.GameObjects.Sprite;
   private sombra!: Phaser.GameObjects.Ellipse;
   private dica!: Phaser.GameObjects.Container;
   private textoDica!: Phaser.GameObjects.Text;
+  private fundoDica!: Phaser.GameObjects.Rectangle;
   private destaque!: Phaser.GameObjects.Rectangle;
   private direcao: Direcao = 'baixo';
-  private tempoAndando = 0;
   private posX = 0;
   private posY = 0;
 
@@ -41,15 +90,18 @@ export class CenaEscritorio extends Phaser.Scene {
   create(): void {
     const largura = MAPA_ESCRITORIO[0]!.length * TAMANHO_TILE;
     const altura = MAPA_ESCRITORIO.length * TAMANHO_TILE;
-    this.cameras.main.setBackgroundColor('#1b1d2a');
+    this.cameras.main.setBackgroundColor('#141020');
 
-    this.desenharMapa();
+    criarTextura(this, 'escritorio', renderizarEscritorio(MAPA_ESCRITORIO));
+    this.add.image(0, 0, 'escritorio').setOrigin(0).setScale(ESCALA_ARTE);
+
+    registrarPersonagem(this, 'dono', APARENCIA_DONO);
     this.criarJogador();
     this.criarDica();
 
     const camera = this.cameras.main;
     camera.setBounds(0, 0, largura, altura);
-    camera.startFollow(this.jogador, true, 0.15, 0.15);
+    camera.startFollow(this.jogador, true, 0.15, 0.15, 0, ALTURA_PERSONAGEM * 0.5);
     camera.setRoundPixels(true);
     this.ajustarZoom();
     this.scale.on(Phaser.Scale.Events.RESIZE, this.ajustarZoom, this);
@@ -74,65 +126,10 @@ export class CenaEscritorio extends Phaser.Scene {
     });
   }
 
+  /** Zoom em múltiplos de 0,5: cada pixel de arte vira um número inteiro de pixels na tela. */
   private ajustarZoom(): void {
-    const camera = this.cameras.main;
     const zoom = Phaser.Math.Clamp(this.scale.height / (TILES_VISIVEIS_NA_ALTURA * TAMANHO_TILE), 1, 3);
-    camera.setZoom(Math.round(zoom * 4) / 4);
-  }
-
-  private desenharMapa(): void {
-    const g = this.add.graphics();
-    const T = TAMANHO_TILE;
-    MAPA_ESCRITORIO.forEach((linha, l) => {
-      [...linha].forEach((caractere, c) => {
-        const tipo = TIPOS_DE_TILE[caractere];
-        if (!tipo) return;
-        const x = c * T;
-        const y = l * T;
-        if (tipo.piso !== undefined || !tipo.solido) {
-          g.fillStyle(tipo.piso ?? tipo.cor, 1).fillRect(x, y, T, T);
-          g.lineStyle(1, 0x000000, 0.06).strokeRect(x, y, T, T);
-        }
-        switch (tipo.nome) {
-          case 'parede':
-            g.fillStyle(tipo.cor, 1).fillRect(x, y, T, T);
-            g.fillStyle(0x6c7096, 1).fillRect(x, y, T, 6);
-            break;
-          case 'porta':
-          case 'porta de entrada':
-            g.fillStyle(tipo.cor, 1).fillRect(x, y, T, T);
-            g.fillStyle(0x000000, 0.15).fillRect(x + 2, y + 2, T - 4, T - 4);
-            break;
-          case 'piso':
-          case 'piso da sala':
-          case 'piso da copa':
-          case 'ponto inicial':
-            break;
-          case 'estação de trabalho':
-          case 'computador do dono':
-            g.fillStyle(0x8d6e63, 1).fillRect(x, y + 6, T, T - 10);
-            g.fillStyle(tipo.cor, 1).fillRect(x + 8, y + 4, T - 16, 14);
-            g.fillStyle(0x90caf9, 1).fillRect(x + 10, y + 6, T - 20, 9);
-            break;
-          case 'planta':
-            g.fillStyle(0x6d4c41, 1).fillRect(x + 10, y + 20, 12, 10);
-            g.fillStyle(tipo.cor, 1).fillCircle(x + T / 2, y + 14, 11);
-            break;
-          case 'cafeteira':
-            g.fillStyle(0xa1887f, 1).fillRect(x + 2, y + 8, T - 4, T - 12);
-            g.fillStyle(tipo.cor, 1).fillRect(x + 9, y + 4, 14, 18);
-            g.fillStyle(0xff7043, 1).fillRect(x + 12, y + 16, 3, 3);
-            break;
-          case 'quadro branco':
-            g.fillStyle(0x90a4ae, 1).fillRect(x, y + 4, T, T - 12);
-            g.fillStyle(tipo.cor, 1).fillRect(x + 2, y + 6, T - 4, T - 16);
-            break;
-          default:
-            g.fillStyle(tipo.cor, 1).fillRect(x + 2, y + 4, T - 4, T - 8);
-            g.lineStyle(2, 0x000000, 0.2).strokeRect(x + 2, y + 4, T - 4, T - 8);
-        }
-      });
-    });
+    this.cameras.main.setZoom(Math.max(1, Math.floor(zoom * 2) / 2));
   }
 
   private criarJogador(): void {
@@ -145,30 +142,10 @@ export class CenaEscritorio extends Phaser.Scene {
     this.posY = usarSalvo ? salvo.y : padraoY;
     this.direcao = usarSalvo ? salvo.direcao : 'cima';
 
-    this.sombra = this.add.ellipse(0, 11, 20, 7, 0x000000, 0.25);
-    this.corpo = this.add.rectangle(0, 3, 18, 16, 0x2a9d8f).setStrokeStyle(2, 0x1d6f65);
-    const cabeca = this.add.circle(0, -9, 8, 0xffd6a5).setStrokeStyle(2, 0xc9a27e);
-    this.olhos = this.add.graphics();
-    this.jogador = this.add.container(this.posX, this.posY, [this.sombra, this.corpo, cabeca, this.olhos]);
-    this.jogador.setDepth(10);
-    this.desenharOlhos();
-  }
-
-  private desenharOlhos(): void {
-    const g = this.olhos.clear().fillStyle(0x264653, 1);
-    switch (this.direcao) {
-      case 'baixo':
-        g.fillRect(-4, -9, 2, 3).fillRect(2, -9, 2, 3);
-        break;
-      case 'esquerda':
-        g.fillRect(-6, -9, 2, 3);
-        break;
-      case 'direita':
-        g.fillRect(4, -9, 2, 3);
-        break;
-      case 'cima':
-        break; // de costas
-    }
+    this.sombra = this.add.ellipse(this.posX, this.posY + 12, 22, 8, 0x000000, 0.28).setDepth(9);
+    // Origem nos pés: o corpo ocupa o tile e a cabeça sobe para o tile de cima (visão 3/4).
+    this.jogador = this.add.sprite(this.posX, this.posY, 'dono', indiceNaFolha('cima', 0)).setOrigin(0.5, 1).setScale(ESCALA_ARTE).setDepth(10);
+    this.atualizarSprite(false);
   }
 
   private criarDica(): void {
@@ -179,10 +156,21 @@ export class CenaEscritorio extends Phaser.Scene {
       .setVisible(false)
       .setDepth(5);
     this.textoDica = this.add
-      .text(0, 0, '', { fontFamily: 'system-ui, sans-serif', fontSize: '11px', color: '#1b1d2a', resolution: 3 })
+      .text(0, 0, '', { fontFamily: '"Pixelify Sans", system-ui, sans-serif', fontSize: '12px', color: '#1b1420', resolution: 4 })
       .setOrigin(0.5);
-    const fundo = this.add.rectangle(0, 0, 10, 16, 0xffd166).setStrokeStyle(1, 0x1b1d2a);
-    this.dica = this.add.container(0, 0, [fundo, this.textoDica]).setDepth(20).setVisible(false);
+    this.fundoDica = this.add.rectangle(0, 0, 10, 18, 0xffd166).setStrokeStyle(2, 0x1b1420);
+    this.dica = this.add.container(0, 0, [this.fundoDica, this.textoDica]).setDepth(20).setVisible(false);
+  }
+
+  private atualizarSprite(andando: boolean): void {
+    const { sprite, espelhar } = direcaoDoSprite(this.direcao);
+    this.jogador.setFlipX(espelhar);
+    if (andando) {
+      this.jogador.play(`dono-andar-${sprite}`, true);
+    } else {
+      this.jogador.stop();
+      this.jogador.setFrame(indiceNaFolha(sprite, 0));
+    }
   }
 
   override update(_tempo: number, deltaMs: number): void {
@@ -207,25 +195,18 @@ export class CenaEscritorio extends Phaser.Scene {
       const horizontal: Direcao | null = vx < 0 ? 'esquerda' : vx > 0 ? 'direita' : null;
       const vertical: Direcao | null = vy < 0 ? 'cima' : vy > 0 ? 'baixo' : null;
       // Na diagonal, mantém a direção atual se ela fizer parte do movimento.
-      const novaDirecao: Direcao =
+      this.direcao =
         horizontal && vertical
           ? this.direcao === horizontal || this.direcao === vertical
             ? this.direcao
             : vertical
           : (horizontal ?? vertical)!;
-      if (novaDirecao !== this.direcao) {
-        this.direcao = novaDirecao;
-        this.desenharOlhos();
-      }
-      this.tempoAndando += deltaMs;
-    } else {
-      this.tempoAndando = 0;
     }
+    this.atualizarSprite(andando);
 
-    // "Animação" de caminhada do placeholder: balanço vertical.
-    const balanco = andando ? Math.round(Math.sin(this.tempoAndando / 70) * 1.5) : 0;
-    this.jogador.setPosition(Math.round(this.posX), Math.round(this.posY) + balanco);
-    this.sombra.setY(11 - balanco);
+    // Pés na base da caixa de colisão.
+    this.jogador.setPosition(Math.round(this.posX), Math.round(this.posY) + 14);
+    this.sombra.setPosition(Math.round(this.posX), Math.round(this.posY) + 13);
 
     this.controlador.atualizarJogador({ x: this.posX, y: this.posY, direcao: this.direcao });
     this.atualizarDica();
@@ -245,10 +226,10 @@ export class CenaEscritorio extends Phaser.Scene {
     const rotulo = `E  ${tipo.interativo.titulo}`;
     if (this.textoDica.text !== rotulo) {
       this.textoDica.setText(rotulo);
-      (this.dica.list[0] as Phaser.GameObjects.Rectangle).setSize(this.textoDica.width + 12, 16);
+      this.fundoDica.setSize(this.textoDica.width + 14, 18);
     }
     this.dica
-      .setPosition((coluna + 0.5) * TAMANHO_TILE, linha * TAMANHO_TILE - 10)
+      .setPosition((coluna + 0.5) * TAMANHO_TILE, linha * TAMANHO_TILE - 12)
       .setVisible(this.controlador.entradaDoJogadorAtiva());
   }
 }

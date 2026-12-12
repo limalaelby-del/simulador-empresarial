@@ -45,7 +45,7 @@ export function BarraSuperior({ controlador, instantaneo, calendario }: Props) {
     <header className="barra-superior">
       <div className="marca">
         <span className="logo" aria-hidden>
-          ▦
+          SE
         </span>
         <div>
           <strong>Sua empresa</strong>
@@ -78,7 +78,7 @@ export function BarraSuperior({ controlador, instantaneo, calendario }: Props) {
         <span className={`estado-save ${erroAoSalvar ? 'erro' : ''}`} title={erroAoSalvar ?? 'Salvamento automático'}>
           {erroAoSalvar ? 'Erro ao salvar' : salvoEm ? `Salvo às ${formatarHoraReal(salvoEm)}` : 'Salvamento automático'}
         </span>
-        <button type="button" className="botao-secundario" onClick={() => setConfirmando(true)}>
+        <button type="button" className="botao botao-secundario" onClick={() => setConfirmando(true)}>
           Novo jogo
         </button>
       </div>

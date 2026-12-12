@@ -136,3 +136,13 @@ Registro das decisões importantes do projeto: o que foi decidido, por quê e o 
 - O jogo salva: ao começar cada novo dia do jogo, ao mudar a velocidade, a cada 5 s se o personagem se moveu, e ao esconder ou fechar a página.
 - A pausa automática (janela aberta) não é gravada como pausa: ao recarregar, o jogo volta na velocidade que o jogador tinha escolhido.
 - Um save que não abre é guardado como cópia (`autosave-corrompido`), e o jogo avisa e começa um jogo novo. Ele nunca é apagado em silêncio.
+
+## D-020 · Pixel art própria, guardada como dados
+**Fase 2 · Proposta (pedido do jogador)**
+
+- O jogador pediu um visual em pixel art no estilo das referências enviadas (personagens chibi de escritório), com personagens próprios.
+- Em vez de placeholders geométricos ou de um pacote de terceiros, a arte é desenhada pixel a pixel e guardada em `assets/pixelart/*.json` (grades de letras e paletas). O código só pinta esses dados; ele não "inventa" formas.
+- Isso ajusta a regra da seção 12 do GAME_DESIGN.md ("não desenhar sprites complexos por código"). Os sprites são pequenos (16x16 e 16x24), ficam em arquivos de dados editáveis e têm testes de formato e de cor.
+- Personagens são modulares (penteado, corpo, pele, cabelo, roupa, calça, óculos). Isso prepara os NPCs da Fase 9.
+- A interface usa a fonte Pixelify Sans (licença OFL 1.1), registrada em docs/ASSETS.md.
+- **Consequência:** na Fase 10, dá para manter esta arte ou trocá-la por um pacote licenciado sem mexer na lógica do jogo.

@@ -1,8 +1,10 @@
 /**
- * Mapa do escritório inicial (placeholder). Sem dependência do Phaser, para
- * poder ser validado em testes.
+ * Mapa do escritório inicial. Sem dependência do Phaser, para poder ser
+ * validado em testes.
  *
- * Cada caractere é um tile de TAMANHO_TILE pixels. Legenda em TIPOS_DE_TILE.
+ * Cada caractere é um tile de TAMANHO_TILE pixels do mundo. As regras de cada
+ * caractere (sólido, interativo) ficam em TIPOS_DE_TILE; a aparência em pixel
+ * art fica em src/mundo/pixelart/escritorio.ts.
  */
 
 export const TAMANHO_TILE = 32;
@@ -10,31 +12,22 @@ export const TAMANHO_TILE = 32;
 export interface TipoTile {
   nome: string;
   solido: boolean;
-  /** Cor do placeholder (formato 0xRRGGBB). */
-  cor: number;
-  /** Cor do piso desenhado por baixo de objetos. */
-  piso?: number;
   interativo?: { titulo: string; texto: string };
 }
 
-const PISO = 0xd9cdb6;
-const PISO_SALA = 0xc9d6df;
-const PISO_COPA = 0xe6dccb;
-
 export const TIPOS_DE_TILE: Record<string, TipoTile> = {
-  '#': { nome: 'parede', solido: true, cor: 0x4a4e69 },
-  '.': { nome: 'piso', solido: false, cor: PISO },
-  ',': { nome: 'piso da sala', solido: false, cor: PISO_SALA },
-  ';': { nome: 'piso da copa', solido: false, cor: PISO_COPA },
-  '=': { nome: 'porta', solido: false, cor: 0x9a8c98 },
-  j: { nome: 'ponto inicial', solido: false, cor: PISO_SALA },
-  m: { nome: 'mesa', solido: true, cor: 0x8d6e63, piso: PISO },
-  n: { nome: 'mesa', solido: true, cor: 0x8d6e63, piso: PISO_SALA },
+  '#': { nome: 'parede', solido: true },
+  '.': { nome: 'piso', solido: false },
+  ',': { nome: 'piso da sala', solido: false },
+  ';': { nome: 'piso da copa', solido: false },
+  x: { nome: 'piso do banheiro', solido: false },
+  '=': { nome: 'porta', solido: false },
+  j: { nome: 'ponto inicial', solido: false },
+  m: { nome: 'mesa', solido: true },
+  n: { nome: 'mesa', solido: true },
   c: {
     nome: 'estação de trabalho',
     solido: true,
-    cor: 0x37474f,
-    piso: PISO,
     interativo: {
       titulo: 'Estação de trabalho vazia',
       texto: 'Esta mesa ainda não tem ninguém. Ela será ocupada quando você contratar funcionários (Fase 4).',
@@ -43,8 +36,6 @@ export const TIPOS_DE_TILE: Record<string, TipoTile> = {
   C: {
     nome: 'computador do dono',
     solido: true,
-    cor: 0x1e88e5,
-    piso: PISO_SALA,
     interativo: {
       titulo: 'Seu computador',
       texto:
@@ -54,8 +45,6 @@ export const TIPOS_DE_TILE: Record<string, TipoTile> = {
   r: {
     nome: 'recepção',
     solido: true,
-    cor: 0x6d4c41,
-    piso: PISO,
     interativo: {
       titulo: 'Recepção',
       texto: 'Candidatos, clientes e fornecedores serão atendidos aqui (Fases 4 e 7).',
@@ -64,20 +53,16 @@ export const TIPOS_DE_TILE: Record<string, TipoTile> = {
   k: {
     nome: 'cafeteira',
     solido: true,
-    cor: 0x5d4037,
-    piso: PISO_COPA,
     interativo: {
       titulo: 'Cafeteira',
       texto: 'Café passado na hora. Mais adiante, a copa será o lugar onde a equipe descansa.',
     },
   },
-  g: { nome: 'geladeira', solido: true, cor: 0xeceff1, piso: PISO_COPA },
-  M: { nome: 'mesa de reunião', solido: true, cor: 0x795548, piso: PISO_SALA },
+  g: { nome: 'geladeira', solido: true },
+  M: { nome: 'mesa de reunião', solido: true },
   t: {
     nome: 'quadro branco',
     solido: true,
-    cor: 0xfafafa,
-    piso: PISO_SALA,
     interativo: {
       titulo: 'Quadro branco',
       texto: 'Aqui serão planejados os projetos dos clientes (Fase 7).',
@@ -86,22 +71,19 @@ export const TIPOS_DE_TILE: Record<string, TipoTile> = {
   a: {
     nome: 'arquivo',
     solido: true,
-    cor: 0x78909c,
-    piso: PISO_SALA,
     interativo: {
       titulo: 'Arquivo',
       texto: 'Pastas com os documentos da empresa: contrato social, CNPJ, alvarás. Disponível a partir da Fase 3.',
     },
   },
-  p: { nome: 'planta', solido: true, cor: 0x43a047, piso: PISO },
-  P: { nome: 'planta', solido: true, cor: 0x43a047, piso: PISO_SALA },
-  s: { nome: 'sofá', solido: true, cor: 0xad1457, piso: PISO_SALA },
-  T: { nome: 'mesa da copa', solido: true, cor: 0xa1887f, piso: PISO_COPA },
-  v: { nome: 'vaso sanitário', solido: true, cor: 0xffffff, piso: PISO_SALA },
+  p: { nome: 'planta', solido: true },
+  P: { nome: 'planta', solido: true },
+  s: { nome: 'sofá', solido: true },
+  T: { nome: 'mesa da copa', solido: true },
+  v: { nome: 'vaso sanitário', solido: true },
   E: {
     nome: 'porta de entrada',
     solido: true,
-    cor: 0x9a8c98,
     interativo: {
       titulo: 'Porta de entrada',
       texto: 'Lá fora fica a rua. Por esta porta vão chegar candidatos, clientes e fornecedores.',
@@ -129,11 +111,11 @@ export const MAPA_ESCRITORIO: readonly string[] = [
   '####=###.....................#',
   '#k;;;;g#.....................#',
   '#;;;;;;#..............##=#####',
-  '#;;TT;;#...mcm...mcm..#,,,,,,#',
-  '#;;TT;;#..............#,,,,,,#',
-  '#;;;;;;#..............#,,,,,,#',
-  '#p;;;;;#.....rrr......#,,,,vP#',
-  '#;;;;;;#..............#,,,,,,#',
+  '#;;TT;;#...mcm...mcm..#xxxxxx#',
+  '#;;TT;;#..............#xxxxxx#',
+  '#;;;;;;#..............#xxxxxx#',
+  '#p;;;;;#.....rrr......#xxxxvx#',
+  '#;;;;;;#..............#xxxxxx#',
   '##############EE##############',
 ];
 
