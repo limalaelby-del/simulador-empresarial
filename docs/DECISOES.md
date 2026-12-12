@@ -165,7 +165,7 @@ Registro das decisões importantes do projeto: o que foi decidido, por quê e o 
 ---
 
 ## D-022 · Criação da empresa
-**Fase 3 · Proposta**
+**Fase 3 · Aprovada**
 
 - Ao começar um jogo novo, o jogador abre a empresa e escolhe:
   - razão social e nome fantasia;
@@ -189,7 +189,7 @@ Registro das decisões importantes do projeto: o que foi decidido, por quê e o 
 - **Dados de equilíbrio:** cidades, aluguéis, despesas e opções de início ficam em `data/economia/`. São valores aproximados para o jogo, não dados oficiais. O segmento fica em `data/segmentos/` (D-001).
 
 ## D-023 · Contas em reais: BigInt e arredondamento meio para cima
-**Fase 3 · Proposta**
+**Fase 3 · Aprovada**
 
 - Completa a D-004.
 - Valores e alíquotas em texto ("7.5", "0.133145") viram frações exatas.
@@ -197,7 +197,7 @@ Registro das decisões importantes do projeto: o que foi decidido, por quê e o 
 - **A validar na etapa 5:** se algum tributo exige truncar em vez de arredondar.
 
 ## D-024 · Contas do mês, vencimentos e débito automático
-**Fase 3 · Proposta**
+**Fase 3 · Aprovada**
 
 - No 1º dia de cada mês (e na abertura), o jogo gera as contas daquele mês (a competência).
 - **Despesas fixas** (aluguel, condomínio e IPTU, contador, internet, energia):
@@ -209,7 +209,7 @@ Registro das decisões importantes do projeto: o que foi decidido, por quê e o 
 - **Fechamento do mês:** no 1º dia do mês, o mês anterior é fechado (saldo inicial, entradas, saídas, saldo final). O jogo pausa e mostra o resumo (pausa automática da D-007).
 
 ## D-025 · Pró-labore: pagamento e recolhimento
-**Fase 3 · Proposta**
+**Fase 3 · Aprovada**
 
 - O pró-labore é pago no último dia com expediente bancário do mês. Assim, a competência do INSS e o mês do pagamento (que define o IRRF) são o mesmo mês.
 - A empresa retém 11% de INSS (até o teto) e o IRRF, que tem a redução da Lei 15.270/2025.
@@ -226,7 +226,7 @@ Registro das decisões importantes do projeto: o que foi decidido, por quê e o 
 - O estado ganhou o bloco `empresa`. Saves da versão 1 são migrados com `empresa: null` e abrem na tela de criação, mantendo a data e a posição.
 
 ## D-027 · Clientes e projetos antecipados; o dono trabalha nos projetos
-**Fase 3 · Proposta (pedido do usuário)**
+**Fase 3 · Aprovada (pedido do usuário)**
 
 - Uma versão simples de clientes e projetos, prevista para a etapa 7, entrou na etapa 3. Sem ela a empresa só tinha despesas até a etapa 4 (contratações).
 - O dono trabalha nos projetos: 5 horas por dia de expediente (o resto vai para administração e atendimento). O valor fica em `data/economia/comercial.json`.
@@ -235,7 +235,7 @@ Registro das decisões importantes do projeto: o que foi decidido, por quê e o 
 - Fornecedores, contratos recorrentes, multas contratuais e inadimplência real (cliente que não paga) ficam para a etapa 7.
 
 ## D-028 · Pedidos de orçamento, negociação e reputação
-**Fase 3 · Proposta**
+**Fase 3 · Aprovada**
 
 - **Chegada de clientes:**
   - O primeiro chega 2 dias depois da abertura. Os seguintes chegam a cada 5 a 10 dias, multiplicados por (1,5 − reputação/100).
@@ -255,7 +255,7 @@ Registro das decisões importantes do projeto: o que foi decidido, por quê e o 
 - **Equilíbrio conferido por simulação:** o dono sozinho, aceitando o que cabe no prazo, fecha o primeiro ano com o caixa estável ou um pouco maior (cerca de +R$ 30 mil em São Paulo, +R$ 55 mil em Goiânia, com capital de R$ 100 mil). Para crescer de verdade será preciso contratar.
 
 ## D-029 · Notas fiscais e recebimentos
-**Fase 3 · Proposta**
+**Fase 3 · Aprovada**
 
 - Cada parcela vira uma nota fiscal de serviço, emitida no momento da parcela: na assinatura (entrada) ou na entrega.
 - **Condições de pagamento:**
@@ -267,7 +267,7 @@ Registro das decisões importantes do projeto: o que foi decidido, por quê e o 
 - O ISS municipal fica dentro do DAS (Simples). Não há emissão real de NFS-e, apenas o registro no jogo.
 
 ## D-030 · Apuração mensal do Simples Nacional (DAS)
-**Fase 3 · Proposta**
+**Fase 3 · Aprovada**
 
 - No fechamento de cada mês, o jogo apura o DAS sobre as notas emitidas no mês.
 - **RBT12:**
