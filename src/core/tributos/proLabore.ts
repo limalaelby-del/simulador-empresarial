@@ -15,7 +15,7 @@ export interface RegraRecolhimento {
 }
 
 export interface VigenciaInss extends VigenciaBase {
-  empregado: { teto_salario_contribuicao: string };
+  empregado: { faixas: { ate: string; aliquota: string }[]; teto_salario_contribuicao: string };
   contribuinte_individual_pro_labore: {
     aliquota_retida: string;
     recolhimento: RegraRecolhimento;

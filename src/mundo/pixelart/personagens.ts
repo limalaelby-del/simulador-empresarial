@@ -99,3 +99,37 @@ export function folhaDePersonagem(a: Aparencia): ImagemPixels {
 export function indiceNaFolha(direcao: DirecaoSprite, quadro: number): number {
   return DIRECOES_SPRITE.indexOf(direcao) * QUADROS_POR_DIRECAO + quadro;
 }
+
+/** Escolhe um item da lista a partir da semente e devolve a semente que sobra. */
+function sortear(semente: number, tamanho: number): [number, number] {
+  return [semente % tamanho, Math.floor(semente / tamanho)];
+}
+
+/**
+ * Aparência determinística a partir de uma semente (o RH guarda só o número):
+ * a mesma pessoa tem sempre a mesma cara, em qualquer save.
+ */
+export function aparenciaDaSemente(semente: number): Aparencia {
+  // Embaralha os bits para sementes próximas não gerarem pessoas parecidas.
+  let s = Math.abs(Math.trunc(semente)) >>> 0;
+  s = Math.imul(s ^ (s >>> 16), 0x45d9f3b) >>> 0;
+  s = Math.imul(s ^ (s >>> 16), 0x45d9f3b) >>> 0;
+  s = (s ^ (s >>> 16)) >>> 0;
+  let penteado: number, corpo: number, pele: number, corCabelo: number, roupa: number, corCalca: number, oculos: number;
+  [penteado, s] = sortear(s, PENTEADOS.length);
+  [corpo, s] = sortear(s, TIPOS_DE_CORPO.length);
+  [pele, s] = sortear(s, PELES.length);
+  [corCabelo, s] = sortear(s, CORES_CABELO.length);
+  [roupa, s] = sortear(s, ROUPAS.length);
+  [corCalca, s] = sortear(s, CORES_CALCA.length);
+  [oculos] = sortear(s, 4);
+  return {
+    penteado: PENTEADOS[penteado]!,
+    corpo: TIPOS_DE_CORPO[corpo]!,
+    pele,
+    corCabelo,
+    roupa,
+    corCalca,
+    oculos: oculos === 0,
+  };
+}

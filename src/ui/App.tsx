@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import type { ControladorJogo } from '../app/controlador';
 import { tabelasComStatus, type Legislacao } from '../app/legislacao';
 import type { ContextoEmpresa } from '../core/empresa/tipos';
@@ -9,6 +9,7 @@ import { DialogoInteracao } from './componentes/DialogoInteracao';
 import { Notificacoes } from './componentes/Notificacoes';
 import { Rodape } from './componentes/Rodape';
 import { DialogoFechamento } from './empresa/DialogoFechamento';
+import type { AcoesEquipe } from './empresa/AbaEquipe';
 import { PainelEmpresa } from './empresa/PainelEmpresa';
 import { TelaCriacaoEmpresa } from './empresa/TelaCriacaoEmpresa';
 
@@ -40,6 +41,17 @@ export function App({ controlador, calendario, legislacao, contexto, avisosInici
 
   useEffect(() => controlador.iniciarLaco(), [controlador]);
   const dispensar = useCallback((id: number) => controlador.dispensarNotificacao(id), [controlador]);
+  const acoesEquipe = useMemo<AcoesEquipe>(
+    () => ({
+      publicarVaga: (nova) => controlador.publicarVaga(nova),
+      cancelarVaga: (id) => controlador.cancelarVaga(id),
+      entrevistar: (candidatoId, perguntas) => controlador.entrevistar(candidatoId, perguntas),
+      proporSalario: (candidatoId, salario) => controlador.proporSalario(candidatoId, salario),
+      aceitarContraproposta: (candidatoId) => controlador.aceitarContraproposta(candidatoId),
+      dispensarCandidato: (candidatoId) => controlador.dispensarCandidato(candidatoId),
+    }),
+    [controlador],
+  );
 
   useEffect(() => {
     if (!areaDoMundo.current) return;
@@ -95,11 +107,18 @@ export function App({ controlador, calendario, legislacao, contexto, avisosInici
             empresa={empresa}
             contexto={contexto}
             data={instantaneo.tempo.data}
-            abaInicial={interacao.acao === 'documentos' ? 'empresa' : interacao.acao === 'clientes' ? 'clientes' : 'resumo'}
+            abaInicial={
+              interacao.acao === 'documentos'
+                ? 'empresa'
+                : interacao.acao === 'clientes' || interacao.acao === 'equipe'
+                  ? interacao.acao
+                  : 'resumo'
+            }
             aoFechar={() => controlador.fecharInteracao()}
             aoAlterarProLabore={(valor) => controlador.alterarProLabore(valor)}
             aoResponderProposta={(id, valor) => controlador.responderProposta(id, valor)}
             aoRecusarProposta={(id) => controlador.recusarProposta(id)}
+            acoesEquipe={acoesEquipe}
           />
         ) : (
           interacao && <DialogoInteracao objeto={interacao} aoFechar={() => controlador.fecharInteracao()} />

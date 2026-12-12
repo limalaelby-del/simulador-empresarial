@@ -31,8 +31,18 @@ export const TIPOS_DE_TILE: Record<string, TipoTile> = {
     nome: 'estação de trabalho',
     solido: true,
     interativo: {
-      titulo: 'Estação de trabalho vazia',
-      texto: 'Esta mesa ainda não tem ninguém. Ela será ocupada quando você contratar funcionários.',
+      titulo: 'Mesa livre',
+      texto: 'Esta mesa ainda não tem ninguém. Publique uma vaga para contratar quem vai trabalhar aqui.',
+      acao: 'equipe',
+    },
+  },
+  f: {
+    nome: 'funcionário trabalhando',
+    solido: true,
+    interativo: {
+      titulo: 'Funcionário',
+      texto: 'Alguém da equipe trabalhando nos projetos.',
+      acao: 'equipe',
     },
   },
   C: {
@@ -112,7 +122,7 @@ export const MAPA_ESCRITORIO: readonly string[] = [
   '#............................#',
   '#..mcm..mcm..mcm..mcm....p...#',
   '#............................#',
-  '####=###.....................#',
+  '#####=##.....................#',
   '#k;;;;g#.....................#',
   '#;;;;;;#..............##=#####',
   '#;;TT;;#...mcm...mcm..#xxxxxx#',
@@ -134,4 +144,37 @@ export function pontoInicial(mapa: readonly string[]): { coluna: number; linha: 
     if (coluna >= 0) return { coluna, linha };
   }
   throw new Error('Mapa sem ponto inicial "j"');
+}
+
+export interface EstacaoDeTrabalho {
+  /** Tile da mesa com o computador ('c'). */
+  coluna: number;
+  linha: number;
+  /** Onde o funcionário fica: o piso logo abaixo da mesa, de costas para a câmera. */
+  assento: { coluna: number; linha: number };
+}
+
+/**
+ * Estações de trabalho em ordem de leitura (linha a linha, da esquerda para a
+ * direita). A posição na lista é o número da estação usado no RH.
+ */
+export function estacoesDeTrabalho(mapa: readonly string[]): EstacaoDeTrabalho[] {
+  const estacoes: EstacaoDeTrabalho[] = [];
+  mapa.forEach((linha, l) => {
+    for (let c = 0; c < linha.length; c++) {
+      if (linha[c] === 'c') estacoes.push({ coluna: c, linha: l, assento: { coluna: c, linha: l + 1 } });
+    }
+  });
+  return estacoes;
+}
+
+/** Mapa com os assentos ocupados virando tiles sólidos ('f'): ninguém atravessa um funcionário. */
+export function mapaComAssentosOcupados(mapa: readonly string[], assentos: readonly { coluna: number; linha: number }[]): string[] {
+  const resultado = [...mapa];
+  for (const { coluna, linha } of assentos) {
+    const atual = resultado[linha];
+    if (atual === undefined || coluna < 0 || coluna >= atual.length) continue;
+    resultado[linha] = atual.slice(0, coluna) + 'f' + atual.slice(coluna + 1);
+  }
+  return resultado;
 }

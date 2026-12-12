@@ -5,9 +5,16 @@
  */
 
 import Phaser from 'phaser';
-import type { ControladorJogo } from '../../app/controlador';
+import type { ControladorJogo, ObjetoInterativo } from '../../app/controlador';
 import type { Direcao } from '../../core/estado/estado';
-import { MAPA_ESCRITORIO, TAMANHO_TILE, pontoInicial } from '../mapas/escritorio';
+import type { Funcionario } from '../../core/rh/tipos';
+import {
+  MAPA_ESCRITORIO,
+  TAMANHO_TILE,
+  estacoesDeTrabalho,
+  mapaComAssentosOcupados,
+  pontoInicial,
+} from '../mapas/escritorio';
 import { moverComColisao, objetoAoAlcance, posicaoLivre } from '../fisica';
 import { renderizarEscritorio, TAMANHO_TILE_ARTE } from '../pixelart/escritorio';
 import {
@@ -16,6 +23,7 @@ import {
   DIRECOES_SPRITE,
   LARGURA_PERSONAGEM,
   QUADROS_POR_DIRECAO,
+  aparenciaDaSemente,
   folhaDePersonagem,
   indiceNaFolha,
   type Aparencia,
@@ -28,6 +36,12 @@ const TILES_VISIVEIS_NA_ALTURA = 11;
 /** Cada pixel de arte ocupa ESCALA_ARTE pixels do mundo (16 px de arte = 1 tile de 32). */
 const ESCALA_ARTE = TAMANHO_TILE / TAMANHO_TILE_ARTE;
 const QUADROS_POR_SEGUNDO_ANDANDO = 8;
+const ESTACOES = estacoesDeTrabalho(MAPA_ESCRITORIO);
+
+interface SpriteFuncionario {
+  sprite: Phaser.GameObjects.Sprite;
+  sombra: Phaser.GameObjects.Ellipse;
+}
 
 type Teclas = Record<'cima' | 'baixo' | 'esquerda' | 'direita' | 'w' | 'a' | 's' | 'd', Phaser.Input.Keyboard.Key>;
 
@@ -78,6 +92,11 @@ export class CenaEscritorio extends Phaser.Scene {
   private direcao: Direcao = 'baixo';
   private posX = 0;
   private posY = 0;
+  /** Mapa usado na colisão: o original com os assentos ocupados virando obstáculo. */
+  private mapaAtual: readonly string[] = MAPA_ESCRITORIO;
+  private equipe = new Map<number, SpriteFuncionario>();
+  private chaveEquipe = '';
+  private assentoPendente = false;
 
   constructor() {
     super('escritorio');
@@ -189,7 +208,7 @@ export class CenaEscritorio extends Phaser.Scene {
     if (andando) {
       const norma = Math.hypot(vx, vy);
       const distancia = (VELOCIDADE_JOGADOR * Math.min(deltaMs, 50)) / 1000;
-      const novo = moverComColisao(MAPA_ESCRITORIO, this.posX, this.posY, (vx / norma) * distancia, (vy / norma) * distancia);
+      const novo = moverComColisao(this.mapaAtual, this.posX, this.posY, (vx / norma) * distancia, (vy / norma) * distancia);
       this.posX = novo.x;
       this.posY = novo.y;
       const horizontal: Direcao | null = vx < 0 ? 'esquerda' : vx > 0 ? 'direita' : null;
@@ -209,11 +228,12 @@ export class CenaEscritorio extends Phaser.Scene {
     this.sombra.setPosition(Math.round(this.posX), Math.round(this.posY) + 13);
 
     this.controlador.atualizarJogador({ x: this.posX, y: this.posY, direcao: this.direcao });
+    this.atualizarEquipe();
     this.atualizarDica();
   }
 
   private atualizarDica(): void {
-    const objeto = objetoAoAlcance(MAPA_ESCRITORIO, this.posX, this.posY, this.direcao);
+    const objeto = objetoAoAlcance(this.mapaAtual, this.posX, this.posY, this.direcao);
     if (!objeto) {
       this.controlador.definirDica(null);
       this.destaque.setVisible(false);
@@ -221,9 +241,10 @@ export class CenaEscritorio extends Phaser.Scene {
       return;
     }
     const { coluna, linha, tipo } = objeto;
-    this.controlador.definirDica({ id: `${coluna},${linha}`, ...tipo.interativo });
+    const interativo = this.interativoDaEstacao(coluna, linha) ?? { id: `${coluna},${linha}`, ...tipo.interativo };
+    this.controlador.definirDica(interativo);
     this.destaque.setPosition(coluna * TAMANHO_TILE, linha * TAMANHO_TILE).setVisible(true);
-    const rotulo = `E  ${tipo.interativo.titulo}`;
+    const rotulo = `E  ${interativo.titulo}`;
     if (this.textoDica.text !== rotulo) {
       this.textoDica.setText(rotulo);
       this.fundoDica.setSize(this.textoDica.width + 14, 18);
@@ -231,5 +252,73 @@ export class CenaEscritorio extends Phaser.Scene {
     this.dica
       .setPosition((coluna + 0.5) * TAMANHO_TILE, linha * TAMANHO_TILE - 12)
       .setVisible(this.controlador.entradaDoJogadorAtiva());
+  }
+
+  /** Mesa ou funcionário: o texto depende de quem trabalha ali. */
+  private interativoDaEstacao(coluna: number, linha: number): ObjetoInterativo | null {
+    const indice = ESTACOES.findIndex(
+      (e) => (e.coluna === coluna && e.linha === linha) || (e.assento.coluna === coluna && e.assento.linha === linha),
+    );
+    if (indice < 0) return null;
+    const empresa = this.controlador.obterEstado().empresa;
+    const dono = empresa?.rh.funcionarios.find((f) => f.estacao === indice);
+    if (!dono) {
+      return {
+        id: `estacao-${indice}`,
+        titulo: 'Mesa livre',
+        texto: 'Esta mesa ainda não tem ninguém. Publique uma vaga para contratar quem vai trabalhar aqui.',
+        acao: 'equipe',
+      };
+    }
+    const presente = this.equipe.has(dono.id);
+    return {
+      id: `estacao-${indice}-${dono.id}-${presente ? 'p' : 'a'}`,
+      titulo: presente ? dono.nome : `Mesa de ${dono.nome.split(' ')[0]}`,
+      texto: presente
+        ? `${dono.cargo}. Trabalhando nos projetos dos clientes.`
+        : `${dono.nome} não está na mesa agora (fora do expediente, no almoço ou começa no próximo dia útil).`,
+      acao: 'equipe',
+    };
+  }
+
+  /** Mostra quem está trabalhando agora, cada um na sua estação. */
+  private atualizarEquipe(): void {
+    const presentes = this.controlador.equipePresente();
+    const chave = presentes.map((f) => `${f.id}@${f.estacao}`).join('|');
+    if (chave === this.chaveEquipe && !this.assentoPendente) return;
+    this.chaveEquipe = chave;
+
+    const ids = new Set(presentes.map((f) => f.id));
+    for (const [id, s] of this.equipe) {
+      if (ids.has(id)) continue;
+      s.sprite.destroy();
+      s.sombra.destroy();
+      this.equipe.delete(id);
+    }
+    for (const f of presentes) {
+      if (!this.equipe.has(f.id)) this.criarFuncionario(f);
+    }
+
+    // Assento ocupado vira obstáculo, exceto se o jogador estiver em cima dele agora.
+    const assentos = presentes.map((f) => ESTACOES[f.estacao]?.assento).filter((a) => a !== undefined);
+    const livres = assentos.filter((a) => posicaoLivre(mapaComAssentosOcupados(MAPA_ESCRITORIO, [a]), this.posX, this.posY));
+    this.assentoPendente = livres.length < assentos.length;
+    this.mapaAtual = mapaComAssentosOcupados(MAPA_ESCRITORIO, livres);
+  }
+
+  private criarFuncionario(f: Funcionario): void {
+    const estacao = ESTACOES[f.estacao];
+    if (!estacao) return;
+    const chave = `funcionario-${f.id}`;
+    if (!this.textures.exists(chave)) registrarPersonagem(this, chave, aparenciaDaSemente(f.visual));
+    const x = (estacao.assento.coluna + 0.5) * TAMANHO_TILE;
+    const y = (estacao.assento.linha + 0.5) * TAMANHO_TILE;
+    const sombra = this.add.ellipse(x, y + 13, 22, 8, 0x000000, 0.28).setDepth(8);
+    const sprite = this.add
+      .sprite(x, y + 14, chave, indiceNaFolha('cima', 0))
+      .setOrigin(0.5, 1)
+      .setScale(ESCALA_ARTE)
+      .setDepth(9);
+    this.equipe.set(f.id, { sprite, sombra });
   }
 }

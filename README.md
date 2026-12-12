@@ -15,6 +15,7 @@ Simulador de empreendedorismo em pixel art 2D, ambientado no Brasil, com folha d
 | 1. Planejamento e arquitetura | Concluída |
 | 2. Ambiente visual e movimentação (pixel art própria) | Concluída |
 | 3. Criação e administração da empresa, com clientes e projetos simples | Concluída |
+| 4. Equipe: vagas, candidatos, entrevistas, contratação e folha básica | Pronta, aguardando aprovação |
 
 ## Como rodar no seu computador
 
@@ -32,7 +33,7 @@ Depois abra o endereço que aparecer no terminal (normalmente http://localhost:5
 | Tecla | Ação |
 |---|---|
 | W A S D ou setas | Andar |
-| E | Interagir com o objeto destacado (seu computador: painel da empresa; recepção: clientes) / fechar a janela |
+| E | Interagir com o objeto destacado (seu computador: painel da empresa; recepção: clientes; mesas: equipe) / fechar a janela |
 | Esc | Fechar a janela |
 | Espaço | Pausar / continuar |
 | 1, 2, 3 | Velocidade 1x, 2x, 4x |
@@ -48,8 +49,17 @@ Depois abra o endereço que aparecer no terminal (normalmente http://localhost:5
 - No seu computador (sala do dono) fica o painel: saldo, contas a pagar, extrato e dados da empresa.
 - As contas são pagas automaticamente no vencimento. No começo de cada mês aparece o fechamento do mês anterior.
 - Clientes pedem orçamento de tempos em tempos. Na recepção você aceita, faz uma contraproposta ou recusa. Pedir mais do que o cliente aceita pagar faz ele desistir.
-- Por enquanto, quem faz os projetos é você: 5 horas por dia de expediente, primeiro no projeto de prazo mais curto. Entregar no prazo aumenta a reputação, que traz mais clientes e projetos maiores.
+- Você trabalha 5 horas por dia de expediente nos projetos, primeiro no de prazo mais curto. A equipe soma horas a isso. Entregar no prazo aumenta a reputação, que traz mais clientes e projetos maiores.
 - Cada parcela vira uma nota fiscal. O dinheiro entra quando o cliente paga (alguns atrasam). As notas do mês formam a receita do Simples Nacional: o DAS é calculado no fechamento do mês (Anexo III ou V, conforme o Fator R) e vence no dia 20 do mês seguinte. A aba Impostos mostra o cálculo.
+
+## Equipe
+
+- Nas mesas do escritório (ou na aba Equipe do painel) você publica vagas de desenvolvedor(a): júnior, pleno ou sênior, com o salário que quiser. O anúncio custa R$ 300,00.
+- Os currículos chegam nos dias de expediente. Quanto mais experiência, maior a pretensão salarial e maior a produção.
+- Entreviste (até 3 perguntas por entrevista, com uma segunda entrevista possível). As respostas dão pistas de técnica, comportamento e interesse.
+- Faça uma proposta: o candidato aceita, pede um pouco mais ou recusa. Quem demora a receber resposta desiste.
+- O contratado aparece na mesa a partir do dia útil seguinte e começa em adaptação (60% da produção nos 10 primeiros dias).
+- A aba Equipe mostra quanto cada um custa de verdade (salário, descontos, FGTS e provisões) e a última folha. Salários vencem no 5º dia útil do mês seguinte; FGTS e o DARF do INSS e do IRRF retidos, no dia 20.
 
 ## Comandos de desenvolvimento
 

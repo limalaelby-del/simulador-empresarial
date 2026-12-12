@@ -17,6 +17,12 @@ const MIGRACOES: Record<number, Migracao> = {
   // Versão 2 (etapa 3): a empresa passa a existir. Saves antigos abrem sem empresa e vão para a tela de criação.
   1: (d) => ({ ...d, versaoSave: 2, empresa: null }),
   2: migrarParaV3,
+  // Versão 4 (etapa 4): vagas, candidatos, funcionários e folha. A empresa antiga começa sem equipe.
+  3: (d) => ({
+    ...d,
+    versaoSave: 4,
+    empresa: ehObjeto(d.empresa) ? { ...d.empresa, rh: { vagas: [], candidatos: [], funcionarios: [], folhas: [], proximoId: 1 } } : d.empresa,
+  }),
 };
 
 /** Reputação de quem já tinha empresa antes dos clientes existirem (a mesma de data/economia/comercial.json). */
@@ -127,7 +133,34 @@ function validarEmpresa(e: unknown): string | null {
   for (const a of e.fiscal) {
     if (!ehObjeto(a) || typeof a.competencia !== 'string' || !ehCentavos(a.receita) || !ehCentavos(a.folha)) return 'apuração fiscal inválida';
   }
-  return validarComercial(e.comercial);
+  return validarComercial(e.comercial) ?? validarRh(e.rh);
+}
+
+function validarRh(rh: unknown): string | null {
+  if (!ehObjeto(rh)) return 'bloco "rh" ausente';
+  if (!Array.isArray(rh.vagas) || !Array.isArray(rh.candidatos) || !Array.isArray(rh.funcionarios) || !Array.isArray(rh.folhas)) {
+    return 'registros de RH inválidos';
+  }
+  if (!ehCentavos(rh.proximoId) || rh.proximoId < 1) return 'numeração do RH inválida';
+  for (const v of rh.vagas) {
+    if (!ehObjeto(v) || !ehCentavos(v.id) || !ehCentavos(v.salario) || !ehData(v.encerraEm)) return 'vaga inválida';
+    if (!['aberta', 'preenchida', 'expirada', 'cancelada'].includes(v.situacao as string)) return 'situação de vaga inválida';
+  }
+  for (const c of rh.candidatos) {
+    if (!ehObjeto(c) || !ehCentavos(c.id) || !ehCentavos(c.pretensao) || !ehCentavos(c.pretensaoMinima) || !ehData(c.disponivelAte)) {
+      return 'candidato inválido';
+    }
+    if (!Array.isArray(c.respostas) || !Array.isArray(c.historico)) return 'candidato inválido';
+  }
+  for (const f of rh.funcionarios) {
+    if (!ehObjeto(f) || !ehCentavos(f.id) || !ehCentavos(f.salario) || !ehData(f.admissao) || !ehCentavos(f.estacao)) return 'funcionário inválido';
+    if (!ehNumeroFinito(f.tecnica) || !ehNumeroFinito(f.comportamento) || !ehCentavos(f.diasTrabalhados)) return 'funcionário inválido';
+  }
+  for (const folha of rh.folhas) {
+    if (!ehObjeto(folha) || typeof folha.competencia !== 'string' || !Array.isArray(folha.itens)) return 'folha inválida';
+    for (const i of folha.itens) if (!ehObjeto(i) || !ehCentavos(i.bruto) || !ehCentavos(i.liquido) || !ehCentavos(i.fgts)) return 'folha inválida';
+  }
+  return null;
 }
 
 function ehData(valor: unknown): valor is string {

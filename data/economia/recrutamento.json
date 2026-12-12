@@ -1,0 +1,199 @@
+{
+  "descricao": "Vagas, candidatos e entrevistas. Valores de equilíbrio do jogo (salários de mercado aproximados), não são valores legais.",
+  "cargo": "Desenvolvedor(a) de software",
+  "custo_publicacao": "300.00",
+  "observacao_custo_publicacao": "Anúncio em sites de vagas por 15 dias.",
+  "vaga": {
+    "validade_dias": 15,
+    "maximo_candidatos": 8,
+    "quantidade_maxima": 3,
+    "chance_por_dia": "0.55",
+    "observacao_chance": "Por dia de expediente com a vaga aberta. Multiplicada pela razão salário oferecido ÷ salário de mercado (entre 0,3 e 1,6).",
+    "tolerancia_pretensao": "1.15",
+    "observacao_tolerancia": "Quem pede mais que salário oferecido × 1,15 nem se candidata: vaga mal paga atrai menos gente e gente mais fraca."
+  },
+  "candidato": {
+    "disponivel_dias": [7, 14],
+    "idade_inicio_carreira": [19, 24],
+    "nivel_vizinho": { "abaixo": 20, "acima": 10 },
+    "ruido_tecnica": 15,
+    "pretensao_por_tecnica": ["0.85", "0.30"],
+    "pretensao_minima": ["0.88", "0.97"],
+    "interesse_baixo": 40,
+    "contraproposta_faixa": "0.90",
+    "arredondar_salario_para": "100.00"
+  },
+  "trabalho": {
+    "fator_tecnica": ["0.75", "0.50"],
+    "fator_comportamento": ["0.90", "0.20"],
+    "adaptacao_dias": 10,
+    "adaptacao_fator": "0.60",
+    "observacao": "Minutos por dia = produção do nível × (0,75 + 0,5 × técnica/100) × (0,9 + 0,2 × comportamento/100); nos 10 primeiros dias de expediente, 60% disso."
+  },
+  "niveis": [
+    {
+      "id": "junior",
+      "nome": "Júnior",
+      "experiencia_anos": [0, 2],
+      "empregos_anteriores": [0, 1],
+      "salario_mercado": "3500.00",
+      "producao_minutos_por_dia": 180,
+      "tecnica_base": 40,
+      "competencias": [2, 3]
+    },
+    {
+      "id": "pleno",
+      "nome": "Pleno",
+      "experiencia_anos": [3, 6],
+      "empregos_anteriores": [1, 3],
+      "salario_mercado": "6500.00",
+      "producao_minutos_por_dia": 300,
+      "tecnica_base": 58,
+      "competencias": [3, 5]
+    },
+    {
+      "id": "senior",
+      "nome": "Sênior",
+      "experiencia_anos": [7, 15],
+      "empregos_anteriores": [2, 4],
+      "salario_mercado": "11000.00",
+      "producao_minutos_por_dia": 390,
+      "tecnica_base": 72,
+      "competencias": [4, 6]
+    }
+  ],
+  "nomes": {
+    "primeiros": [
+      "Ana", "Bruno", "Camila", "Diego", "Eduarda", "Felipe", "Gabriela", "Henrique", "Isabela", "João",
+      "Karina", "Lucas", "Mariana", "Nicolas", "Olívia", "Pedro", "Rafaela", "Samuel", "Talita", "Vinícius",
+      "Yasmin", "Thiago", "Letícia", "Matheus", "Bianca", "Renan", "Juliana", "Caio", "Patrícia", "André"
+    ],
+    "sobrenomes": [
+      "Silva", "Santos", "Oliveira", "Souza", "Lima", "Pereira", "Ferreira", "Costa", "Rodrigues", "Almeida",
+      "Nascimento", "Carvalho", "Araújo", "Ribeiro", "Barbosa", "Rocha", "Moreira", "Teixeira", "Mendes", "Cardoso"
+    ]
+  },
+  "formacoes": [
+    { "nome": "Ensino técnico em Informática", "anos": 2 },
+    { "nome": "Tecnólogo em Análise e Desenvolvimento de Sistemas", "anos": 3 },
+    { "nome": "Bacharelado em Sistemas de Informação", "anos": 4 },
+    { "nome": "Bacharelado em Ciência da Computação", "anos": 4 },
+    { "nome": "Engenharia de Software", "anos": 5 },
+    { "nome": "Autodidata, com cursos livres", "anos": 1 }
+  ],
+  "empresas_anteriores": [
+    "Nuvem Azul Tecnologia", "Código Certo Sistemas", "Bit a Bit Software", "Rede Sul Informática", "Alfa Dados",
+    "Cactus Labs", "Ponte Digital", "Trilha Sistemas", "Farol Software House", "Mandacaru Tech",
+    "Agência Pixelada", "Grupo Varejo Bom Preço", "Cooperativa de Crédito Horizonte", "Prefeitura de Vila Serena"
+  ],
+  "competencias_tecnicas": [
+    "JavaScript", "TypeScript", "React", "Node.js", "Python", "Java", "PHP", "SQL", "Flutter", "Kotlin",
+    "Testes automatizados", "Git", "Docker", "Nuvem (AWS)", "UX básico", "APIs REST"
+  ],
+  "competencias_comportamentais": [
+    "comunicação clara", "trabalho em equipe", "organização", "proatividade", "paciência com clientes",
+    "calma sob pressão", "vontade de aprender", "liderança"
+  ],
+  "perguntas": [
+    {
+      "id": "experiencia",
+      "texto": "Conte sobre a sua experiência e um projeto do qual se orgulha.",
+      "atributo": "tecnica",
+      "respostas": {
+        "fraco": [
+          "Já mexi em várias coisas, mas nada muito grande. Normalmente alguém me passa o que fazer.",
+          "Fiz uns sites por conta própria. Não lembro bem de detalhes técnicos agora."
+        ],
+        "medio": [
+          "Participei de um sistema de pedidos. Fiz as telas e parte da integração com o banco de dados.",
+          "Cuidei da manutenção de um site de vendas; resolvi bugs e entreguei algumas funções novas."
+        ],
+        "bom": [
+          "Reescrevi o módulo de pagamentos de um e-commerce: caiu o tempo de resposta pela metade, com testes cobrindo tudo.",
+          "Liderei a parte técnica de um aplicativo do zero até a loja, e documentei para o time continuar sem mim."
+        ]
+      }
+    },
+    {
+      "id": "cliente",
+      "texto": "Como você lidaria com um cliente insatisfeito com uma entrega?",
+      "atributo": "comportamento",
+      "respostas": {
+        "fraco": [
+          "Depende. Se o cliente não sabe o que quer, não tem muito o que fazer.",
+          "Eu passaria para o meu chefe resolver; não gosto dessa parte."
+        ],
+        "medio": [
+          "Ouviria a reclamação e tentaria corrigir o que fosse possível rápido.",
+          "Pediria para ele listar os problemas e veria com a equipe o que dá para ajustar."
+        ],
+        "bom": [
+          "Primeiro entender o que ele esperava, depois mostrar opções com prazo realista. Cliente ouvido costuma voltar.",
+          "Marcaria uma conversa, assumiria o que foi erro nosso e combinaria por escrito o que muda e quando."
+        ]
+      }
+    },
+    {
+      "id": "prazo",
+      "texto": "E se o prazo apertar e faltar uma semana para a entrega?",
+      "atributo": "comportamento",
+      "respostas": {
+        "fraco": [
+          "Prazo apertado me deixa bem nervoso, sinceramente. Eu travo um pouco.",
+          "Aí o jeito é fazer o que der; se atrasar, atrasou."
+        ],
+        "medio": [
+          "Faria umas horas a mais e priorizaria o principal.",
+          "Conversaria com o time para dividir melhor as tarefas."
+        ],
+        "bom": [
+          "Separaria o essencial do desejável, avisaria o cliente cedo e entregaria primeiro o que gera valor.",
+          "Já passei por isso: replanejamos por prioridade e entregamos o núcleo no dia, o resto em seguida."
+        ]
+      }
+    },
+    {
+      "id": "motivacao",
+      "texto": "Por que você quer trabalhar aqui?",
+      "atributo": "interesse",
+      "respostas": {
+        "fraco": [
+          "Estou mandando currículo para todo lado, para ser sincero.",
+          "Preciso de um emprego logo. Tenho outras entrevistas também."
+        ],
+        "medio": [
+          "Gosto de empresa menor, onde dá para aprender de tudo um pouco.",
+          "Vi que vocês fazem projetos variados e isso me interessa."
+        ],
+        "bom": [
+          "Vi os projetos de vocês e quero crescer junto com uma empresa que está começando.",
+          "Procuro um lugar para ficar alguns anos e construir algo. Vocês parecem ser isso."
+        ]
+      }
+    },
+    {
+      "id": "pretensao",
+      "texto": "Qual é a sua pretensão salarial? Há espaço para negociar?",
+      "atributo": "flexibilidade",
+      "respostas": {
+        "fraco": [
+          "O valor que coloquei é o mínimo que eu consigo aceitar.",
+          "Não tenho muita margem, não. Já recebo perto disso hoje."
+        ],
+        "medio": [
+          "Dá para conversar um pouco, dependendo do resto da proposta.",
+          "Tenho alguma flexibilidade, mas não muita."
+        ],
+        "bom": [
+          "O valor é uma referência. Se o projeto for bom, eu negocio.",
+          "Tenho flexibilidade, sim. Para mim conta mais o ambiente e o aprendizado."
+        ]
+      }
+    }
+  ],
+  "entrevista": {
+    "perguntas_por_entrevista": 3,
+    "faixas": { "fraco_ate": 44, "medio_ate": 69 },
+    "ruido_avaliacao": 8
+  }
+}

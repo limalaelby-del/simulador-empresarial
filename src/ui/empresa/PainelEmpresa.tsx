@@ -7,6 +7,7 @@ import {
   cidadePorId,
   competenciaDe,
   contasEmAberto,
+  custoMensalDaEquipe,
   custoMensalFixo,
   mesesDeFolego,
   nomeDaCompetencia,
@@ -18,12 +19,14 @@ import { vigenciaEm } from '../../core/legislacao/tabelas';
 import { apurarSimples } from '../../core/tributos/simples';
 import { Logotipo } from '../componentes/Logotipo';
 import { AbaClientes, TabelaNotas } from './AbaClientes';
+import { AbaEquipe, type AcoesEquipe } from './AbaEquipe';
 
-export type AbaPainel = 'resumo' | 'clientes' | 'contas' | 'extrato' | 'impostos' | 'empresa';
+export type AbaPainel = 'resumo' | 'clientes' | 'equipe' | 'contas' | 'extrato' | 'impostos' | 'empresa';
 
 const ABAS: { id: AbaPainel; rotulo: string }[] = [
   { id: 'resumo', rotulo: 'Resumo' },
   { id: 'clientes', rotulo: 'Clientes' },
+  { id: 'equipe', rotulo: 'Equipe' },
   { id: 'contas', rotulo: 'Contas' },
   { id: 'extrato', rotulo: 'Extrato' },
   { id: 'impostos', rotulo: 'Impostos' },
@@ -39,6 +42,7 @@ interface Props {
   aoAlterarProLabore: (valor: number) => void;
   aoResponderProposta: (id: number, valor: number) => ResultadoProposta;
   aoRecusarProposta: (id: number) => void;
+  acoesEquipe: AcoesEquipe;
 }
 
 function Valor({ centavos }: { centavos: number }) {
@@ -54,6 +58,7 @@ export function PainelEmpresa({
   aoAlterarProLabore,
   aoResponderProposta,
   aoRecusarProposta,
+  acoesEquipe,
 }: Props) {
   const [aba, setAba] = useState<AbaPainel>(abaInicial);
   const fechar = useRef<HTMLButtonElement>(null);
@@ -113,6 +118,7 @@ export function PainelEmpresa({
               aoRecusar={aoRecusarProposta}
             />
           )}
+          {aba === 'equipe' && <AbaEquipe empresa={empresa} contexto={contexto} data={data} acoes={acoesEquipe} />}
           {aba === 'contas' && <AbaContas empresa={empresa} data={data} />}
           {aba === 'extrato' && <AbaExtrato empresa={empresa} />}
           {aba === 'impostos' && <AbaImpostos empresa={empresa} contexto={contexto} data={data} />}
@@ -143,7 +149,8 @@ function AbaResumo({
   data: DataISO;
   irPara: (aba: AbaPainel) => void;
 }) {
-  const custo = custoMensalFixo(empresa.dados.cidade, empresa.dados.proLabore, contexto);
+  const custoEquipe = custoMensalDaEquipe(empresa, data, contexto);
+  const custo = custoMensalFixo(empresa.dados.cidade, empresa.dados.proLabore, contexto) + custoEquipe;
   const folego = mesesDeFolego(empresa.saldo, custo);
   const proximas = contasEmAberto(empresa).slice(0, 5);
   const objetivo = contexto.economia.inicial.objetivos.find((o) => o.id === empresa.dados.objetivo);
@@ -165,6 +172,7 @@ function AbaResumo({
         <div className="indicador">
           <small>Custo fixo por mês</small>
           <strong>{formatarReais(custo)}</strong>
+          {custoEquipe > 0 && <small>Equipe: {formatarReais(custoEquipe)}</small>}
         </div>
         <div className="indicador">
           <small>Fôlego sem faturar</small>

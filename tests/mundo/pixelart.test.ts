@@ -19,6 +19,7 @@ import {
   QUADROS_POR_DIRECAO,
   ROUPAS,
   TIPOS_DE_CORPO,
+  aparenciaDaSemente,
   comporQuadro,
   folhaDePersonagem,
   indiceNaFolha,
@@ -102,6 +103,21 @@ describe('personagens', () => {
     const c = folhaDePersonagem({ ...APARENCIA_DONO, pele: 4, penteado: 'cacheado' }).dados;
     expect(a).toEqual(b);
     expect(a).not.toEqual(c);
+  });
+
+  it('a aparência de um funcionário vem da semente: válida, estável e variada', () => {
+    const vistas = new Set<string>();
+    for (let semente = 0; semente < 200; semente++) {
+      const a = aparenciaDaSemente(semente * 7919);
+      expect(a).toEqual(aparenciaDaSemente(semente * 7919));
+      expect(() => folhaDePersonagem(a)).not.toThrow();
+      vistas.add(JSON.stringify(a));
+    }
+    expect(vistas.size).toBeGreaterThan(150);
+    const comOculos = [...vistas].filter((v) => v.includes('"oculos":true')).length;
+    expect(comOculos).toBeGreaterThan(20);
+    expect(comOculos).toBeLessThan(90);
+    expect(() => folhaDePersonagem(aparenciaDaSemente(0x7fffffff))).not.toThrow();
   });
 
   it('recusa índice de cor inexistente', () => {

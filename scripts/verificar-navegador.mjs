@@ -1,6 +1,6 @@
 /**
  * Verificação automática no navegador: confirma que o jogo abre e que as
- * mecânicas da fase funcionam de ponta a ponta.
+ * mecânicas do jogo funcionam de ponta a ponta.
  *
  * Uso: npm run build && npm run verificar [-- pasta-das-capturas]
  * Requer Playwright com Chromium instalado no ambiente (não é dependência do projeto).
@@ -184,6 +184,84 @@ try {
   await pagina.keyboard.press('Escape');
   await pagina.waitForTimeout(200);
 
+  // Equipe: publicar vaga, receber currículos, entrevistar e contratar.
+  const abrirEquipe = async () => {
+    await pagina.evaluate(() => window.__simulador.abrirInteracao({ id: 'estacao-0', titulo: 'Mesa livre', texto: '', acao: 'equipe' }));
+    await pagina.waitForTimeout(200);
+  };
+  await abrirEquipe();
+  conferir((await pagina.locator('role=tab[name="Equipe"]').getAttribute('aria-selected')) === 'true', 'a mesa livre abre a aba Equipe');
+  const saldoAntesDaVaga = (await estado()).empresa.saldo;
+  await pagina.getByRole('button', { name: /Publicar vaga/ }).click();
+  await pagina.waitForTimeout(200);
+  const comVaga = (await estado()).empresa;
+  conferir(
+    comVaga.rh.vagas.length === 1 && comVaga.rh.vagas[0].nivel === 'pleno' && comVaga.rh.vagas[0].salario === 650_000,
+    'publicar a vaga de pleno pelo salário de mercado (R$ 6.500,00)',
+  );
+  conferir(saldoAntesDaVaga - comVaga.saldo === 30_000, 'o anúncio da vaga custa R$ 300,00');
+  await pagina.keyboard.press('Escape');
+  const candidatos = await pagina.evaluate(() => {
+    const c = window.__simulador;
+    for (let n = 0; n < 8000 && c.obterEstado().empresa.rh.candidatos.length < 3; n++) {
+      if (c.obterInstantaneo().fechamento) c.fecharFechamento();
+      if (c.obterEstado().empresa.rh.vagas[0].situacao !== 'aberta') break;
+      c.passo(250);
+    }
+    return c.obterEstado().empresa.rh.candidatos.length;
+  });
+  conferir(candidatos > 0, `currículos chegam com o passar dos dias (${candidatos})`);
+  await abrirEquipe();
+  conferir((await pagina.locator('.cartao-candidato').count()) > 0, 'a aba Equipe mostra os currículos');
+  await pagina.locator('.cartao-candidato').first().scrollIntoViewIfNeeded();
+  await pagina.screenshot({ path: join(pastaCapturas, '9-candidatos.png') });
+  const cartao = pagina.locator('.cartao-candidato').first();
+  await cartao.getByRole('button', { name: 'Entrevistar' }).click();
+  const caixas = cartao.locator('.perguntas input[type=checkbox]');
+  for (let n = 0; n < 3; n++) await caixas.nth(n).check();
+  await cartao.getByRole('button', { name: 'Fazer as perguntas' }).click();
+  await pagina.waitForTimeout(200);
+  const entrevistado = (await estado()).empresa.rh.candidatos.find((c) => c.respostas.length > 0);
+  conferir(entrevistado?.respostas.length === 3 && entrevistado.situacao === 'entrevistado', 'a entrevista registra as 3 respostas');
+  conferir((await cartao.locator('.transcricao p').count()) === 3, 'as respostas aparecem no cartão do candidato');
+  await cartao.locator('.transcricao').scrollIntoViewIfNeeded();
+  await pagina.screenshot({ path: join(pastaCapturas, '10-entrevista.png') });
+  await cartao.getByRole('button', { name: 'Fazer proposta' }).click();
+  await pagina.waitForTimeout(200);
+  const equipe = (await estado()).empresa.rh.funcionarios;
+  conferir(equipe.length === 1 && equipe[0].nome === entrevistado.nome && equipe[0].salario === entrevistado.pretensao, 'propor a pretensão contrata o candidato');
+  await pagina.keyboard.press('Escape');
+  await pagina.evaluate(() => {
+    const c = window.__simulador;
+    for (let n = 0; n < 5000 && c.equipePresente().length === 0; n++) {
+      if (c.obterInstantaneo().fechamento) c.fecharFechamento();
+      c.passo(250);
+    }
+  });
+  conferir((await pagina.evaluate(() => window.__simulador.equipePresente().length)) === 1, 'o funcionário vem trabalhar a partir do dia útil seguinte');
+  await pagina.waitForTimeout(300);
+  await pagina.screenshot({ path: join(pastaCapturas, '11-funcionario.png') });
+  const comFolha = await pagina.evaluate(() => {
+    const c = window.__simulador;
+    for (let n = 0; n < 8000 && c.obterEstado().empresa.rh.folhas.length === 0; n++) {
+      if (c.obterInstantaneo().fechamento) c.fecharFechamento();
+      c.passo(250);
+    }
+    if (c.obterInstantaneo().fechamento) c.fecharFechamento();
+    const e = c.obterEstado().empresa;
+    return { folhas: e.rh.folhas.length, salarios: e.contas.some((k) => k.id.endsWith(':salarios')), fgts: e.contas.some((k) => k.id.endsWith(':fgts')) };
+  });
+  conferir(comFolha.folhas === 1 && comFolha.salarios && comFolha.fgts, 'o fechamento do mês gera a folha, a conta de salários e a do FGTS');
+  await abrirEquipe();
+  conferir((await pagina.locator('.conteudo-painel').textContent())?.includes('Última folha'), 'a aba Equipe mostra a última folha');
+  await pagina.locator('.cartao-proposta button.link').first().click();
+  conferir((await pagina.locator('.custo-funcionario').textContent())?.includes('Custo para a empresa'), 'o cartão do funcionário explica o custo real');
+  await pagina.screenshot({ path: join(pastaCapturas, '12-equipe.png') });
+  await pagina.locator('text=Última folha').scrollIntoViewIfNeeded();
+  await pagina.screenshot({ path: join(pastaCapturas, '13-folha.png') });
+  await pagina.keyboard.press('Escape');
+  await pagina.waitForTimeout(200);
+
   // Salvamento automático: espera o salvamento periódico e recarrega.
   await pagina.waitForTimeout(6000);
   const salvo = await estado();
@@ -223,4 +301,4 @@ if (falhas.length > 0) {
   console.error(`\n${falhas.length} verificação(ões) falharam.`);
   process.exit(1);
 }
-console.log('\nTudo certo: o jogo abre e as mecânicas da fase funcionam.');
+console.log('\nTudo certo: o jogo abre e as mecânicas do jogo funcionam.');

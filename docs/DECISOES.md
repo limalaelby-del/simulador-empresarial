@@ -275,7 +275,7 @@ Registro das decisões importantes do projeto: o que foi decidido, por quê e o 
   - antes disso, a média dos meses anteriores × 12;
   - no 1º mês, ou se todos os meses anteriores foram sem receita, a receita do próprio mês × 12 (este último caso é A VALIDAR).
 - **Fator R:** folha ÷ receita nos mesmos meses do RBT12.
-  - A folha hoje é só o pró-labore bruto, que passou a ser guardado na conta do pró-labore (`base`).
+  - Na fase 3, a folha era só o pró-labore bruto, que passou a ser guardado na conta do pró-labore (`base`). Desde a fase 4, inclui salários e FGTS (D-036).
   - A comparação com 28% é exata, em inteiros.
   - Fator R de 28% ou mais leva ao Anexo III; abaixo disso, ao Anexo V.
 - **Cálculo:** DAS = receita × (RBT12 × alíquota nominal − parcela a deduzir) ÷ RBT12, em BigInt, arredondado meio para cima (D-023).
@@ -293,3 +293,89 @@ Registro das decisões importantes do projeto: o que foi decidido, por quê e o 
   - os meses já fechados entram no histórico fiscal com receita zero;
   - nas contas antigas de pró-labore sem o bruto, vale o pró-labore atual.
 - `processarDia` agora recebe e devolve o estado do gerador aleatório. O controlador guarda o novo valor no save.
+
+## D-032 · Escopo da fase 4: equipe, recrutamento e folha básica
+**Fase 4 · Proposta (aguardando aprovação)**
+
+- **Entra nesta fase:** publicar vagas, receber currículos, entrevistar, propor salário, contratar, ver o funcionário trabalhando na mesa e a folha mensal básica.
+- **Só um cargo:** desenvolvedor(a) de software, em três níveis (júnior, pleno, sênior). Outros cargos e departamentos vêm depois.
+- **Folha básica antecipada da fase 5:** salário bruto, INSS do empregado, IRRF, líquido, FGTS de 8% e o custo real com as provisões de 13º, férias e 1/3. Sem a folha, contratar não teria custo realista.
+- **Fica para a fase 5:** pagamento de férias e de 13º, faltas, demissões e rescisões, benefícios, contrato de experiência. As provisões aparecem no custo, mas ainda não viram pagamento.
+- Os números de equilíbrio (salários de mercado, produção por nível, custo do anúncio, chances) ficam em `data/economia/recrutamento.json`.
+
+## D-033 · Candidatos coerentes
+**Fase 4 · Proposta**
+
+- Cada candidato nasce de um nível: os anos de experiência vêm da faixa do nível, e às vezes do nível vizinho (20% abaixo, 10% acima).
+- **A idade** é a idade de início de carreira (19 a 24 anos) mais a experiência.
+- **O histórico de empregos** divide os meses de carreira entre 1 e alguns empregos (empresas fictícias). O cargo de cada um segue a experiência acumulada até ali: estágio, júnior, pleno, sênior. Os meses somam a experiência declarada.
+- **Atributos escondidos (0 a 100):**
+  - técnica: base do nível + 2 por ano acima ou abaixo do meio da faixa + ruído de até ±15;
+  - comportamento e interesse: sorteados entre 25 e 95.
+- **Pretensão:** salário de mercado do nível × (0,85 + 0,30 × técnica/100), com variação de ±5%, arredondada em R$ 100. Quem é melhor pede mais.
+- **Salário mínimo aceito (escondido):** 88% a 97% da pretensão.
+- Quem só aceitaria bem mais do que a vaga oferece (mínimo acima de 115% do salário) nem se candidata.
+- A chance de candidatura por dia útil cresce com o salário oferecido em relação ao mercado.
+- O candidato fica disponível por 7 a 14 dias, mais até 4 se tiver muito interesse. Depois disso, desiste.
+
+## D-034 · Entrevistas e propostas
+**Fase 4 · Proposta**
+
+- **Perguntas:** são 5 (experiência, cliente insatisfeito, prazo apertado, motivação, pretensão). Cada uma revela um atributo escondido.
+  - Cada entrevista tem até 3 perguntas. Pode haver uma segunda entrevista com as que sobraram.
+  - A resposta (fraca, média ou boa) vem do atributo mais um ruído de ±8, ou seja, é uma pista, não o valor exato.
+- **Proposta:** só depois de entrevistar.
+  - Se o valor for maior ou igual ao mínimo escondido, o candidato aceita.
+  - De 90% do mínimo para cima, pede de volta o mínimo (contraproposta).
+  - Abaixo disso, recusa e sai do processo.
+  - Candidato com pouco interesse (abaixo de 40) exige a pretensão inteira.
+- **Contratação:** é preciso ter mesa livre. As 10 estações do mapa são o limite (`estacoes_de_trabalho`).
+  - A admissão é no dia do aceite. O trabalho começa no dia de expediente seguinte.
+- O anúncio custa R$ 300,00 (categoria "recrutamento" no extrato).
+
+## D-035 · Produção da equipe
+**Fase 4 · Proposta**
+
+- Cada nível tem uma produção base em minutos por dia (júnior 180, pleno 300, sênior 390).
+- A produção é multiplicada por dois fatores:
+  - técnica: de 0,75 a 1,25;
+  - comportamento: de 0,90 a 1,10.
+- Nos primeiros 10 dias trabalhados (adaptação), a produção cai para 60%.
+- **A capacidade da empresa** é a produção do dono mais a da equipe presente no dia. Ela entra na fila de projetos (prazo mais curto primeiro) e nas previsões de entrega da aba Clientes.
+- **No escritório:**
+  - o funcionário aparece no piso abaixo da sua mesa, de costas, nos dias de expediente e fora do almoço;
+  - a aparência vem de uma semente guardada no save;
+  - o assento ocupado vira obstáculo;
+  - a porta da copa mudou uma coluna para a direita, para nenhuma mesa ocupada bloquear a passagem.
+- **Teste de equilíbrio** (1 ano em São Paulo, pró-labore de R$ 3.000, aceitando só pedidos que dá para cumprir no prazo; o saldo inicial é de cerca de R$ 98 mil):
+
+| Equipe | Saldo no fim do ano |
+|---|---|
+| Só o dono | R$ 92 a 124 mil |
+| Um pleno a partir de fevereiro | R$ 192 a 212 mil |
+| Um júnior | R$ 127 a 160 mil |
+
+  - As provisões de 13º e férias ainda não são pagas (fase 5). Quando forem, o resultado com equipe cai.
+
+## D-036 · Folha mensal, contas e Fator R
+**Fase 4 · Proposta**
+
+- **Fechamento do mês:** para cada funcionário, calcula bruto, INSS, IRRF, líquido e FGTS.
+  - No mês da admissão, o salário é proporcional pelo mês comercial de 30 dias, contando o dia da admissão (A VALIDAR para meses de 28, 29 e 31 dias).
+- **INSS do empregado:** soma exata das faixas progressivas, arredondada uma vez no fim, meio para cima (A VALIDAR).
+- **Contas geradas:**
+  - salários líquidos: até o 5º dia útil do mês seguinte, contando os sábados. Se cair num dia sem banco, antecipa (A VALIDAR);
+  - FGTS: dia 20 (FGTS Digital), antecipa;
+  - INSS e IRRF retidos dos empregados: somados ao DARF do pró-labore do mesmo mês ("DARF: INSS e IRRF (pró-labore e salários)").
+- **Fator R:** a folha passa a ser pró-labore bruto + salários brutos + FGTS. Contratar ajuda a manter a empresa no Anexo III.
+- A contribuição patronal (CPP) continua dentro do DAS (Anexos III e V).
+- **Custo mensal mostrado na aba Equipe:**
+  - bruto + FGTS + 1/12 de 13º + 1/12 de férias + 1/3 de férias + FGTS sobre as provisões;
+  - o custo fixo do Resumo soma salários e FGTS da equipe.
+
+## D-037 · Save versão 4
+**Fase 4 · Registro**
+
+- A empresa ganhou o bloco `rh` (vagas, candidatos, funcionários, folhas e o próximo id).
+- A migração 3 → 4 cria o bloco vazio. A validação confere vagas, candidatos, funcionários e folhas.
+- O RH usa o mesmo gerador aleatório do comercial, guardado em `estado.rng`.

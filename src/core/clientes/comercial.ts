@@ -387,7 +387,7 @@ export function verificarAtrasos(
 
 /**
  * Um dia do lado comercial, processado na virada para `data`:
- * 1. credita o trabalho do dono no dia anterior (se foi dia de expediente);
+ * 1. credita o trabalho do dia anterior, do dono e da equipe (se foi dia de expediente);
  * 2. registra atrasos;
  * 3. tira propostas vencidas e traz clientes novos;
  * 4. recebe as notas cujo pagamento chegou.
@@ -398,14 +398,16 @@ export function processarDiaComercial(
   data: DataISO,
   ctx: ContextoComercial,
   rngInicial: EstadoRng,
+  /** Minutos trabalhados no dia anterior (dono + equipe). */
+  minutosOntem: number = ctx.config.producao_do_dono_minutos_por_dia,
 ): { comercial: EstadoComercial; eventos: EventoComercial[]; rng: EstadoRng } {
   let comercial = comercialInicial;
   let rng = rngInicial;
   const eventos: EventoComercial[] = [];
 
   const ontem = somarDias(data, -1);
-  if (ctx.calendario.ehDiaDeExpediente(ontem)) {
-    const r = registrarTrabalho(comercial, ontem, ctx.config.producao_do_dono_minutos_por_dia, ctx, rng);
+  if (minutosOntem > 0 && ctx.calendario.ehDiaDeExpediente(ontem)) {
+    const r = registrarTrabalho(comercial, ontem, minutosOntem, ctx, rng);
     comercial = r.comercial;
     rng = r.rng;
     eventos.push(...r.eventos);
@@ -460,10 +462,10 @@ interface TrabalhoNaFila {
  * Simula o trabalho do dono a partir de `data` (inclusive) e devolve o dia em
  * que cada projeto ficaria pronto, na mesma ordem usada pelo jogo.
  */
-function simularEntregas(fila: TrabalhoNaFila[], data: DataISO, ctx: ContextoComercial): Map<number, DataISO> {
+function simularEntregas(fila: TrabalhoNaFila[], data: DataISO, ctx: ContextoComercial, producao: number): Map<number, DataISO> {
   const pendentes = fila.map((t) => ({ ...t })).sort((a, b) => compararDatas(a.prazo, b.prazo) || a.id - b.id);
   const entregas = new Map<number, DataISO>();
-  const producao = ctx.config.producao_do_dono_minutos_por_dia;
+  if (producao <= 0) return entregas;
   let dia = data;
   for (let i = 0; i < 1500 && entregas.size < pendentes.length; i++, dia = somarDias(dia, 1)) {
     if (!ctx.calendario.ehDiaDeExpediente(dia)) continue;
@@ -489,9 +491,14 @@ function filaAtual(comercial: EstadoComercial): TrabalhoNaFila[] {
   }));
 }
 
-/** Data prevista de entrega de cada projeto em andamento, se o dono seguir trabalhando sozinho. */
-export function previsaoDeEntregas(comercial: EstadoComercial, data: DataISO, ctx: ContextoComercial): Map<number, DataISO> {
-  return simularEntregas(filaAtual(comercial), data, ctx);
+/** Data prevista de entrega de cada projeto em andamento, com a capacidade diária atual (minutos). */
+export function previsaoDeEntregas(
+  comercial: EstadoComercial,
+  data: DataISO,
+  ctx: ContextoComercial,
+  capacidade: number = ctx.config.producao_do_dono_minutos_por_dia,
+): Map<number, DataISO> {
+  return simularEntregas(filaAtual(comercial), data, ctx, capacidade);
 }
 
 /** Se o jogador aceitar a proposta hoje: quando ela ficaria pronta e quais projetos atuais passariam a atrasar. */
@@ -500,11 +507,12 @@ export function simularAceite(
   oportunidade: Oportunidade,
   data: DataISO,
   ctx: ContextoComercial,
+  capacidade: number = ctx.config.producao_do_dono_minutos_por_dia,
 ): { prazo: DataISO; entrega: DataISO | null; atrasariaOutros: string[] } {
   const prazo = somarDiasDeExpediente(data, oportunidade.prazoDias, ctx.calendario);
   const fila = filaAtual(comercial);
-  const antes = simularEntregas(fila, data, ctx);
-  const depois = simularEntregas([...fila, { id: -1, aceitoEm: data, prazo, restante: oportunidade.horas * 60 }], data, ctx);
+  const antes = simularEntregas(fila, data, ctx, capacidade);
+  const depois = simularEntregas([...fila, { id: -1, aceitoEm: data, prazo, restante: oportunidade.horas * 60 }], data, ctx, capacidade);
   const atrasariaOutros = projetosEmAndamento(comercial)
     .filter((p) => {
       const a = antes.get(p.id);

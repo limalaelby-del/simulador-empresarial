@@ -39,6 +39,7 @@ export const VISUAL_POR_CARACTERE: Record<string, Visual> = {
   m: { piso: 'madeira', camadas: ['mesa'], grupo: 'mesa', detalhe: 'papeis' },
   n: { piso: 'carpete', camadas: ['mesa'], grupo: 'mesa', detalhe: 'papeis' },
   c: { piso: 'madeira', camadas: ['mesa', 'computador'], grupo: 'mesa' },
+  f: { piso: 'madeira', camadas: [] }, // assento ocupado: o funcionário é um sprite à parte
   C: { piso: 'carpete', camadas: ['mesa', 'computador_dono'], grupo: 'mesa' },
   r: { piso: 'madeira', camadas: ['recepcao'], grupo: 'recepcao', detalhe: 'campainha' },
   k: { piso: 'copa', camadas: ['cafeteira'] },

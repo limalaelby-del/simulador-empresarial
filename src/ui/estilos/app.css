@@ -15,6 +15,8 @@
   --vermelho: #e2574c;
   --azul: #3b6fd1;
   --pixel: 'Pixelify Sans', system-ui, sans-serif;
+  /* Números de dinheiro: na fonte pixelada o 5 e o 6 parecem 8 em tamanhos pequenos. */
+  --numeros: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   color: var(--texto);
   background: var(--fundo);
@@ -849,4 +851,108 @@ button.link {
 }
 .atencao {
   color: var(--amarelo);
+}
+
+/* ---- equipe ---- */
+.formulario-vaga {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  align-items: flex-end;
+  margin: 6px 0 10px;
+  padding: 10px 12px;
+  border: 2px dashed var(--relevo);
+}
+.formulario-vaga label {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.formulario-vaga label > span:first-child {
+  font-size: 0.85em;
+  color: var(--texto-suave);
+}
+.dica-vaga {
+  flex-basis: 100%;
+}
+.bloco-vaga {
+  margin: 10px 0;
+  padding: 8px 10px;
+  border-left: 4px solid var(--azul);
+  background: rgba(59, 111, 209, 0.08);
+}
+.cabecalho-vaga {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  align-items: center;
+}
+.cabecalho-vaga small {
+  color: var(--texto-suave);
+  flex: 1;
+}
+.transcricao {
+  font-size: 0.9em;
+  border-left: 2px solid var(--relevo);
+  padding-left: 8px;
+}
+.transcricao p {
+  margin: 4px 0;
+}
+.impressao {
+  font-family: var(--pixel);
+  font-size: 0.85em;
+  padding: 0 4px;
+  border: 1px solid var(--contorno);
+  white-space: nowrap;
+}
+.impressao.fraco {
+  background: var(--vermelho);
+  color: var(--contorno);
+}
+.impressao.medio {
+  background: var(--amarelo);
+  color: var(--contorno);
+}
+.impressao.bom {
+  background: var(--verde);
+  color: var(--contorno);
+}
+.perguntas {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.pergunta {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  cursor: pointer;
+}
+.custo-funcionario {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px 16px;
+}
+.custo-funcionario .nota {
+  grid-column: 1 / -1;
+}
+@media (max-width: 640px) {
+  .custo-funcionario {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ---- valores em reais: fonte legível e algarismos de largura fixa ---- */
+.marca .saldo,
+.entrada-reais input,
+.calculo-pro-labore,
+.resumo-criacao td:last-child,
+.tabela .valor,
+.saldo-painel strong,
+.indicador strong,
+.valor-proposta strong {
+  font-family: var(--numeros);
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
 }

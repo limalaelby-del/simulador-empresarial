@@ -9,6 +9,7 @@ import type { VigenciaJornada } from '../core/trabalho/escala';
 import type { LegislacaoEmpresa, VigenciaNaturezas } from '../core/empresa/tipos';
 import type { VigenciaInss, VigenciaIrrf, VigenciaSalarioMinimo } from '../core/tributos/proLabore';
 import type { VigenciaSimples } from '../core/tributos/simples';
+import type { VigenciaClt, VigenciaFgts } from '../core/tributos/folha';
 
 import salarioMinimo from '../../data/legislacao/salario_minimo.json';
 import inss from '../../data/legislacao/inss.json';
@@ -55,6 +56,8 @@ export function carregarLegislacao(): Legislacao {
       salarioMinimo: todas.salario_minimo as TabelaLegal<VigenciaSalarioMinimo>,
       naturezas: todas.naturezas_juridicas as TabelaLegal<VigenciaNaturezas>,
       simples: todas.simples_nacional as TabelaLegal<VigenciaSimples>,
+      fgts: todas.fgts as TabelaLegal<VigenciaFgts>,
+      clt: todas.clt as TabelaLegal<VigenciaClt>,
     },
     todas,
   };

@@ -10,6 +10,8 @@ import type { RegraDiaNaoUtil } from '../tempo/calendario';
 import type { VigenciaInss, VigenciaIrrf, VigenciaSalarioMinimo } from '../tributos/proLabore';
 import type { ApuracaoSimples, VigenciaSimples } from '../tributos/simples';
 import type { ConfigComercial, EstadoComercial, EventoComercial } from '../clientes/tipos';
+import type { ConfigRecrutamento, EstadoRh, EventoRh } from '../rh/tipos';
+import type { VigenciaClt, VigenciaFgts } from '../tributos/folha';
 
 // ---- dados de economia (equilíbrio do jogo) ------------------------------
 
@@ -63,7 +65,7 @@ export interface Economia {
   cidades: Cidade[];
   despesas: DespesaFixa[];
   inicial: {
-    sala: { descricao: string; area_m2: number };
+    sala: { descricao: string; area_m2: number; estacoes_de_trabalho: number };
     custos_de_abertura: { descricao: string; valor: string };
     capitais: OpcaoCapital[];
     objetivos: Objetivo[];
@@ -71,6 +73,7 @@ export interface Economia {
   };
   segmentos: Segmento[];
   comercial: ConfigComercial;
+  recrutamento: ConfigRecrutamento;
 }
 
 // ---- tabelas legais usadas pela empresa ---------------------------------
@@ -94,6 +97,8 @@ export interface LegislacaoEmpresa {
   salarioMinimo: TabelaLegal<VigenciaSalarioMinimo>;
   naturezas: TabelaLegal<VigenciaNaturezas>;
   simples: TabelaLegal<VigenciaSimples>;
+  fgts: TabelaLegal<VigenciaFgts>;
+  clt: TabelaLegal<VigenciaClt>;
 }
 
 /** Consultas de calendário que o financeiro usa (implementadas por `Calendario`). */
@@ -101,6 +106,7 @@ export interface CalendarioFinanceiro {
   ajustarVencimento(data: DataISO, regra: RegraDiaNaoUtil): DataISO;
   temExpedienteBancario(data: DataISO): boolean;
   ehDiaDeExpediente(data: DataISO): boolean;
+  enesimoDiaUtil(ano: number, mes: number, n: number): DataISO;
 }
 
 export interface ContextoEmpresa {
@@ -111,7 +117,17 @@ export interface ContextoEmpresa {
 
 // ---- estado salvo --------------------------------------------------------
 
-export type CategoriaLancamento = 'capital' | 'abertura' | 'ocupacao' | 'servicos' | 'pro_labore' | 'tributos' | 'receita';
+export type CategoriaLancamento =
+  | 'capital'
+  | 'abertura'
+  | 'ocupacao'
+  | 'servicos'
+  | 'pro_labore'
+  | 'salarios'
+  | 'encargos'
+  | 'recrutamento'
+  | 'tributos'
+  | 'receita';
 
 export interface Logotipo {
   simbolo: string;
@@ -177,6 +193,8 @@ export interface EstadoEmpresa {
   proximoLancamento: number;
   /** Clientes, propostas, projetos e notas fiscais. */
   comercial: EstadoComercial;
+  /** Vagas, candidatos, funcionários e folhas mensais. */
+  rh: EstadoRh;
   /** Apuração do Simples Nacional de cada mês fechado, em ordem. */
   fiscal: ApuracaoMensal[];
 }
@@ -191,4 +209,5 @@ export type EventoEmpresa =
   | { tipo: 'pagamento'; data: DataISO; descricao: string; valor: Centavos }
   | { tipo: 'saldo_negativo'; data: DataISO; saldo: Centavos }
   | { tipo: 'mes_fechado'; data: DataISO; fechamento: FechamentoMensal }
-  | EventoComercial;
+  | EventoComercial
+  | EventoRh;

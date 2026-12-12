@@ -11,7 +11,7 @@ import {
 import type { NotaFiscal, Oportunidade } from '../../core/clientes/tipos';
 import { compararDatas, formatarCurta, type DataISO } from '../../core/datas/data';
 import { formatarReais, lerReaisDigitados } from '../../core/dinheiro/dinheiro';
-import { contextoComercial } from '../../core/empresa/empresa';
+import { capacidadeDiaria, contextoComercial } from '../../core/empresa/empresa';
 import type { ContextoEmpresa, EstadoEmpresa } from '../../core/empresa/tipos';
 
 interface Props {
@@ -32,9 +32,11 @@ export function AbaClientes({ empresa, contexto, data, aoResponder, aoRecusar }:
   const ctx = contextoComercial(contexto);
   const [aviso, setAviso] = useState<{ texto: string; tipo: 'ok' | 'erro' } | null>(null);
   const andamento = projetosEmAndamento(comercial);
-  const previsao = previsaoDeEntregas(comercial, data, ctx);
+  const capacidade = capacidadeDiaria(empresa, contexto);
+  const previsao = previsaoDeEntregas(comercial, data, ctx, capacidade);
   const entregues = comercial.projetos.filter((p) => p.entregueEm !== null).slice(-5).reverse();
   const producao = contexto.economia.comercial.producao_do_dono_minutos_por_dia;
+  const equipe = empresa.rh.funcionarios.length;
 
   const responder = (o: Oportunidade, valor: number) => {
     const r = aoResponder(o.id, valor);
@@ -55,8 +57,10 @@ export function AbaClientes({ empresa, contexto, data, aoResponder, aoRecusar }:
         <strong>{comercial.reputacao}/100</strong>
       </div>
       <p className="nota">
-        Por enquanto, quem faz os projetos é você: {horas(producao)} por dia de expediente (o resto do dia vai para
-        administração e atendimento). Entregar no prazo aumenta a reputação, que traz mais clientes, projetos maiores e
+        {equipe === 0
+          ? `Por enquanto, quem faz os projetos é você: ${horas(producao)} por dia de expediente (o resto do dia vai para administração e atendimento). `
+          : `Você e ${equipe === 1 ? 'seu funcionário' : `seus ${equipe} funcionários`} rendem ${horas(capacidade)} por dia de expediente nos projetos (você: ${horas(producao)}). `}
+        Entregar no prazo aumenta a reputação, que traz mais clientes, projetos maiores e
         clientes dispostos a pagar mais.
       </p>
       {aviso && <p className={aviso.tipo === 'ok' ? 'aviso-ok' : 'erro-campo'}>{aviso.texto}</p>}
@@ -212,7 +216,7 @@ function CartaoProposta({
 }) {
   const [contra, setContra] = useState('');
   const [erro, setErro] = useState<string | null>(null);
-  const sim = simularAceite(empresa.comercial, o, data, contextoComercial(contexto));
+  const sim = simularAceite(empresa.comercial, o, data, contextoComercial(contexto), capacidadeDiaria(empresa, contexto));
   const condicao = condicaoPorId(o.condicao, contexto.economia.comercial);
   const atrasaria = !sim.entrega || compararDatas(sim.entrega, sim.prazo) > 0;
   const precoHora = formatarReais(Math.round(o.valorSugerido / o.horas));

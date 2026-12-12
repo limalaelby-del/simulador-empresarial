@@ -7,13 +7,17 @@ import {
   custoMensalFixo,
   despesasFixasDaCidade,
   mesesDeFolego,
+  capacidadeDiaria,
+  custoMensalDaEquipe,
   processarPeriodo,
+  publicarVaga,
   recusarProposta,
   responderProposta,
   validarDadosEmpresa,
 } from '../../src/core/empresa/empresa';
 import type { Oportunidade } from '../../src/core/clientes/tipos';
 import type { EstadoEmpresa } from '../../src/core/empresa/tipos';
+import type { Funcionario } from '../../src/core/rh/tipos';
 import { progressoDoObjetivo } from '../../src/core/empresa/objetivos';
 import { contexto, dadosDeExemplo } from '../ajuda/contexto';
 
@@ -253,5 +257,74 @@ describe('clientes, faturamento e Simples Nacional', () => {
     const recusada = recusarProposta(empresa, id);
     expect(recusada.comercial.oportunidades).toEqual([]);
     expect(recusada.saldo).toBe(empresa.saldo);
+  });
+});
+
+describe('equipe e folha', () => {
+  /** Pleno de R$ 6.500 admitido em 16/01 (sexta), com técnica e comportamento conhecidos. */
+  const ana: Funcionario = {
+    id: 99,
+    nome: 'Ana Silva',
+    nivel: 'pleno',
+    cargo: 'Desenvolvedor(a) de software pleno',
+    salario: r('6500.00'),
+    admissao: '2026-01-16',
+    estacao: 0,
+    visual: 1,
+    tecnica: 60,
+    comportamento: 50,
+    diasTrabalhados: 0,
+  };
+  const comAna = (): EstadoEmpresa => {
+    const e = abrir();
+    return { ...e, rh: { ...e.rh, funcionarios: [ana] } };
+  };
+
+  it('publicar vaga cobra o anúncio', () => {
+    const { empresa, vaga } = publicarVaga(abrir(), { nivel: 'pleno', salario: r('6500.00'), quantidade: 1 }, '2026-01-05', contexto);
+    expect(vaga.situacao).toBe('aberta');
+    expect(empresa.extrato.at(-1)).toMatchObject({ valor: -r('300.00'), categoria: 'recrutamento' });
+  });
+
+  it('janeiro proporcional: salário, FGTS e DARF juntos com o pró-labore', () => {
+    const { empresa } = processarPeriodo(comAna(), '2026-01-01', '2026-02-01', contexto);
+    const folha = empresa.rh.folhas[0]!;
+    // 16 a 30 de janeiro: 15 dias de 30 → R$ 3.250,00
+    expect(folha.itens[0]).toMatchObject({ dias: 15, bruto: r('3250.00'), fgts: r('260.00') });
+    const item = folha.itens[0]!;
+    expect(item.liquido).toBe(item.bruto - item.inss - item.irrf);
+
+    const contas = Object.fromEntries(empresa.contas.filter((c) => c.competencia === '2026-01').map((c) => [c.id.split(':')[1], c]));
+    expect(contas.salarios).toMatchObject({ valor: item.liquido, vencimento: '2026-02-06', categoria: 'salarios' }); // 5º dia útil
+    expect(contas.fgts).toMatchObject({ valor: r('260.00'), vencimento: '2026-02-20', categoria: 'encargos' });
+    expect(contas.darf_pro_labore!.valor).toBe(r('178.31') + item.inss + item.irrf);
+    expect(contas.darf_pro_labore!.descricao).toMatch(/pró-labore e salários/);
+    // Fator R de janeiro: pró-labore + salário + FGTS.
+    expect(empresa.fiscal[0]!.folha).toBe(r('1621.00') + r('3250.00') + r('260.00'));
+  });
+
+  it('fevereiro cheio e pagamento no 5º dia útil de março', () => {
+    const { empresa } = processarPeriodo(comAna(), '2026-01-01', '2026-03-31', contexto);
+    const fev = empresa.rh.folhas[1]!.itens[0]!;
+    expect(fev).toMatchObject({ dias: 30, bruto: r('6500.00'), inss: r('711.51'), fgts: r('520.00') });
+    const pago = empresa.extrato.find((l) => l.descricao.startsWith('Salários 02/2026'));
+    expect(pago).toMatchObject({ data: '2026-03-06', valor: -fev.liquido });
+    expect(empresa.extrato.reduce((s, l) => s + l.valor, 0)).toBe(empresa.saldo);
+  });
+
+  it('o funcionário começa no dia seguinte, com adaptação, e acelera os projetos', () => {
+    const { empresa } = processarPeriodo(comAna(), '2026-01-01', '2026-01-17', contexto);
+    expect(empresa.rh.funcionarios[0]!.diasTrabalhados).toBe(0); // 16/01 foi o dia da admissão
+    const { empresa: depois } = processarPeriodo(empresa, '2026-01-17', '2026-02-10', contexto);
+    expect(depois.rh.funcionarios[0]!.diasTrabalhados).toBe(16); // 19/01 a 09/02
+    expect(capacidadeDiaria(depois, contexto)).toBe(300 + 315);
+  });
+
+  it('custo mensal da equipe em dinheiro: salário + FGTS', () => {
+    expect(custoMensalDaEquipe(comAna(), '2026-01-20', contexto)).toBe(r('7020.00'));
+  });
+
+  it('objetivo "Equipe de 10" conta os funcionários', () => {
+    expect(progressoDoObjetivo(objetivo('equipe_de_dez'), comAna()).texto).toBe('1 de 10 funcionários');
   });
 });

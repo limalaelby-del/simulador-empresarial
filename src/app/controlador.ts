@@ -16,19 +16,27 @@ import {
   processarDia,
   recusarProposta,
   responderProposta,
+  publicarVaga,
+  cancelarVaga,
+  entrevistarCandidato,
+  proporSalario,
+  aceitarContraproposta,
+  dispensarCandidato,
 } from '../core/empresa/empresa';
+import type { NovaVaga, ResultadoProposta as ResultadoContratacao } from '../core/rh/recrutamento';
+import type { Funcionario } from '../core/rh/tipos';
 import type { ResultadoProposta } from '../core/clientes/comercial';
 import type { ContextoEmpresa, DadosEmpresa, EstadoEmpresa, EventoEmpresa, FechamentoMensal } from '../core/empresa/tipos';
 import { criarEstadoInicial, type EstadoJogador, type EstadoJogo } from '../core/estado/estado';
 import { serializarSave } from '../core/estado/save';
-import { avancarTempo, formatarHora, type CalendarioExpediente, type EstadoTempo } from '../core/tempo/relogio';
+import { avancarTempo, ehHorarioDeAlmoco, formatarHora, type CalendarioExpediente, type EstadoTempo } from '../core/tempo/relogio';
 import type { Armazenamento, TipoArmazenamento } from '../persistencia/armazenamento';
 
 export const CHAVE_SAVE = 'autosave';
 export const CHAVE_SAVE_CORROMPIDO = 'autosave-corrompido';
 
 /** O que acontece ao interagir com um objeto: só um texto, ou abrir o painel da empresa numa aba. */
-export type AcaoObjeto = 'painel' | 'documentos' | 'clientes';
+export type AcaoObjeto = 'painel' | 'documentos' | 'clientes' | 'equipe';
 
 export interface ObjetoInterativo {
   id: string;
@@ -190,8 +198,23 @@ export class ControladorJogo {
       const total = recebimentos.reduce((s, r) => s + r.nota.valor, 0);
       this.adicionarNotificacao(`${recebimentos.length} pagamentos de clientes recebidos hoje: ${formatarReais(total)}`, 'info');
     }
+    const candidaturas = eventos.filter((e) => e.tipo === 'candidatura');
+    if (candidaturas.length === 1) {
+      const c = candidaturas[0]!.candidato;
+      this.adicionarNotificacao(`Novo currículo: ${c.nome}, ${c.anosExperiencia} ${c.anosExperiencia === 1 ? 'ano' : 'anos'} de experiência.`, 'info');
+    } else if (candidaturas.length > 1) {
+      this.adicionarNotificacao(`${candidaturas.length} novos currículos chegaram para as suas vagas.`, 'info');
+    }
     for (const evento of eventos) {
-      if (evento.tipo === 'oportunidade') {
+      if (evento.tipo === 'vaga_expirada') {
+        const v = evento.vaga;
+        this.adicionarNotificacao(
+          `O anúncio da vaga ${v.nivel} saiu do ar. Quem já se candidatou continua no processo por alguns dias.`,
+          'info',
+        );
+      } else if (evento.tipo === 'candidato_desistiu') {
+        this.adicionarNotificacao(`${evento.candidato.nome} aceitou proposta de outra empresa.`, 'info');
+      } else if (evento.tipo === 'oportunidade') {
         const o = evento.oportunidade;
         this.adicionarNotificacao(`Novo cliente: ${o.cliente} quer um ${o.nome.toLowerCase()}. Atenda na recepção.`, 'info');
       } else if (evento.tipo === 'oportunidade_expirada') {
@@ -372,6 +395,64 @@ export class ControladorJogo {
     this.estado = { ...this.estado, empresa: recusarProposta(empresa, id) };
     this.notificar();
     void this.salvar();
+  }
+
+  // ---- equipe -----------------------------------------------------------
+
+  private exigirEmpresa(): EstadoEmpresa {
+    const empresa = this.estado.empresa;
+    if (!empresa) throw new Error('A empresa ainda não existe');
+    return empresa;
+  }
+
+  private aplicar(empresa: EstadoEmpresa, rng = this.estado.rng): void {
+    this.estado = { ...this.estado, empresa, rng };
+    this.notificar();
+    void this.salvar();
+  }
+
+  publicarVaga(nova: NovaVaga): void {
+    const { empresa } = publicarVaga(this.exigirEmpresa(), nova, this.estado.tempo.data, this.contexto);
+    this.adicionarNotificacao('Vaga publicada. Os currículos chegam nos próximos dias.', 'info');
+    this.aplicar(empresa);
+  }
+
+  cancelarVaga(vagaId: number): void {
+    this.aplicar(cancelarVaga(this.exigirEmpresa(), vagaId));
+  }
+
+  entrevistar(candidatoId: number, perguntas: string[]): void {
+    const r = entrevistarCandidato(this.exigirEmpresa(), candidatoId, perguntas, this.estado.tempo.data, this.contexto, this.estado.rng);
+    this.aplicar(r.empresa, r.rng);
+  }
+
+  proporSalario(candidatoId: number, salario: Centavos): ResultadoContratacao {
+    const r = proporSalario(this.exigirEmpresa(), candidatoId, salario, this.estado.tempo.data, this.contexto);
+    if (r.resultado.tipo === 'aceitou') this.avisarContratacao(r.resultado.funcionario);
+    this.aplicar(r.empresa);
+    return r.resultado;
+  }
+
+  aceitarContraproposta(candidatoId: number): void {
+    const r = aceitarContraproposta(this.exigirEmpresa(), candidatoId, this.estado.tempo.data, this.contexto);
+    this.avisarContratacao(r.funcionario);
+    this.aplicar(r.empresa);
+  }
+
+  dispensarCandidato(candidatoId: number): void {
+    this.aplicar(dispensarCandidato(this.exigirEmpresa(), candidatoId));
+  }
+
+  private avisarContratacao(f: Funcionario): void {
+    this.adicionarNotificacao(`${f.nome} foi contratado(a) por ${formatarReais(f.salario)} e começa no próximo dia útil.`, 'info');
+  }
+
+  /** Quem está no escritório agora: a equipe trabalha nos dias de expediente, fora do almoço. */
+  equipePresente(): Funcionario[] {
+    const empresa = this.estado.empresa;
+    const { data, fracaoDia } = this.estado.tempo;
+    if (!empresa || !this.calendario.ehDiaDeExpediente(data) || ehHorarioDeAlmoco(fracaoDia)) return [];
+    return empresa.rh.funcionarios.filter((f) => f.admissao < data);
   }
 
   // ---- salvamento -------------------------------------------------------

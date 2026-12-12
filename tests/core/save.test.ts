@@ -60,13 +60,14 @@ describe('save com empresa', () => {
 
   it('migra o save da versão 2: a empresa ganha o comercial e o histórico fiscal', () => {
     const { empresa } = processarPeriodo(estadoComEmpresa(3).empresa!, '2026-01-01', '2026-03-15', contexto);
-    const { comercial: _c, fiscal: _f, ...empresaV2 } = empresa;
+    const { comercial: _c, fiscal: _f, rh: _r, ...empresaV2 } = empresa;
     const v2 = { ...estadoComEmpresa(3), versaoSave: 2, tempo: { data: '2026-03-15', fracaoDia: 0, velocidade: 1 }, empresa: empresaV2 };
     const r = carregarSave(JSON.stringify(v2));
     expect(r.ok).toBe(true);
     if (r.ok) {
       const e = r.estado.empresa!;
-      expect(r.estado.versaoSave).toBe(3);
+      expect(r.estado.versaoSave).toBe(VERSAO_SAVE_ATUAL);
+      expect(e.rh).toEqual({ vagas: [], candidatos: [], funcionarios: [], folhas: [], proximoId: 1 });
       expect(e.comercial).toMatchObject({ reputacao: 50, oportunidades: [], projetos: [], notas: [], proximaOportunidadeEm: '2026-03-15' });
       expect(e.fiscal.map((a) => [a.competencia, a.receita, a.das])).toEqual([
         ['2026-01', 0, 0],
@@ -90,6 +91,8 @@ describe('save com empresa', () => {
     ['sem comercial', (e: Record<string, any>) => ({ ...e, empresa: { ...e.empresa, comercial: undefined } })],
     ['reputação fora da escala', (e: Record<string, any>) => ({ ...e, empresa: { ...e.empresa, comercial: { ...e.empresa.comercial, reputacao: 150 } } })],
     ['nota quebrada', (e: Record<string, any>) => ({ ...e, empresa: { ...e.empresa, comercial: { ...e.empresa.comercial, notas: [{ numero: 1, valor: 1.5 }] } } })],
+    ['sem RH', (e: Record<string, any>) => ({ ...e, empresa: { ...e.empresa, rh: undefined } })],
+    ['funcionário com salário quebrado', (e: Record<string, any>) => ({ ...e, empresa: { ...e.empresa, rh: { ...e.empresa.rh, funcionarios: [{ id: 1, salario: 'x' }] } } })],
     ['sem histórico fiscal', (e: Record<string, any>) => ({ ...e, empresa: { ...e.empresa, fiscal: null } })],
   ])('recusa empresa com %s', (_nome, estragar) => {
     expect(carregarSave(JSON.stringify(estragar(estadoComEmpresa(1)))).ok).toBe(false);

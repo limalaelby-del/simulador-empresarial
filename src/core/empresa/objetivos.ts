@@ -26,7 +26,8 @@ export function sequenciasNoAzul(empresa: EstadoEmpresa): { atual: number; maior
   return { atual, maior };
 }
 
-export function progressoDoObjetivo(objetivo: Objetivo, empresa: EstadoEmpresa, funcionarios = 0): ProgressoObjetivo {
+export function progressoDoObjetivo(objetivo: Objetivo, empresa: EstadoEmpresa): ProgressoObjetivo {
+  const funcionarios = empresa.rh.funcionarios.length;
   switch (objetivo.tipo) {
     case 'meses_no_azul': {
       const meta = Number(objetivo.meta);

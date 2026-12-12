@@ -67,6 +67,7 @@ Os valores de 2026 foram estimados aplicando o reajuste de 2026 sobre a tabela d
 | [ ] | Não incidência sobre férias indenizadas na rescisão | — | Alta |
 | [ ] | Vencimento: dia 20 do mês seguinte (FGTS Digital) | — | Média |
 | [ ] | Regra quando o dia 20 não é útil | assumido: antecipa | **Baixa** |
+| [ ] | **INSS do empregado: soma exata das faixas e um único arredondamento no fim** (ex.: R$ 3.000,00 → R$ 248,60) | assumido | Média |
 
 ## 5. `simples_nacional.json`
 
@@ -81,7 +82,7 @@ Os valores de 2026 foram estimados aplicando o reajuste de 2026 sobre a tabela d
 | [ ] | Meses anteriores todos sem receita: o jogo usa a receita do próprio mês × 12 | assumido | **Baixa** |
 | [ ] | Fator R no início de atividade: mesma janela de meses do RBT12 (no 1º mês, folha e receita do próprio mês) | assumido | Média |
 | [ ] | Receita do mês = notas fiscais emitidas no mês (regime de competência, sem opção pelo regime de caixa) | assumido | Média |
-| [ ] | Folha do Fator R hoje = só o pró-labore bruto (salários, 13º, FGTS e CPP entram com os funcionários) | — | Alta |
+| [ ] | Folha do Fator R = pró-labore bruto + salários brutos + FGTS (13º e férias entram quando forem pagos; CPP do Simples fica fora) | — | Alta |
 | [ ] | CPP e RAT dentro do DAS; isenção de terceiros | — | Alta |
 | [ ] | Vencimento do DAS: dia 20 do mês seguinte | — | Alta |
 | [ ] | Regra quando o dia 20 não é útil | assumido: prorroga | **Baixa** |
@@ -92,6 +93,10 @@ Os valores de 2026 foram estimados aplicando o reajuste de 2026 sobre a tabela d
 | ✓ | Item | Confiança |
 |---|---|---|
 | [ ] | Salário até o 5º dia útil | Alta |
+| [ ] | **5º dia útil num sábado (sem banco): o jogo paga no dia bancário anterior** | **Baixa** |
+| [ ] | Salário proporcional no mês da admissão: mês comercial de 30 dias, contando o dia da admissão | Média |
+| [ ] | **Proporcional em meses de 28, 29 e 31 dias** (ex.: admissão em 31/01 = 1 dia; em 28/02 = 3 dias) | **Baixa** |
+| [ ] | Provisões mensais: 1/12 de 13º, 1/12 de férias e 1/3 sobre as férias, com FGTS sobre elas | Alta |
 | [ ] | Contrato de experiência: 90 dias, 1 prorrogação | Alta |
 | [ ] | Férias: tabela de faltas, 1/3, pagamento 2 dias antes, abono, fracionamento, dobro | Alta |
 | [ ] | 13º: avo com 15 dias, prazos de 30/11 e 20/12 | Alta |
@@ -143,6 +148,7 @@ Esta tabela foi preenchida com base em notícias de outubro de 2026 sobre o fim 
 | [ ] | INSS retido do pró-labore: dia 20 do mês seguinte, antecipa se não for dia útil | `inss.json` | Alta |
 | [ ] | IRRF retido: dia 20 do mês seguinte ao pagamento, antecipa | `irrf.json` | Média |
 | [ ] | INSS e IRRF do pró-labore recolhidos juntos no DARF da DCTFWeb | `inss.json` | Média |
+| [ ] | INSS e IRRF retidos dos empregados no mesmo DARF do pró-labore (DCTFWeb) | `inss.json` | Média |
 | [ ] | FGTS (FGTS Digital): dia 20, antecipa | `fgts.json` | Média |
 | [ ] | DAS: dia 20, prorroga para o próximo dia útil | `simples_nacional.json` | **Baixa** |
 | [ ] | Bancos fechados no Carnaval (segunda e terça) e na Sexta-feira da Paixão; abertos no Corpus Christi | `feriados_nacionais.json` | **Baixa** |

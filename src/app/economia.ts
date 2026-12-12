@@ -6,11 +6,13 @@
 import { reaisParaCentavos } from '../core/dinheiro/dinheiro';
 import type { Economia } from '../core/empresa/tipos';
 import type { ConfigComercial } from '../core/clientes/tipos';
+import type { ConfigRecrutamento } from '../core/rh/tipos';
 
 import cidades from '../../data/economia/cidades.json';
 import despesas from '../../data/economia/despesas_fixas.json';
 import inicial from '../../data/economia/empresa_inicial.json';
 import comercial from '../../data/economia/comercial.json';
+import recrutamento from '../../data/economia/recrutamento.json';
 import desenvolvimentoSoftware from '../../data/segmentos/desenvolvimento_software.json';
 
 /** Confere o que o núcleo assume sobre os dados; lança erro com a lista de problemas. */
@@ -38,6 +40,10 @@ export function validarEconomia(economia: Economia): Economia {
   if (!(economia.inicial.sala.area_m2 > 0)) problemas.push('área da sala inválida');
   if (!economia.segmentos.some((s) => s.disponivel)) problemas.push('nenhum segmento disponível');
   problemas.push(...problemasDoComercial(economia.comercial, valor));
+  problemas.push(...problemasDoRecrutamento(economia.recrutamento, valor));
+  if (!Number.isInteger(economia.inicial.sala.estacoes_de_trabalho) || economia.inicial.sala.estacoes_de_trabalho < 1) {
+    problemas.push('número de estações de trabalho inválido');
+  }
   if (problemas.length > 0) throw new Error(`Dados de economia inválidos:\n- ${problemas.join('\n- ')}`);
   return economia;
 }
@@ -79,6 +85,33 @@ function problemasDoComercial(c: ConfigComercial, valor: (texto: unknown, onde: 
   return problemas;
 }
 
+function problemasDoRecrutamento(r: ConfigRecrutamento, valor: (texto: unknown, onde: string) => void): string[] {
+  const problemas: string[] = [];
+  valor(r.custo_publicacao, 'custo de publicação da vaga');
+  valor(r.candidato.arredondar_salario_para, 'arredondamento de salários');
+  if (r.niveis.length === 0) problemas.push('nenhum nível de cargo');
+  for (const n of r.niveis) {
+    valor(n.salario_mercado, `nível ${n.id}`);
+    if (!ehFaixa(n.experiencia_anos, false) || !ehFaixa(n.empregos_anteriores, false) || !ehFaixa(n.competencias, false)) {
+      problemas.push(`nível ${n.id}: faixas inválidas`);
+    }
+    if (!(n.producao_minutos_por_dia > 0) || !(n.tecnica_base >= 0 && n.tecnica_base <= 100)) problemas.push(`nível ${n.id}: produção ou técnica inválida`);
+  }
+  if (!ehFaixa(r.candidato.disponivel_dias, false) || !ehFaixa(r.candidato.idade_inicio_carreira, false)) problemas.push('faixas do candidato inválidas');
+  if (!ehFaixa(r.candidato.pretensao_minima, true) || Number(r.candidato.pretensao_minima[1]) > 1) problemas.push('pretensão mínima inválida');
+  const pergunta = new Set(['tecnica', 'comportamento', 'interesse', 'flexibilidade']);
+  for (const p of r.perguntas) {
+    if (!pergunta.has(p.atributo)) problemas.push(`pergunta ${p.id}: atributo inválido`);
+    for (const f of ['fraco', 'medio', 'bom'] as const) if (!(p.respostas[f]?.length > 0)) problemas.push(`pergunta ${p.id}: sem respostas "${f}"`);
+  }
+  if (r.perguntas.length < r.entrevista.perguntas_por_entrevista) problemas.push('perguntas de entrevista insuficientes');
+  const listas = [r.nomes.primeiros, r.nomes.sobrenomes, r.formacoes, r.empresas_anteriores, r.competencias_tecnicas, r.competencias_comportamentais];
+  if (listas.some((l) => l.length === 0)) problemas.push('listas de candidatos vazias');
+  const maxCompetencias = Math.max(...r.niveis.map((n) => n.competencias[1]));
+  if (r.competencias_tecnicas.length < maxCompetencias) problemas.push('competências técnicas insuficientes');
+  return problemas;
+}
+
 export function carregarEconomia(): Economia {
   return validarEconomia({
     cidades: cidades.cidades,
@@ -86,5 +119,6 @@ export function carregarEconomia(): Economia {
     inicial: inicial as Economia['inicial'],
     segmentos: [desenvolvimentoSoftware],
     comercial: comercial as unknown as ConfigComercial,
+    recrutamento: recrutamento as unknown as ConfigRecrutamento,
   });
 }

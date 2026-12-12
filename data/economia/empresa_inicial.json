@@ -2,7 +2,8 @@
   "descricao": "Opções de início de jogo: capital, sala e objetivos. Valores de equilíbrio do jogo.",
   "sala": {
     "descricao": "Sala comercial",
-    "area_m2": 80
+    "area_m2": 80,
+    "estacoes_de_trabalho": 10
   },
   "custos_de_abertura": {
     "descricao": "Abertura da empresa: Junta Comercial, alvará, certificado digital e honorários do contador",

@@ -250,4 +250,58 @@ describe('controlador com a empresa', () => {
     expect(c.oportunidades.map((o) => o.id)).not.toContain(b!.id);
     expect(c.projetos).toEqual([]);
   });
+
+  it('publica vaga, recebe currículos, entrevista e contrata; o funcionário aparece no dia útil seguinte', async () => {
+    const armazenamento = new ArmazenamentoMemoria();
+    const controlador = new ControladorJogo(criarEstadoInicial(1), calendario, armazenamento, contexto);
+    controlador.criarEmpresa(dadosDeExemplo());
+    const saldoAntes = controlador.obterEstado().empresa!.saldo;
+    controlador.publicarVaga({ nivel: 'pleno', salario: 650_000, quantidade: 1 });
+    const comVaga = controlador.obterEstado().empresa!;
+    expect(comVaga.rh.vagas).toHaveLength(1);
+    expect(saldoAntes - comVaga.saldo).toBe(30_000);
+
+    controlador.definirVelocidade(4);
+    for (let i = 0; i < 20_000 && controlador.obterEstado().empresa!.rh.candidatos.length === 0; i++) {
+      if (controlador.obterInstantaneo().fechamento) controlador.fecharFechamento();
+      controlador.passo(250);
+    }
+    expect(controlador.obterInstantaneo().notificacoes.some((n) => n.texto.startsWith('Novo currículo'))).toBe(true);
+    const candidato = controlador.obterEstado().empresa!.rh.candidatos[0]!;
+
+    expect(() => controlador.proporSalario(candidato.id, candidato.pretensao)).toThrow(/entrevist/i);
+    controlador.entrevistar(candidato.id, ['experiencia', 'motivacao']);
+    const entrevistado = controlador.obterEstado().empresa!.rh.candidatos[0]!;
+    expect(entrevistado.situacao).toBe('entrevistado');
+    expect(entrevistado.respostas).toHaveLength(2);
+
+    // A pretensão declarada é sempre aceita (o mínimo escondido nunca passa dela).
+    expect(controlador.proporSalario(candidato.id, candidato.pretensao).tipo).toBe('aceitou');
+    const empresa = controlador.obterEstado().empresa!;
+    expect(empresa.rh.funcionarios).toHaveLength(1);
+    expect(empresa.rh.vagas[0]!.situacao).toBe('preenchida');
+    expect(controlador.obterInstantaneo().notificacoes.at(-1)!.texto).toMatch(/foi contratado\(a\)/);
+    expect(controlador.equipePresente()).toEqual([]); // ainda no dia da admissão
+
+    const admissao = controlador.obterEstado().tempo.data;
+    for (let i = 0; i < 20_000 && controlador.equipePresente().length === 0; i++) {
+      if (controlador.obterInstantaneo().fechamento) controlador.fecharFechamento();
+      controlador.passo(250);
+    }
+    expect(controlador.equipePresente().map((f) => f.nome)).toEqual([candidato.nome]);
+    expect(controlador.obterEstado().tempo.data > admissao).toBe(true);
+    await controlador.salvar();
+    expect((await lerSalvo(armazenamento)).empresa!.rh.funcionarios).toHaveLength(1);
+  });
+
+  it('ações de RH inválidas são recusadas sem mudar o estado', () => {
+    const controlador = new ControladorJogo(criarEstadoInicial(1), calendario, new ArmazenamentoMemoria(), contexto);
+    expect(() => controlador.publicarVaga({ nivel: 'pleno', salario: 650_000, quantidade: 1 })).toThrow();
+    controlador.criarEmpresa(dadosDeExemplo());
+    const antes = controlador.obterEstado().empresa!;
+    expect(() => controlador.publicarVaga({ nivel: 'pleno', salario: 100, quantidade: 1 })).toThrow();
+    expect(() => controlador.entrevistar(999, ['experiencia'])).toThrow();
+    expect(controlador.obterEstado().empresa).toBe(antes);
+  });
 });
+
