@@ -130,6 +130,7 @@ FASE 7: Clientes, fornecedores e operações comerciais.
 FASE 8: Crescimento e expansão.
 FASE 9: IA dos NPCs e eventos dinâmicos.
 FASE 10: Testes, otimização e acabamento (arte final).
+Nota (D-027): uma versão simples de clientes e projetos, com o dono trabalhando neles, foi antecipada para a fase 3 a pedido, para a empresa poder faturar antes de contratar. A fase 7 completa o restante (fornecedores, contratos maiores, inadimplência, operações comerciais).
 Trabalhe UMA fase por vez. Só avance quando eu disser.
 
 ## 15. PRIMEIRA MISSÃO (FASE 1)

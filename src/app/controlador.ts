@@ -9,7 +9,15 @@
 import { CONFIG_TEMPO, type Velocidade } from '../core/config/jogo';
 import type { Centavos } from '../core/dinheiro/dinheiro';
 import { formatarReais } from '../core/dinheiro/dinheiro';
-import { abrirEmpresa, alterarProLabore, nomeDaCompetencia, processarDia } from '../core/empresa/empresa';
+import {
+  abrirEmpresa,
+  alterarProLabore,
+  nomeDaCompetencia,
+  processarDia,
+  recusarProposta,
+  responderProposta,
+} from '../core/empresa/empresa';
+import type { ResultadoProposta } from '../core/clientes/comercial';
 import type { ContextoEmpresa, DadosEmpresa, EstadoEmpresa, EventoEmpresa, FechamentoMensal } from '../core/empresa/tipos';
 import { criarEstadoInicial, type EstadoJogador, type EstadoJogo } from '../core/estado/estado';
 import { serializarSave } from '../core/estado/save';
@@ -19,8 +27,8 @@ import type { Armazenamento, TipoArmazenamento } from '../persistencia/armazenam
 export const CHAVE_SAVE = 'autosave';
 export const CHAVE_SAVE_CORROMPIDO = 'autosave-corrompido';
 
-/** O que acontece ao interagir com um objeto: só um texto, ou abrir o painel da empresa. */
-export type AcaoObjeto = 'painel' | 'documentos';
+/** O que acontece ao interagir com um objeto: só um texto, ou abrir o painel da empresa numa aba. */
+export type AcaoObjeto = 'painel' | 'documentos' | 'clientes';
 
 export interface ObjetoInterativo {
   id: string;
@@ -158,9 +166,9 @@ export class ControladorJogo {
   private processarDiaDaEmpresa(dia: string): boolean {
     const empresa = this.estado.empresa;
     if (!empresa) return false;
-    const { empresa: nova, eventos } = processarDia(empresa, dia, this.contexto);
-    if (nova === empresa) return false;
-    this.estado = { ...this.estado, empresa: nova };
+    const { empresa: nova, eventos, rng } = processarDia(empresa, dia, this.contexto, this.estado.rng);
+    if (nova === empresa && rng === this.estado.rng) return false;
+    this.estado = { ...this.estado, empresa: nova, rng };
     this.tratarEventos(eventos);
     return true;
   }
@@ -174,8 +182,32 @@ export class ControladorJogo {
       const total = pagamentos.reduce((s, p) => s + p.valor, 0);
       this.adicionarNotificacao(`${pagamentos.length} contas pagas hoje: ${formatarReais(total)}`, 'info');
     }
+    const recebimentos = eventos.filter((e) => e.tipo === 'recebimento');
+    if (recebimentos.length === 1) {
+      const n = recebimentos[0]!.nota;
+      this.adicionarNotificacao(`Recebido: ${formatarReais(n.valor)} de ${n.cliente}.`, 'info');
+    } else if (recebimentos.length > 1) {
+      const total = recebimentos.reduce((s, r) => s + r.nota.valor, 0);
+      this.adicionarNotificacao(`${recebimentos.length} pagamentos de clientes recebidos hoje: ${formatarReais(total)}`, 'info');
+    }
     for (const evento of eventos) {
-      if (evento.tipo === 'saldo_negativo') {
+      if (evento.tipo === 'oportunidade') {
+        const o = evento.oportunidade;
+        this.adicionarNotificacao(`Novo cliente: ${o.cliente} quer um ${o.nome.toLowerCase()}. Atenda na recepção.`, 'info');
+      } else if (evento.tipo === 'oportunidade_expirada') {
+        this.adicionarNotificacao(`${evento.cliente} desistiu de esperar e fechou com outra empresa.`, 'info');
+      } else if (evento.tipo === 'entrega') {
+        const p = evento.projeto;
+        this.adicionarNotificacao(
+          evento.noPrazo
+            ? `Projeto entregue no prazo: ${p.nome} para ${p.cliente}.`
+            : `Projeto entregue com atraso: ${p.nome} para ${p.cliente}. O cliente descontou a última parcela.`,
+          'info',
+        );
+      } else if (evento.tipo === 'atraso') {
+        const p = evento.projeto;
+        this.adicionarNotificacao(`O prazo de ${p.nome} (${p.cliente}) venceu sem entrega. Sua reputação caiu.`, 'alerta');
+      } else if (evento.tipo === 'saldo_negativo') {
         this.adicionarNotificacao(
           `A conta da empresa ficou no vermelho: ${formatarReais(evento.saldo)}. O jogo foi pausado.`,
           'alerta',
@@ -309,6 +341,35 @@ export class ControladorJogo {
     if (!empresa) throw new Error('A empresa ainda não existe');
     this.estado = { ...this.estado, empresa: alterarProLabore(empresa, valor, this.estado.tempo.data, this.contexto) };
     this.adicionarNotificacao(`Pró-labore alterado para ${formatarReais(valor)}.`, 'info');
+    this.notificar();
+    void this.salvar();
+  }
+
+  /**
+   * Fecha a proposta pelo valor dado. Se passar do que o cliente aceita pagar,
+   * ele desiste. Devolve o resultado para a interface mostrar.
+   */
+  responderProposta(id: number, valor: Centavos): ResultadoProposta {
+    const empresa = this.estado.empresa;
+    if (!empresa) throw new Error('A empresa ainda não existe');
+    const cliente = empresa.comercial.oportunidades.find((o) => o.id === id)?.cliente ?? 'O cliente';
+    const r = responderProposta(empresa, id, valor, this.estado.tempo.data, this.contexto, this.estado.rng);
+    this.estado = { ...this.estado, empresa: r.empresa, rng: r.rng };
+    this.adicionarNotificacao(
+      r.resultado.aceita
+        ? `Contrato fechado com ${cliente}: ${formatarReais(valor)}.`
+        : `${cliente} achou caro e foi procurar outra empresa.`,
+      r.resultado.aceita ? 'info' : 'alerta',
+    );
+    this.notificar();
+    void this.salvar();
+    return r.resultado;
+  }
+
+  recusarProposta(id: number): void {
+    const empresa = this.estado.empresa;
+    if (!empresa) throw new Error('A empresa ainda não existe');
+    this.estado = { ...this.estado, empresa: recusarProposta(empresa, id) };
     this.notificar();
     void this.salvar();
   }

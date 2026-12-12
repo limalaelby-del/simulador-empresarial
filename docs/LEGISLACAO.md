@@ -77,7 +77,11 @@ Os valores de 2026 foram estimados aplicando o reajuste de 2026 sobre a tabela d
 | [ ] | Tabela do Anexo V (6 faixas) | 15,5% … 30,5% | Alta |
 | [ ] | Fator R: limite de 28% e composição da folha | — | Alta |
 | [ ] | Desenvolvimento de software sob encomenda sujeito ao Fator R (inciso exato do art. 18) | — | Média |
-| [ ] | Regra de RBT12 no início de atividade | — | Média |
+| [ ] | Regra de RBT12 no início de atividade: 1º mês = receita do mês × 12; do 2º ao 12º = média dos meses anteriores × 12 | — | Média |
+| [ ] | Meses anteriores todos sem receita: o jogo usa a receita do próprio mês × 12 | assumido | **Baixa** |
+| [ ] | Fator R no início de atividade: mesma janela de meses do RBT12 (no 1º mês, folha e receita do próprio mês) | assumido | Média |
+| [ ] | Receita do mês = notas fiscais emitidas no mês (regime de competência, sem opção pelo regime de caixa) | assumido | Média |
+| [ ] | Folha do Fator R hoje = só o pró-labore bruto (salários, 13º, FGTS e CPP entram com os funcionários) | — | Alta |
 | [ ] | CPP e RAT dentro do DAS; isenção de terceiros | — | Alta |
 | [ ] | Vencimento do DAS: dia 20 do mês seguinte | — | Alta |
 | [ ] | Regra quando o dia 20 não é útil | assumido: prorroga | **Baixa** |

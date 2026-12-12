@@ -8,6 +8,8 @@ import type { DataISO } from '../datas/data';
 import type { TabelaLegal, VigenciaBase } from '../legislacao/tabelas';
 import type { RegraDiaNaoUtil } from '../tempo/calendario';
 import type { VigenciaInss, VigenciaIrrf, VigenciaSalarioMinimo } from '../tributos/proLabore';
+import type { ApuracaoSimples, VigenciaSimples } from '../tributos/simples';
+import type { ConfigComercial, EstadoComercial, EventoComercial } from '../clientes/tipos';
 
 // ---- dados de economia (equilíbrio do jogo) ------------------------------
 
@@ -68,6 +70,7 @@ export interface Economia {
     logotipos: { simbolos: string[]; cores: { id: string; hex: string }[] };
   };
   segmentos: Segmento[];
+  comercial: ConfigComercial;
 }
 
 // ---- tabelas legais usadas pela empresa ---------------------------------
@@ -90,12 +93,14 @@ export interface LegislacaoEmpresa {
   irrf: TabelaLegal<VigenciaIrrf>;
   salarioMinimo: TabelaLegal<VigenciaSalarioMinimo>;
   naturezas: TabelaLegal<VigenciaNaturezas>;
+  simples: TabelaLegal<VigenciaSimples>;
 }
 
 /** Consultas de calendário que o financeiro usa (implementadas por `Calendario`). */
 export interface CalendarioFinanceiro {
   ajustarVencimento(data: DataISO, regra: RegraDiaNaoUtil): DataISO;
   temExpedienteBancario(data: DataISO): boolean;
+  ehDiaDeExpediente(data: DataISO): boolean;
 }
 
 export interface ContextoEmpresa {
@@ -148,6 +153,8 @@ export interface ContaAPagar {
   pagaEm: DataISO | null;
   /** Detalhes para a interface (ex.: INSS e IRRF que compõem o DARF). */
   detalhe?: string;
+  /** Pró-labore: valor bruto (entra na folha do Fator R). */
+  base?: Centavos;
 }
 
 export interface FechamentoMensal {
@@ -168,10 +175,20 @@ export interface EstadoEmpresa {
   /** Última competência cujas contas já foram geradas ("AAAA-MM"). */
   ultimaCompetenciaGerada: string;
   proximoLancamento: number;
+  /** Clientes, propostas, projetos e notas fiscais. */
+  comercial: EstadoComercial;
+  /** Apuração do Simples Nacional de cada mês fechado, em ordem. */
+  fiscal: ApuracaoMensal[];
+}
+
+/** Apuração do Simples de um mês, com a folha usada no Fator R. */
+export interface ApuracaoMensal extends ApuracaoSimples {
+  folha: Centavos;
 }
 
 /** Algo que aconteceu na empresa e que a interface mostra como notificação. */
 export type EventoEmpresa =
   | { tipo: 'pagamento'; data: DataISO; descricao: string; valor: Centavos }
   | { tipo: 'saldo_negativo'; data: DataISO; saldo: Centavos }
-  | { tipo: 'mes_fechado'; data: DataISO; fechamento: FechamentoMensal };
+  | { tipo: 'mes_fechado'; data: DataISO; fechamento: FechamentoMensal }
+  | EventoComercial;

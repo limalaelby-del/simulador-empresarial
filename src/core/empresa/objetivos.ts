@@ -3,6 +3,7 @@
  */
 
 import { reaisParaCentavos, formatarReais } from '../dinheiro/dinheiro';
+import { faturamentoAcumulado } from '../clientes/comercial';
 import type { EstadoEmpresa, Objetivo } from './tipos';
 
 export interface ProgressoObjetivo {
@@ -41,7 +42,8 @@ export function progressoDoObjetivo(objetivo: Objetivo, empresa: EstadoEmpresa, 
     }
     case 'faturamento_acumulado': {
       const meta = reaisParaCentavos(String(objetivo.meta));
-      const atual = empresa.extrato.filter((l) => l.categoria === 'receita').reduce((s, l) => s + l.valor, 0);
+      // Faturamento = notas fiscais emitidas (o que o cliente ainda vai pagar também conta).
+      const atual = faturamentoAcumulado(empresa.comercial);
       return {
         atual,
         meta,

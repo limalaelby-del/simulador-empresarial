@@ -88,7 +88,7 @@ try {
   await pagina.waitForTimeout(200);
   let i = await instantaneo();
   conferir(i.interacao === 'Seu computador' && i.velocidade === 0 && (await pagina.locator('.dialogo.painel').isVisible()), 'E abre o painel da empresa e pausa o jogo');
-  await pagina.click('role=tab[name="Contas a pagar"]');
+  await pagina.click('role=tab[name="Contas"]');
   conferir((await pagina.locator('.conteudo-painel tbody tr').count()) >= 6, 'o painel lista as contas a pagar do mês');
   await pagina.screenshot({ path: join(pastaCapturas, '3-painel.png') });
   await pagina.keyboard.press('Escape');
@@ -130,6 +130,59 @@ try {
   await pagina.screenshot({ path: join(pastaCapturas, '5-fechamento.png') });
   await pagina.click('text=Continuar');
   conferir((await instantaneo()).velocidade === 4, 'Continuar fecha o resumo e o jogo segue');
+
+  // Clientes: um pedido de orçamento chega, o jogador atende na recepção e fecha contrato.
+  const comPedido = await pagina.evaluate(() => {
+    const c = window.__simulador;
+    for (let n = 0; n < 5000 && c.obterEstado().empresa.comercial.oportunidades.length === 0; n++) {
+      if (c.obterInstantaneo().fechamento) c.fecharFechamento();
+      c.passo(250);
+    }
+    return c.obterEstado().empresa.comercial.oportunidades.length;
+  });
+  conferir(comPedido > 0, 'clientes pedem orçamento com o passar dos dias');
+  await pagina.evaluate(() =>
+    window.__simulador.abrirInteracao({ id: 'recepcao', titulo: 'Recepção', texto: '', acao: 'clientes' }),
+  );
+  await pagina.waitForTimeout(200);
+  conferir(
+    (await pagina.locator('role=tab[name="Clientes"]').getAttribute('aria-selected')) === 'true' &&
+      (await pagina.locator('.cartao-proposta').count()) > 0,
+    'a recepção abre a aba Clientes com o pedido de orçamento',
+  );
+  await pagina.locator('.dialogo.painel').screenshot({ path: join(pastaCapturas, '6-pedido.png') });
+  const pedido = (await estado()).empresa.comercial.oportunidades[0];
+  await pagina.locator('.cartao-proposta .botao-aceitar').first().click();
+  await pagina.waitForTimeout(200);
+  const contratado = (await estado()).empresa.comercial;
+  conferir(
+    contratado.projetos.length === 1 && contratado.projetos[0].valor === pedido.valorSugerido,
+    'aceitar o pedido cria o projeto pelo valor sugerido',
+  );
+  conferir(await pagina.locator('.aviso-ok').isVisible(), 'a interface confirma o contrato fechado');
+  await pagina.keyboard.press('Escape');
+  await pagina.evaluate(() => {
+    const c = window.__simulador;
+    const alvo = c.obterEstado().tempo.data;
+    for (let n = 0; n < 5000; n++) {
+      if (c.obterInstantaneo().fechamento) c.fecharFechamento();
+      const p = c.obterEstado().empresa.comercial.projetos[0];
+      if (p.minutosFeitos >= 900 || c.obterEstado().tempo.data > alvo.replace(/-\d\d$/, '-28')) break;
+      c.passo(250);
+    }
+  });
+  conferir((await estado()).empresa.comercial.projetos[0].minutosFeitos > 0, 'o dono trabalha no projeto nos dias de expediente');
+  await pagina.evaluate(() =>
+    window.__simulador.abrirInteracao({ id: 'recepcao', titulo: 'Recepção', texto: '', acao: 'clientes' }),
+  );
+  await pagina.waitForTimeout(200);
+  conferir(await pagina.locator('.progresso-projeto').first().isVisible(), 'a aba Clientes mostra o progresso do projeto');
+  await pagina.locator('.dialogo.painel').screenshot({ path: join(pastaCapturas, '7-projeto.png') });
+  await pagina.click('role=tab[name="Impostos"]');
+  conferir((await pagina.locator('.conteudo-painel').textContent())?.includes('Fator R'), 'a aba Impostos explica o Simples e o Fator R');
+  await pagina.locator('.dialogo.painel').screenshot({ path: join(pastaCapturas, '8-impostos.png') });
+  await pagina.keyboard.press('Escape');
+  await pagina.waitForTimeout(200);
 
   // Salvamento automático: espera o salvamento periódico e recarrega.
   await pagina.waitForTimeout(6000);

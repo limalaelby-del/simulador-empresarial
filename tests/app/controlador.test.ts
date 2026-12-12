@@ -213,4 +213,41 @@ describe('controlador com a empresa', () => {
     controlador.alterarProLabore(600_000);
     expect(controlador.obterEstado().empresa!.dados.proLabore).toBe(600_000);
   });
+
+  it('clientes chegam pela recepção, avisam e o jogador fecha contrato', async () => {
+    const armazenamento = new ArmazenamentoMemoria();
+    const controlador = new ControladorJogo(criarEstadoInicial(1), calendario, armazenamento, contexto);
+    controlador.criarEmpresa(dadosDeExemplo());
+    controlador.definirVelocidade(4);
+    for (let i = 0; i < 5000 && controlador.obterEstado().empresa!.comercial.oportunidades.length === 0; i++) controlador.passo(250);
+    const empresa = controlador.obterEstado().empresa!;
+    expect(empresa.comercial.oportunidades).toHaveLength(1);
+    expect(controlador.obterInstantaneo().notificacoes.some((n) => n.texto.startsWith('Novo cliente:'))).toBe(true);
+    expect(controlador.obterEstado().rng).not.toBe(criarEstadoInicial(1).rng);
+
+    const o = empresa.comercial.oportunidades[0]!;
+    expect(controlador.responderProposta(o.id, o.valorSugerido)).toEqual({ aceita: true, projeto: expect.anything() });
+    const depois = controlador.obterEstado().empresa!;
+    expect(depois.comercial.projetos).toHaveLength(1);
+    expect(controlador.obterInstantaneo().notificacoes.at(-1)!.texto).toMatch(/^Contrato fechado com/);
+    await controlador.salvar();
+    expect((await lerSalvo(armazenamento)).empresa!.comercial.projetos).toHaveLength(1);
+  });
+
+  it('pedir mais que o cliente aceita faz ele desistir; recusar tira o pedido', () => {
+    const controlador = new ControladorJogo(criarEstadoInicial(1), calendario, new ArmazenamentoMemoria(), contexto);
+    controlador.criarEmpresa(dadosDeExemplo());
+    controlador.definirVelocidade(4);
+    for (let i = 0; i < 20_000 && controlador.obterEstado().empresa!.comercial.oportunidades.length < 2; i++) {
+      if (controlador.obterInstantaneo().fechamento) controlador.fecharFechamento();
+      controlador.passo(250);
+    }
+    const [a, b] = controlador.obterEstado().empresa!.comercial.oportunidades;
+    expect(controlador.responderProposta(a!.id, a!.valorMaximo + 1)).toEqual({ aceita: false });
+    controlador.recusarProposta(b!.id);
+    const c = controlador.obterEstado().empresa!.comercial;
+    expect(c.oportunidades.map((o) => o.id)).not.toContain(a!.id);
+    expect(c.oportunidades.map((o) => o.id)).not.toContain(b!.id);
+    expect(c.projetos).toEqual([]);
+  });
 });

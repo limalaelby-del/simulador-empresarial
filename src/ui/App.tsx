@@ -95,9 +95,11 @@ export function App({ controlador, calendario, legislacao, contexto, avisosInici
             empresa={empresa}
             contexto={contexto}
             data={instantaneo.tempo.data}
-            abaInicial={interacao.acao === 'documentos' ? 'empresa' : 'resumo'}
+            abaInicial={interacao.acao === 'documentos' ? 'empresa' : interacao.acao === 'clientes' ? 'clientes' : 'resumo'}
             aoFechar={() => controlador.fecharInteracao()}
             aoAlterarProLabore={(valor) => controlador.alterarProLabore(valor)}
+            aoResponderProposta={(id, valor) => controlador.responderProposta(id, valor)}
+            aoRecusarProposta={(id) => controlador.recusarProposta(id)}
           />
         ) : (
           interacao && <DialogoInteracao objeto={interacao} aoFechar={() => controlador.fecharInteracao()} />

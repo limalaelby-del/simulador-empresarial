@@ -22,6 +22,7 @@ export function DialogoFechamento({ fechamento, empresa, contexto, aoFechar }: P
     .filter((l) => l.categoria === 'capital' && l.data.startsWith(fechamento.competencia))
     .reduce((s, l) => s + l.valor, 0);
   const resultado = fechamento.entradas - capital - fechamento.saidas;
+  const apuracao = empresa.fiscal.find((a) => a.competencia === fechamento.competencia);
 
   return (
     <div className="fundo-dialogo">
@@ -41,6 +42,15 @@ export function DialogoFechamento({ fechamento, empresa, contexto, aoFechar }: P
               <td>Saídas</td>
               <td className="valor">− {formatarReais(fechamento.saidas)}</td>
             </tr>
+            {apuracao && (
+              <tr>
+                <td>
+                  Faturado (notas emitidas)
+                  {apuracao.das > 0 && <small className="detalhe">DAS de {formatarReais(apuracao.das)} vence no dia 20</small>}
+                </td>
+                <td className="valor">{formatarReais(apuracao.receita)}</td>
+              </tr>
+            )}
             <tr className="total">
               <td>Saldo no fim do mês</td>
               <td className={`valor ${fechamento.saldoFinal < 0 ? 'negativo' : ''}`}>{formatarReais(fechamento.saldoFinal)}</td>
@@ -51,7 +61,7 @@ export function DialogoFechamento({ fechamento, empresa, contexto, aoFechar }: P
           {capital > 0 && `As entradas incluem o capital inicial de ${formatarReais(capital)}. `}
           {resultado >= 0
             ? `${capital > 0 ? 'Sem contar o capital, o' : 'O'} caixa cresceu ${formatarReais(resultado)} no mês.`
-            : `${capital > 0 ? 'Sem contar o capital, o' : 'O'} caixa diminuiu ${formatarReais(-resultado)} no mês. Sem clientes, a empresa só tem despesas.`}
+            : `${capital > 0 ? 'Sem contar o capital, o' : 'O'} caixa diminuiu ${formatarReais(-resultado)} no mês.${apuracao && apuracao.receita === 0 ? ' Sem projetos faturados, a empresa só tem despesas: atenda os clientes na recepção.' : ''}`}
         </p>
         {progresso && objetivo && (
           <p className="nota">

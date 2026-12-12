@@ -8,8 +8,12 @@ import {
   despesasFixasDaCidade,
   mesesDeFolego,
   processarPeriodo,
+  recusarProposta,
+  responderProposta,
   validarDadosEmpresa,
 } from '../../src/core/empresa/empresa';
+import type { Oportunidade } from '../../src/core/clientes/tipos';
+import type { EstadoEmpresa } from '../../src/core/empresa/tipos';
 import { progressoDoObjetivo } from '../../src/core/empresa/objetivos';
 import { contexto, dadosDeExemplo } from '../ajuda/contexto';
 
@@ -163,5 +167,91 @@ describe('objetivos', () => {
     const e = abrir();
     expect(progressoDoObjetivo(objetivo('primeiro_milhao'), e).atual).toBe(0);
     expect(progressoDoObjetivo(objetivo('equipe_de_dez'), e).texto).toBe('0 de 10 funcionários');
+  });
+});
+
+describe('clientes, faturamento e Simples Nacional', () => {
+  /** Site de 100 h por R$ 15.000, 50% na assinatura, cliente pontual. */
+  const site: Oportunidade = {
+    id: 1,
+    cliente: 'Padaria Trigo Dourado',
+    tipo: 'site',
+    nome: 'Site institucional',
+    horas: 100,
+    prazoDias: 30,
+    valorSugerido: r('15000.00'),
+    valorMaximo: r('16000.00'),
+    condicao: 'metade_assinatura',
+    pontualidade: 100,
+    chegouEm: '2026-01-05',
+    validaAte: '2026-01-15',
+  };
+
+  function comSiteAceito(): EstadoEmpresa {
+    const { empresa } = processarPeriodo(abrir(), '2026-01-01', '2026-01-05', contexto);
+    const comProposta = { ...empresa, comercial: { ...empresa.comercial, oportunidades: [site], proximoId: 2 } };
+    const r1 = responderProposta(comProposta, 1, r('15000.00'), '2026-01-05', contexto, 1);
+    expect(r1.resultado.aceita).toBe(true);
+    return r1.empresa;
+  }
+
+  it('do contrato ao caixa: notas, DAS do Anexo V e recebimentos', () => {
+    const { empresa, eventos } = processarPeriodo(comSiteAceito(), '2026-01-05', '2026-03-31', contexto, 7);
+
+    // 100 h ÷ 5 h por dia = 20 dias de expediente a partir de 06/01: pronto em 02/02.
+    expect(empresa.comercial.projetos[0]).toMatchObject({ entregueEm: '2026-02-02', atrasado: false });
+    expect(empresa.comercial.reputacao).toBe(54);
+    expect(eventos.filter((e) => e.tipo === 'entrega')).toHaveLength(1);
+
+    // Receita de janeiro: entrada de R$ 7.500. 1º mês: RBT12 = 90.000, Fator R 21,6% → Anexo V, 15,5%.
+    expect(empresa.fiscal[0]).toMatchObject({ competencia: '2026-01', receita: r('7500.00'), rbt12: r('90000.00'), anexo: 'V', das: r('1162.50') });
+    // Fevereiro: média de janeiro × 12 = 90.000, mesma alíquota.
+    expect(empresa.fiscal[1]).toMatchObject({ competencia: '2026-02', receita: r('7500.00'), metodo: 'media_dos_meses_anteriores', das: r('1162.50') });
+
+    const das = empresa.contas.filter((c) => c.id.endsWith(':das'));
+    expect(das.map((c) => [c.id, c.valor, c.vencimento, c.pagaEm])).toEqual([
+      ['2026-01:das', r('1162.50'), '2026-02-20', '2026-02-20'],
+      ['2026-02:das', r('1162.50'), '2026-03-20', '2026-03-20'],
+    ]);
+
+    const receitas = empresa.extrato.filter((l) => l.categoria === 'receita');
+    expect(receitas.map((l) => [l.data, l.valor])).toEqual([
+      ['2026-01-12', r('7500.00')], // vence 10/01 (sábado): entra na segunda
+      ['2026-03-04', r('7500.00')], // entrega em 02/02 + 30 dias
+    ]);
+    expect(empresa.extrato.reduce((s, l) => s + l.valor, 0)).toBe(empresa.saldo);
+    expect(progressoDoObjetivo(objetivo('primeiro_milhao'), empresa).atual).toBe(r('15000.00'));
+  });
+
+  it('mês sem nota fiscal não gera DAS', () => {
+    const { empresa } = processarPeriodo(abrir(), '2026-01-01', '2026-03-01', contexto);
+    expect(empresa.fiscal.map((a) => a.das)).toEqual([0, 0]);
+    expect(empresa.contas.some((c) => c.id.endsWith(':das'))).toBe(false);
+  });
+
+  it('o pró-labore guarda o bruto, que entra no Fator R', () => {
+    const e = alterarProLabore(comSiteAceito(), r('4200.00'), '2026-01-05', contexto);
+    const { empresa } = processarPeriodo(e, '2026-01-05', '2026-02-01', contexto);
+    // 4.200 ÷ 7.500 = 56% ≥ 28% → Anexo III, 6% sobre 7.500.
+    expect(empresa.fiscal[0]).toMatchObject({ folha: r('4200.00'), anexo: 'III', das: r('450.00') });
+  });
+
+  it('clientes chegam sozinhos, de forma determinística pela seed', () => {
+    const a = processarPeriodo(abrir(), '2026-01-01', '2026-03-31', contexto, 11);
+    const b = processarPeriodo(abrir(), '2026-01-01', '2026-03-31', contexto, 11);
+    expect(a).toEqual(b);
+    const chegadas = a.eventos.filter((e) => e.tipo === 'oportunidade');
+    expect(chegadas.length).toBeGreaterThanOrEqual(5);
+    expect(chegadas[0]!.data).toBe('2026-01-05'); // abertura em 01/01 + 2 dias cai no sábado
+    const c = processarPeriodo(abrir(), '2026-01-01', '2026-03-31', contexto, 12);
+    expect(c.eventos).not.toEqual(a.eventos);
+  });
+
+  it('recusar a proposta não muda o caixa', () => {
+    const { empresa } = processarPeriodo(abrir(), '2026-01-01', '2026-01-05', contexto);
+    const id = empresa.comercial.oportunidades[0]!.id;
+    const recusada = recusarProposta(empresa, id);
+    expect(recusada.comercial.oportunidades).toEqual([]);
+    expect(recusada.saldo).toBe(empresa.saldo);
   });
 });

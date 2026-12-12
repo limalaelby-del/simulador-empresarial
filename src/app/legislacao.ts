@@ -8,6 +8,7 @@ import type { VigenciaFeriados } from '../core/tempo/calendario';
 import type { VigenciaJornada } from '../core/trabalho/escala';
 import type { LegislacaoEmpresa, VigenciaNaturezas } from '../core/empresa/tipos';
 import type { VigenciaInss, VigenciaIrrf, VigenciaSalarioMinimo } from '../core/tributos/proLabore';
+import type { VigenciaSimples } from '../core/tributos/simples';
 
 import salarioMinimo from '../../data/legislacao/salario_minimo.json';
 import inss from '../../data/legislacao/inss.json';
@@ -34,7 +35,7 @@ const BRUTAS: Record<string, unknown> = {
 export interface Legislacao {
   feriados: TabelaLegal<VigenciaFeriados>;
   jornada: TabelaLegal<VigenciaJornada>;
-  /** Tabelas usadas pela empresa (pró-labore, tipos de empresa). */
+  /** Tabelas usadas pela empresa (pró-labore, tipos de empresa, Simples Nacional). */
   empresa: LegislacaoEmpresa;
   /** Todas as tabelas validadas, para consulta de status. */
   todas: Record<string, TabelaLegal>;
@@ -53,6 +54,7 @@ export function carregarLegislacao(): Legislacao {
       irrf: todas.irrf as TabelaLegal<VigenciaIrrf>,
       salarioMinimo: todas.salario_minimo as TabelaLegal<VigenciaSalarioMinimo>,
       naturezas: todas.naturezas_juridicas as TabelaLegal<VigenciaNaturezas>,
+      simples: todas.simples_nacional as TabelaLegal<VigenciaSimples>,
     },
     todas,
   };

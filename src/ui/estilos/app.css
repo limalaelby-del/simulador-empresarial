@@ -259,6 +259,7 @@ kbd {
 .fundo-dialogo {
   position: absolute;
   inset: 0;
+  z-index: 4; /* acima das notificações */
   display: grid;
   place-items: center;
   background: rgba(10, 8, 18, 0.5);
@@ -765,4 +766,87 @@ select:focus-visible {
   .campos-lado {
     grid-template-columns: 1fr;
   }
+}
+
+/* ---- clientes ---- */
+.reputacao {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 10px;
+  font-family: var(--pixel);
+}
+.aviso-ok {
+  margin: 6px 0;
+  padding: 6px 10px;
+  border: 2px solid var(--contorno);
+  background: #24412f;
+  color: #d4f5e0;
+  font-size: 0.9em;
+}
+button.link {
+  border: none;
+  background: none;
+  padding: 0;
+  color: var(--amarelo);
+  text-decoration: underline;
+}
+.cartao-proposta {
+  margin: 8px 0;
+  padding: 10px 12px;
+  border: 2px solid var(--contorno);
+  background: var(--fundo);
+  box-shadow: inset 2px 2px 0 var(--painel-claro);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.cabecalho-proposta {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+.cabecalho-proposta div {
+  display: flex;
+  flex-direction: column;
+}
+.cabecalho-proposta small {
+  color: var(--texto-suave);
+}
+.valor-proposta {
+  text-align: right;
+}
+.valor-proposta strong {
+  font-family: var(--pixel);
+  font-size: 1.25em;
+  color: var(--amarelo);
+}
+.detalhes-proposta {
+  margin: 0;
+  padding-left: 18px;
+  font-size: 0.9em;
+}
+.acoes-proposta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.acoes-proposta input {
+  width: 120px;
+}
+.botao-aceitar {
+  background: #2f7a52;
+  box-shadow:
+    inset 2px 2px 0 #4caf7a,
+    inset -2px -2px 0 rgba(0, 0, 0, 0.35);
+}
+.botao-recusar {
+  margin-left: auto;
+}
+.progresso-projeto {
+  min-width: 140px;
+}
+.atencao {
+  color: var(--amarelo);
 }

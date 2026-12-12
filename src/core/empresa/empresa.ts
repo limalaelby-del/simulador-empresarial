@@ -8,7 +8,19 @@ import { compararDatas, diasNoMes, formatarISO, lerData, somarDias, type DataISO
 import { reaisParaCentavos, formatarReais, type Centavos } from '../dinheiro/dinheiro';
 import { vigenciaEm } from '../legislacao/tabelas';
 import { calcularProLabore, type CalculoProLabore } from '../tributos/proLabore';
+import { apurarSimples } from '../tributos/simples';
+import {
+  criarComercial,
+  processarDiaComercial,
+  receitaDaCompetencia,
+  recusarOportunidade,
+  responderOportunidade,
+  type ContextoComercial,
+  type ResultadoProposta,
+} from '../clientes/comercial';
+import type { EstadoRng } from '../rng/rng';
 import type {
+  ApuracaoMensal,
   ContaAPagar,
   ContextoEmpresa,
   DadosEmpresa,
@@ -169,6 +181,7 @@ function contasDoProLabore(
       valor: calculo.liquido,
       pagaEm: null,
       detalhe: `Bruto ${formatarReais(calculo.bruto)} − INSS ${formatarReais(calculo.inss)} − IRRF ${formatarReais(calculo.irrf.imposto)}`,
+      base: calculo.bruto,
     },
   ];
   if (calculo.retencoes > 0) {
@@ -221,6 +234,8 @@ export function abrirEmpresa(dados: DadosEmpresa, data: DataISO, ctx: ContextoEm
     fechamentos: [],
     ultimaCompetenciaGerada: competencia,
     proximoLancamento: 1,
+    comercial: criarComercial(data, ctx.economia.comercial),
+    fiscal: [],
   };
   empresa = lancar(empresa, data, 'Integralização do capital social', dados.capitalInicial, 'capital');
   const abertura = ctx.economia.inicial.custos_de_abertura;
@@ -239,47 +254,106 @@ function fecharCompetencia(empresa: EstadoEmpresa, competencia: string): Fechame
   return { competencia, saldoInicial, entradas, saidas, saldoFinal: saldoInicial + entradas - saidas };
 }
 
+export function contextoComercial(ctx: ContextoEmpresa): ContextoComercial {
+  return { config: ctx.economia.comercial, calendario: ctx.calendario };
+}
+
+/** Pró-labore bruto da competência (folha do Fator R). Saves antigos não guardam o bruto: usa o atual. */
+function folhaDaCompetencia(empresa: EstadoEmpresa, competencia: string): Centavos {
+  const conta = empresa.contas.find((c) => c.id === `${competencia}:pro_labore`);
+  return conta ? (conta.base ?? empresa.dados.proLabore) : 0;
+}
+
+/** Apura o Simples do mês que fechou e cria a conta do DAS (vence no mês seguinte). */
+function apurarCompetencia(
+  empresa: EstadoEmpresa,
+  competencia: string,
+  ctx: ContextoEmpresa,
+): { apuracao: ApuracaoMensal; conta: ContaAPagar | null } {
+  const simples = vigenciaEm(ctx.legislacao.simples, primeiroDia(competencia)).vigencia;
+  const atual = { competencia, receita: receitaDaCompetencia(empresa.comercial, competencia), folha: folhaDaCompetencia(empresa, competencia) };
+  const apuracao: ApuracaoMensal = { ...apurarSimples(atual, empresa.fiscal, simples), folha: atual.folha };
+  if (apuracao.das <= 0) return { apuracao, conta: null };
+  const regra = simples.vencimento_das;
+  const vencimento = ctx.calendario.ajustarVencimento(
+    diaDaCompetencia(proximaCompetencia(competencia), regra.dia_do_mes_seguinte),
+    regra.regra_dia_nao_util,
+  );
+  const percentual = (apuracao.aliquotaEfetiva * 100).toFixed(2).replace('.', ',');
+  return {
+    apuracao,
+    conta: {
+      id: `${competencia}:das`,
+      descricao: `DAS ${nomeDaCompetencia(competencia)} (Simples Nacional)`,
+      categoria: 'tributos',
+      competencia,
+      vencimento,
+      valor: apuracao.das,
+      pagaEm: null,
+      detalhe: `Anexo ${apuracao.anexo}, alíquota efetiva ${percentual}% sobre ${formatarReais(apuracao.receita)}`,
+    },
+  };
+}
+
+export interface ResultadoDia {
+  empresa: EstadoEmpresa;
+  eventos: EventoEmpresa[];
+  rng: EstadoRng;
+}
+
 /**
- * Processa a virada para o dia `data`: no 1º dia do mês fecha o mês anterior e
- * gera as contas do novo mês; depois paga (débito automático) as contas vencidas.
+ * Processa a virada para o dia `data`:
+ * 1. o lado comercial (trabalho do dono no dia anterior, entregas, clientes novos, recebimentos);
+ * 2. no 1º dia do mês, fecha o mês anterior, apura o Simples e gera as contas do novo mês;
+ * 3. lança no caixa o que os clientes pagaram;
+ * 4. paga (débito automático) as contas vencidas.
  * Um saldo negativo é permitido (a conta entra no vermelho) e gera um aviso.
  */
-export function processarDia(
-  empresaInicial: EstadoEmpresa,
-  data: DataISO,
-  ctx: ContextoEmpresa,
-): { empresa: EstadoEmpresa; eventos: EventoEmpresa[] } {
+export function processarDia(empresaInicial: EstadoEmpresa, data: DataISO, ctx: ContextoEmpresa, rngInicial: EstadoRng): ResultadoDia {
   let empresa = empresaInicial;
   const eventos: EventoEmpresa[] = [];
   const competencia = competenciaDe(data);
+  const saldoAntes = empresa.saldo;
+
+  const comercial = processarDiaComercial(empresa.comercial, data, contextoComercial(ctx), rngInicial);
+  if (comercial.comercial !== empresa.comercial) empresa = { ...empresa, comercial: comercial.comercial };
 
   // Fecha meses e gera contas até alcançar a competência atual (também cobre saltos de vários meses).
   while (compararDatas(primeiroDia(empresa.ultimaCompetenciaGerada), primeiroDia(competencia)) < 0) {
     const fechada = empresa.ultimaCompetenciaGerada;
     const fechamento = fecharCompetencia(empresa, fechada);
+    const { apuracao, conta } = apurarCompetencia(empresa, fechada, ctx);
     const nova = proximaCompetencia(fechada);
     empresa = {
       ...empresa,
       fechamentos: [...empresa.fechamentos, fechamento],
-      contas: [...empresa.contas, ...gerarContasDaCompetencia(nova, empresa.dados, ctx)],
+      fiscal: [...empresa.fiscal, apuracao],
+      contas: [...empresa.contas, ...(conta ? [conta] : []), ...gerarContasDaCompetencia(nova, empresa.dados, ctx)],
       ultimaCompetenciaGerada: nova,
     };
     eventos.push({ tipo: 'mes_fechado', data, fechamento });
   }
 
+  for (const evento of comercial.eventos) {
+    if (evento.tipo === 'recebimento') {
+      const n = evento.nota;
+      empresa = lancar(empresa, data, `Recebido de ${n.cliente}: NF ${n.numero}, ${n.descricao}`, n.valor, 'receita');
+    }
+    eventos.push(evento);
+  }
+
   const vencidas = empresa.contas
     .filter((c) => c.pagaEm === null && compararDatas(c.vencimento, data) <= 0)
     .sort((a, b) => compararDatas(a.vencimento, b.vencimento) || a.id.localeCompare(b.id));
-  const saldoAntes = empresa.saldo;
   for (const conta of vencidas) {
     empresa = lancar(empresa, data, conta.descricao, -conta.valor, conta.categoria);
     empresa = { ...empresa, contas: empresa.contas.map((c) => (c.id === conta.id ? { ...c, pagaEm: data } : c)) };
     eventos.push({ tipo: 'pagamento', data, descricao: conta.descricao, valor: conta.valor });
   }
-  if (vencidas.length > 0 && empresa.saldo < 0 && saldoAntes >= 0) {
+  if (empresa.saldo < 0 && saldoAntes >= 0) {
     eventos.push({ tipo: 'saldo_negativo', data, saldo: empresa.saldo });
   }
-  return { empresa, eventos };
+  return { empresa, eventos, rng: comercial.rng };
 }
 
 /** Processa todos os dias de `de` (exclusive) até `ate` (inclusive). */
@@ -288,15 +362,18 @@ export function processarPeriodo(
   de: DataISO,
   ate: DataISO,
   ctx: ContextoEmpresa,
-): { empresa: EstadoEmpresa; eventos: EventoEmpresa[] } {
+  rngInicial: EstadoRng = 1,
+): ResultadoDia {
   let atual = empresa;
+  let rng = rngInicial;
   const eventos: EventoEmpresa[] = [];
   for (let dia = somarDias(de, 1); compararDatas(dia, ate) <= 0; dia = somarDias(dia, 1)) {
-    const r = processarDia(atual, dia, ctx);
+    const r = processarDia(atual, dia, ctx, rng);
     atual = r.empresa;
+    rng = r.rng;
     eventos.push(...r.eventos);
   }
-  return { empresa: atual, eventos };
+  return { empresa: atual, eventos, rng };
 }
 
 // ---- pró-labore ---------------------------------------------------------
@@ -324,4 +401,23 @@ export function contasEmAberto(empresa: EstadoEmpresa): ContaAPagar[] {
   return empresa.contas
     .filter((c) => c.pagaEm === null)
     .sort((a, b) => compararDatas(a.vencimento, b.vencimento) || a.id.localeCompare(b.id));
+}
+
+// ---- clientes -----------------------------------------------------------
+
+/** Fecha a proposta pelo valor dado (o sugerido ou uma contraproposta). */
+export function responderProposta(
+  empresa: EstadoEmpresa,
+  id: number,
+  valor: Centavos,
+  data: DataISO,
+  ctx: ContextoEmpresa,
+  rng: EstadoRng,
+): { empresa: EstadoEmpresa; resultado: ResultadoProposta; rng: EstadoRng } {
+  const r = responderOportunidade(empresa.comercial, id, valor, data, contextoComercial(ctx), rng);
+  return { empresa: { ...empresa, comercial: r.comercial }, resultado: r.resultado, rng: r.rng };
+}
+
+export function recusarProposta(empresa: EstadoEmpresa, id: number): EstadoEmpresa {
+  return { ...empresa, comercial: recusarOportunidade(empresa.comercial, id) };
 }

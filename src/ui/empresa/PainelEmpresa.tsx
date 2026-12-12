@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
+import { notasEmAberto, receitaDaCompetencia, totalAReceber, type ResultadoProposta } from '../../core/clientes/comercial';
 import { formatarCurta, type DataISO } from '../../core/datas/data';
 import { formatarReais, lerReaisDigitados } from '../../core/dinheiro/dinheiro';
 import {
   calcularProLaboreEm,
   cidadePorId,
+  competenciaDe,
   contasEmAberto,
   custoMensalFixo,
   mesesDeFolego,
@@ -13,14 +15,18 @@ import {
 import { progressoDoObjetivo } from '../../core/empresa/objetivos';
 import type { ContextoEmpresa, EstadoEmpresa } from '../../core/empresa/tipos';
 import { vigenciaEm } from '../../core/legislacao/tabelas';
+import { apurarSimples } from '../../core/tributos/simples';
 import { Logotipo } from '../componentes/Logotipo';
+import { AbaClientes, TabelaNotas } from './AbaClientes';
 
-export type AbaPainel = 'resumo' | 'contas' | 'extrato' | 'empresa';
+export type AbaPainel = 'resumo' | 'clientes' | 'contas' | 'extrato' | 'impostos' | 'empresa';
 
 const ABAS: { id: AbaPainel; rotulo: string }[] = [
   { id: 'resumo', rotulo: 'Resumo' },
-  { id: 'contas', rotulo: 'Contas a pagar' },
+  { id: 'clientes', rotulo: 'Clientes' },
+  { id: 'contas', rotulo: 'Contas' },
   { id: 'extrato', rotulo: 'Extrato' },
+  { id: 'impostos', rotulo: 'Impostos' },
   { id: 'empresa', rotulo: 'Empresa' },
 ];
 
@@ -31,13 +37,24 @@ interface Props {
   abaInicial: AbaPainel;
   aoFechar: () => void;
   aoAlterarProLabore: (valor: number) => void;
+  aoResponderProposta: (id: number, valor: number) => ResultadoProposta;
+  aoRecusarProposta: (id: number) => void;
 }
 
 function Valor({ centavos }: { centavos: number }) {
   return <span className={centavos < 0 ? 'negativo' : ''}>{formatarReais(centavos)}</span>;
 }
 
-export function PainelEmpresa({ empresa, contexto, data, abaInicial, aoFechar, aoAlterarProLabore }: Props) {
+export function PainelEmpresa({
+  empresa,
+  contexto,
+  data,
+  abaInicial,
+  aoFechar,
+  aoAlterarProLabore,
+  aoResponderProposta,
+  aoRecusarProposta,
+}: Props) {
   const [aba, setAba] = useState<AbaPainel>(abaInicial);
   const fechar = useRef<HTMLButtonElement>(null);
   useEffect(() => fechar.current?.focus(), []);
@@ -86,9 +103,19 @@ export function PainelEmpresa({ empresa, contexto, data, abaInicial, aoFechar, a
         </nav>
 
         <div className="conteudo-painel" role="tabpanel">
-          {aba === 'resumo' && <AbaResumo empresa={empresa} contexto={contexto} />}
-          {aba === 'contas' && <AbaContas empresa={empresa} />}
+          {aba === 'resumo' && <AbaResumo empresa={empresa} contexto={contexto} data={data} irPara={setAba} />}
+          {aba === 'clientes' && (
+            <AbaClientes
+              empresa={empresa}
+              contexto={contexto}
+              data={data}
+              aoResponder={aoResponderProposta}
+              aoRecusar={aoRecusarProposta}
+            />
+          )}
+          {aba === 'contas' && <AbaContas empresa={empresa} data={data} />}
           {aba === 'extrato' && <AbaExtrato empresa={empresa} />}
+          {aba === 'impostos' && <AbaImpostos empresa={empresa} contexto={contexto} data={data} />}
           {aba === 'empresa' && (
             <AbaEmpresa empresa={empresa} contexto={contexto} data={data} aoAlterarProLabore={aoAlterarProLabore} />
           )}
@@ -105,13 +132,26 @@ export function PainelEmpresa({ empresa, contexto, data, abaInicial, aoFechar, a
   );
 }
 
-function AbaResumo({ empresa, contexto }: { empresa: EstadoEmpresa; contexto: ContextoEmpresa }) {
+function AbaResumo({
+  empresa,
+  contexto,
+  data,
+  irPara,
+}: {
+  empresa: EstadoEmpresa;
+  contexto: ContextoEmpresa;
+  data: DataISO;
+  irPara: (aba: AbaPainel) => void;
+}) {
   const custo = custoMensalFixo(empresa.dados.cidade, empresa.dados.proLabore, contexto);
   const folego = mesesDeFolego(empresa.saldo, custo);
   const proximas = contasEmAberto(empresa).slice(0, 5);
   const objetivo = contexto.economia.inicial.objetivos.find((o) => o.id === empresa.dados.objetivo);
   const progresso = objetivo ? progressoDoObjetivo(objetivo, empresa) : null;
   const ultimo = empresa.fechamentos[empresa.fechamentos.length - 1];
+  const faturadoNoMes = receitaDaCompetencia(empresa.comercial, competenciaDe(data));
+  const aReceber = totalAReceber(empresa.comercial);
+  const pedidos = empresa.comercial.oportunidades.length;
 
   return (
     <div className="resumo">
@@ -133,11 +173,20 @@ function AbaResumo({ empresa, contexto }: { empresa: EstadoEmpresa; contexto: Co
           </strong>
         </div>
         <div className="indicador">
-          <small>Faturamento</small>
-          <strong>{formatarReais(0)}</strong>
-          <small>Ainda sem clientes</small>
+          <small>Faturado no mês</small>
+          <strong>{formatarReais(faturadoNoMes)}</strong>
+          <small>A receber: {formatarReais(aReceber)}</small>
         </div>
       </div>
+
+      {pedidos > 0 && (
+        <p className="aviso-ok">
+          {pedidos === 1 ? 'Um cliente está esperando' : `${pedidos} clientes estão esperando`} resposta.{' '}
+          <button type="button" className="link" onClick={() => irPara('clientes')}>
+            Ver pedidos de orçamento
+          </button>
+        </p>
+      )}
 
       {progresso && objetivo && (
         <div className="objetivo">
@@ -179,7 +228,7 @@ function AbaResumo({ empresa, contexto }: { empresa: EstadoEmpresa; contexto: Co
   );
 }
 
-function AbaContas({ empresa }: { empresa: EstadoEmpresa }) {
+function AbaContas({ empresa, data }: { empresa: EstadoEmpresa; data: DataISO }) {
   const abertas = contasEmAberto(empresa);
   const total = abertas.reduce((s, c) => s + c.valor, 0);
   const pagas = empresa.contas.filter((c) => c.pagaEm !== null).slice(-10).reverse();
@@ -187,9 +236,11 @@ function AbaContas({ empresa }: { empresa: EstadoEmpresa }) {
     <div>
       <p className="nota">
         As contas são pagas automaticamente no vencimento (débito automático). Vencimento em fim de semana ou feriado passa
-        para o próximo dia útil; os tributos são antecipados para o dia útil anterior.
+        para o próximo dia útil; o DARF do pró-labore é antecipado para o dia útil anterior.
       </p>
-      <h3>Em aberto · total {formatarReais(total)}</h3>
+      <h3>A receber de clientes · total {formatarReais(totalAReceber(empresa.comercial))}</h3>
+      <TabelaNotas notas={notasEmAberto(empresa.comercial)} data={data} />
+      <h3>A pagar · total {formatarReais(total)}</h3>
       <table className="tabela">
         <thead>
           <tr>
@@ -260,6 +311,91 @@ function AbaExtrato({ empresa }: { empresa: EstadoEmpresa }) {
         ))}
       </tbody>
     </table>
+  );
+}
+
+function percentual(fracao: number): string {
+  return `${(fracao * 100).toFixed(2).replace('.', ',')}%`;
+}
+
+function AbaImpostos({ empresa, contexto, data }: { empresa: EstadoEmpresa; contexto: ContextoEmpresa; data: DataISO }) {
+  const competencia = competenciaDe(data);
+  const simples = vigenciaEm(contexto.legislacao.simples, data).vigencia;
+  const receitaDoMes = receitaDaCompetencia(empresa.comercial, competencia);
+  const folhaDoMes =
+    empresa.contas.find((c) => c.id === `${competencia}:pro_labore`)?.base ?? empresa.dados.proLabore;
+  const parcial = apurarSimples({ competencia, receita: receitaDoMes, folha: folhaDoMes }, empresa.fiscal, simples);
+  const linhas = [...empresa.fiscal].reverse();
+
+  return (
+    <div>
+      <p className="nota">
+        A empresa está no Simples Nacional. Todo mês, a receita das notas fiscais emitidas paga o DAS, que vence no dia 20
+        do mês seguinte. Software fica no Anexo III (alíquotas menores) quando a folha, incluindo o pró-labore, é de pelo
+        menos {simples.fator_r.limite}% da receita (Fator R); abaixo disso, vai para o Anexo V.
+      </p>
+      <h3>Este mês até agora ({nomeDaCompetencia(competencia)})</h3>
+      <table className="tabela">
+        <tbody>
+          <tr>
+            <td>Receita (notas emitidas)</td>
+            <td className="valor">{formatarReais(receitaDoMes)}</td>
+          </tr>
+          <tr>
+            <td>Folha do mês (pró-labore bruto)</td>
+            <td className="valor">{formatarReais(folhaDoMes)}</td>
+          </tr>
+          <tr>
+            <td>Fator R usado no cálculo</td>
+            <td className="valor">{receitaDoMes > 0 || parcial.metodo !== 'proprio_mes' ? percentual(parcial.fatorR) : '—'}</td>
+          </tr>
+          <tr>
+            <td>Anexo e alíquota efetiva</td>
+            <td className="valor">
+              {receitaDoMes > 0 ? `Anexo ${parcial.anexo} · ${percentual(parcial.aliquotaEfetiva)}` : '—'}
+            </td>
+          </tr>
+          <tr className="total">
+            <td>DAS se o mês fechasse hoje</td>
+            <td className="valor">{formatarReais(parcial.das)}</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <h3>Meses apurados</h3>
+      {linhas.length === 0 ? (
+        <p className="nota">Nenhum mês fechado ainda.</p>
+      ) : (
+        <table className="tabela">
+          <thead>
+            <tr>
+              <th>Mês</th>
+              <th className="valor">Receita</th>
+              <th className="valor">Fator R</th>
+              <th>Anexo</th>
+              <th className="valor">Alíquota</th>
+              <th className="valor">DAS</th>
+            </tr>
+          </thead>
+          <tbody>
+            {linhas.map((a) => (
+              <tr key={a.competencia}>
+                <td>{nomeDaCompetencia(a.competencia)}</td>
+                <td className="valor">{formatarReais(a.receita)}</td>
+                <td className="valor">{a.receita > 0 ? percentual(a.fatorR) : '—'}</td>
+                <td>{a.receita > 0 ? a.anexo : '—'}</td>
+                <td className="valor">{a.receita > 0 ? percentual(a.aliquotaEfetiva) : '—'}</td>
+                <td className="valor">{formatarReais(a.das)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+      <p className="nota">
+        Nos primeiros 12 meses, a receita anual (RBT12) é estimada pela média dos meses anteriores; no primeiro mês com
+        receita, pela receita do próprio mês × 12. Tabelas marcadas como A VALIDAR.
+      </p>
+    </div>
   );
 }
 

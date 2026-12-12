@@ -40,7 +40,7 @@ export const TIPOS_DE_TILE: Record<string, TipoTile> = {
     solido: true,
     interativo: {
       titulo: 'Seu computador',
-      texto: 'Painel da empresa: saldo, extrato, contas a pagar e pró-labore.',
+      texto: 'Painel da empresa: saldo, clientes, extrato, contas a pagar, impostos e pró-labore.',
       acao: 'painel',
     },
   },
@@ -49,7 +49,8 @@ export const TIPOS_DE_TILE: Record<string, TipoTile> = {
     solido: true,
     interativo: {
       titulo: 'Recepção',
-      texto: 'Candidatos, clientes e fornecedores serão atendidos aqui.',
+      texto: 'Clientes pedindo orçamento, projetos em andamento e notas fiscais.',
+      acao: 'clientes',
     },
   },
   k: {
