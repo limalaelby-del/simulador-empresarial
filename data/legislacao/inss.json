@@ -1,0 +1,55 @@
+{
+  "tabela": "inss",
+  "status": "A VALIDAR",
+  "descricao": "Contribuição previdenciária do empregado, do contribuinte individual (pró-labore), contribuição patronal sobre pró-labore e salário-família.",
+  "convencoes": {
+    "valores_monetarios": "string decimal em reais",
+    "aliquotas": "string decimal em percentual (\"7.5\" = 7,5%)"
+  },
+  "vigencias": [
+    {
+      "inicio": "2026-01-01",
+      "fim": null,
+      "fonte": [
+        "Portaria Interministerial MPS/MF de janeiro de 2026 que reajusta os valores do RGPS (número a confirmar)",
+        "Lei nº 8.212/1991, arts. 20, 21, 22 e 28",
+        "Emenda Constitucional nº 103/2019, art. 28 (alíquotas progressivas por faixa)"
+      ],
+      "empregado": {
+        "metodo": "progressivo_por_faixa",
+        "descricao_metodo": "Cada alíquota incide apenas sobre a parcela do salário de contribuição dentro da sua faixa; o desconto é a soma das parcelas.",
+        "faixas": [
+          { "ate": "1621.00", "aliquota": "7.5" },
+          { "ate": "2902.84", "aliquota": "9" },
+          { "ate": "4354.27", "aliquota": "12" },
+          { "ate": "8475.55", "aliquota": "14" }
+        ],
+        "teto_salario_contribuicao": "8475.55"
+      },
+      "contribuinte_individual_pro_labore": {
+        "aliquota_retida": "11",
+        "base_minima": "salario_minimo",
+        "base_maxima": "teto_salario_contribuicao",
+        "fonte": [
+          "Lei nº 8.212/1991, arts. 21 e 30",
+          "Lei nº 10.666/2003, art. 4º"
+        ]
+      },
+      "patronal_sobre_pro_labore": {
+        "aliquota": "20",
+        "fonte": "Lei nº 8.212/1991, art. 22, III",
+        "observacao": "No Simples Nacional, Anexos I, II, III e V, esta contribuição já está incluída no DAS (CPP) e não é recolhida à parte."
+      },
+      "salario_familia": {
+        "remuneracao_maxima": "1980.38",
+        "cota_por_filho": "67.54",
+        "idade_maxima_filho": 14,
+        "fonte": [
+          "Lei nº 8.213/1991, arts. 65 a 70",
+          "Portaria Interministerial MPS/MF de janeiro de 2026 (número a confirmar)"
+        ],
+        "observacao": "Pago pela empresa ao empregado e compensado na contribuição previdenciária devida."
+      }
+    }
+  ]
+}

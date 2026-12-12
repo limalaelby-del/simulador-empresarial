@@ -1,0 +1,51 @@
+{
+  "tabela": "fgts",
+  "status": "A VALIDAR",
+  "descricao": "Fundo de Garantia do Tempo de Serviço: depósito mensal (custo da empresa, não descontado do empregado) e multas rescisórias.",
+  "convencoes": {
+    "aliquotas": "string decimal em percentual"
+  },
+  "vigencias": [
+    {
+      "inicio": "2026-01-01",
+      "fim": null,
+      "fonte": [
+        "Lei nº 8.036/1990, arts. 15, 18 e 20",
+        "CLT, art. 484-A (rescisão por acordo)",
+        "Lei nº 14.438/2022 (prazo de recolhimento pelo FGTS Digital)",
+        "Súmula 305 do TST (FGTS sobre aviso-prévio indenizado)"
+      ],
+      "aliquota_deposito_mensal": "8",
+      "aliquota_deposito_aprendiz": "2",
+      "incide_sobre": [
+        "salario",
+        "horas_extras_e_adicionais",
+        "decimo_terceiro",
+        "ferias_gozadas_e_terco",
+        "aviso_previo_indenizado"
+      ],
+      "nao_incide_sobre": [
+        "ferias_indenizadas_e_terco_na_rescisao"
+      ],
+      "multa_rescisoria": {
+        "sem_justa_causa": "40",
+        "acordo_entre_as_partes": "20",
+        "base": "saldo de depósitos do contrato, com atualização, para fins rescisórios"
+      },
+      "saque_pelo_empregado": {
+        "sem_justa_causa": "100",
+        "acordo_entre_as_partes": "80",
+        "termino_contrato_prazo_determinado": "100",
+        "pedido_de_demissao": "0",
+        "justa_causa": "0"
+      },
+      "vencimento": {
+        "dia_do_mes_seguinte": 20,
+        "regra_dia_nao_util": "A VALIDAR: antecipa para o dia útil anterior"
+      },
+      "observacoes": [
+        "A contribuição social adicional de 10% (LC nº 110/2001) foi extinta a partir de 2020 pela Lei nº 13.932/2019."
+      ]
+    }
+  ]
+}

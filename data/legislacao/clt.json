@@ -1,0 +1,128 @@
+{
+  "tabela": "clt",
+  "status": "A VALIDAR",
+  "descricao": "Regras e parâmetros da CLT usados na folha, férias, 13º, aviso-prévio e rescisão.",
+  "convencoes": {
+    "aliquotas": "string decimal em percentual",
+    "fracoes": "string no formato \"n/d\""
+  },
+  "vigencias": [
+    {
+      "inicio": "2017-11-11",
+      "fim": null,
+      "fonte": [
+        "Decreto-Lei nº 5.452/1943 (CLT), com redação da Lei nº 13.467/2017",
+        "Constituição Federal, art. 7º"
+      ],
+      "jornada": {
+        "horas_semanais": 44,
+        "horas_diarias": 8,
+        "divisor_mensal_horas": 220,
+        "adicional_hora_extra": "50",
+        "fonte": "CF, art. 7º, XIII e XVI; CLT, arts. 58 e 59"
+      },
+      "pagamento_salario": {
+        "prazo": "até o 5º dia útil do mês seguinte ao trabalhado",
+        "fonte": "CLT, art. 459, § 1º"
+      },
+      "mes_comercial_dias": 30,
+      "contrato_experiencia": {
+        "duracao_maxima_dias": 90,
+        "prorrogacoes_permitidas": 1,
+        "fonte": "CLT, arts. 445, parágrafo único, e 451"
+      },
+      "ferias": {
+        "periodo_aquisitivo_meses": 12,
+        "periodo_concessivo_meses": 12,
+        "terco_constitucional": "1/3",
+        "dias_por_faltas_injustificadas": [
+          { "faltas_ate": 5, "dias": 30 },
+          { "faltas_ate": 14, "dias": 24 },
+          { "faltas_ate": 23, "dias": 18 },
+          { "faltas_ate": 32, "dias": 12 },
+          { "faltas_ate": null, "dias": 0 }
+        ],
+        "pagamento_antecedencia_dias": 2,
+        "abono_pecuniario_fracao_maxima": "1/3",
+        "fracionamento": {
+          "periodos_maximos": 3,
+          "um_periodo_minimo_dias": 14,
+          "demais_periodos_minimo_dias": 5
+        },
+        "concedidas_apos_periodo_concessivo": "pagamento em dobro",
+        "fonte": [
+          "CF, art. 7º, XVII",
+          "CLT, arts. 129 a 145"
+        ],
+        "observacao": "A Súmula 450 do TST (dobro por pagamento fora do prazo) foi declarada inconstitucional pelo STF na ADPF 501; o dobro do art. 137 (concessão fora do período concessivo) continua."
+      },
+      "decimo_terceiro": {
+        "avos_por_ano": 12,
+        "dias_minimos_no_mes_para_contar_avo": 15,
+        "primeira_parcela": {
+          "fracao_da_remuneracao": "1/2",
+          "prazo": "entre 1º de fevereiro e 30 de novembro, ou junto das férias se pedido em janeiro"
+        },
+        "segunda_parcela": { "prazo": "até 20 de dezembro" },
+        "fonte": ["Lei nº 4.090/1962", "Lei nº 4.749/1965"]
+      },
+      "aviso_previo": {
+        "dias_base": 30,
+        "acrescimo_dias_por_ano_completo": 3,
+        "dias_maximos": 90,
+        "reducao_jornada_trabalhado": "2 horas por dia ou 7 dias corridos, à escolha do empregado",
+        "projecao_no_tempo_de_servico": true,
+        "pedido_de_demissao_nao_cumprido": "empregador pode descontar o valor correspondente",
+        "fonte": [
+          "CF, art. 7º, XXI",
+          "Lei nº 12.506/2011",
+          "CLT, arts. 487 e 488"
+        ],
+        "observacao": "A VALIDAR: o acréscimo proporcional se aplica ao aviso dado pelo empregador; confirmar entendimento para o pedido de demissão."
+      },
+      "rescisao": {
+        "prazo_pagamento_dias": 10,
+        "multa_atraso": "valor equivalente a um salário do empregado",
+        "fonte": "CLT, art. 477, §§ 6º e 8º",
+        "modalidades": {
+          "sem_justa_causa": {
+            "verbas": ["saldo_salario", "aviso_previo", "decimo_terceiro_proporcional", "ferias_vencidas_com_terco", "ferias_proporcionais_com_terco", "multa_fgts_40"],
+            "saque_fgts": true,
+            "seguro_desemprego": true
+          },
+          "justa_causa": {
+            "verbas": ["saldo_salario", "ferias_vencidas_com_terco"],
+            "saque_fgts": false,
+            "seguro_desemprego": false,
+            "fonte": "CLT, art. 482; Lei nº 4.090/1962, art. 3º; Súmula 171 do TST"
+          },
+          "pedido_de_demissao": {
+            "verbas": ["saldo_salario", "decimo_terceiro_proporcional", "ferias_vencidas_com_terco", "ferias_proporcionais_com_terco"],
+            "aviso_previo": "cumprido pelo empregado ou descontado",
+            "saque_fgts": false,
+            "seguro_desemprego": false,
+            "fonte": "CLT, art. 487, § 2º; Súmulas 171 e 261 do TST"
+          },
+          "acordo_entre_as_partes": {
+            "verbas": ["saldo_salario", "metade_aviso_previo_indenizado", "decimo_terceiro_proporcional", "ferias_vencidas_com_terco", "ferias_proporcionais_com_terco", "multa_fgts_20"],
+            "saque_fgts_percentual": "80",
+            "seguro_desemprego": false,
+            "fonte": "CLT, art. 484-A"
+          },
+          "termino_contrato_prazo_determinado": {
+            "verbas": ["saldo_salario", "decimo_terceiro_proporcional", "ferias_vencidas_com_terco", "ferias_proporcionais_com_terco"],
+            "saque_fgts": true,
+            "seguro_desemprego": false,
+            "rescisao_antecipada_pelo_empregador": "indenização de metade da remuneração devida até o termo do contrato (art. 479)",
+            "rescisao_antecipada_pelo_empregado": "indeniza prejuízos, limitado ao que receberia na hipótese do art. 479 (art. 480)",
+            "observacao": "A VALIDAR: havendo cláusula assecuratória (art. 481), aplicam-se as regras da rescisão por prazo indeterminado."
+          }
+        }
+      },
+      "vale_transporte": {
+        "desconto_maximo_percentual_salario_base": "6",
+        "fonte": ["Lei nº 7.418/1985, art. 4º", "Decreto nº 10.854/2021"]
+      }
+    }
+  ]
+}

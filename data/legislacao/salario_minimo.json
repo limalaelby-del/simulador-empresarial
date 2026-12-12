@@ -1,0 +1,23 @@
+{
+  "tabela": "salario_minimo",
+  "status": "A VALIDAR",
+  "descricao": "Salário mínimo nacional mensal.",
+  "convencoes": {
+    "valores_monetarios": "string decimal em reais, ponto como separador (ex.: \"1621.00\")"
+  },
+  "vigencias": [
+    {
+      "inicio": "2026-01-01",
+      "fim": null,
+      "valor_mensal": "1621.00",
+      "fonte": [
+        "Decreto presidencial de reajuste do salário mínimo para 2026 (número a confirmar)",
+        "Lei nº 14.663/2023 (política de valorização do salário mínimo)"
+      ]
+    }
+  ],
+  "observacoes": [
+    "Usado como piso de salário CLT, base mínima do pró-labore e faixa inicial do INSS.",
+    "Pisos estaduais e de convenção coletiva não estão representados na V1."
+  ]
+}

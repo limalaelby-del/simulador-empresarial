@@ -1,0 +1,83 @@
+{
+  "tabela": "simples_nacional",
+  "status": "A VALIDAR",
+  "descricao": "Regime do Simples Nacional para a atividade de desenvolvimento de software (Anexo III ou V conforme o Fator R).",
+  "convencoes": {
+    "valores_monetarios": "string decimal em reais",
+    "aliquotas": "string decimal em percentual"
+  },
+  "vigencias": [
+    {
+      "inicio": "2018-01-01",
+      "fim": null,
+      "fonte": [
+        "Lei Complementar nº 123/2006, arts. 3º, 13, 18 e 21, com redação da LC nº 155/2016",
+        "Resolução CGSN nº 140/2018"
+      ],
+      "limites_receita_bruta_anual": {
+        "microempresa": "360000.00",
+        "empresa_pequeno_porte": "4800000.00",
+        "sublimite_iss_icms": "3600000.00"
+      },
+      "atividade": {
+        "descricao": "Desenvolvimento de programas de computador sob encomenda",
+        "cnae_referencia": "6201-5/01",
+        "enquadramento": "Anexo III se Fator R >= limite; Anexo V se Fator R < limite",
+        "observacao": "A VALIDAR: confirmar o inciso do art. 18 que sujeita a atividade ao Fator R."
+      },
+      "fator_r": {
+        "limite": "28",
+        "formula": "folha_de_salarios_12_meses / receita_bruta_12_meses",
+        "composicao_folha": [
+          "salarios",
+          "pro_labore",
+          "decimo_terceiro",
+          "fgts_recolhido",
+          "contribuicao_patronal_previdenciaria_recolhida"
+        ],
+        "fonte": "LC nº 123/2006, art. 18, §§ 5º-J, 5º-M e 24"
+      },
+      "calculo": {
+        "aliquota_efetiva": "(RBT12 x aliquota_nominal - parcela_a_deduzir) / RBT12",
+        "das_do_mes": "receita_bruta_do_mes x aliquota_efetiva",
+        "rbt12": "receita bruta dos 12 meses anteriores ao período de apuração",
+        "inicio_de_atividade": "No 1º mês, RBT12 = receita do próprio mês x 12. Do 2º ao 12º mês, RBT12 = média aritmética da receita dos meses anteriores x 12.",
+        "fonte": "LC nº 123/2006, art. 18, §§ 1º, 1º-A e 2º"
+      },
+      "anexos": {
+        "III": [
+          { "rbt12_ate": "180000.00", "aliquota_nominal": "6", "parcela_a_deduzir": "0.00" },
+          { "rbt12_ate": "360000.00", "aliquota_nominal": "11.2", "parcela_a_deduzir": "9360.00" },
+          { "rbt12_ate": "720000.00", "aliquota_nominal": "13.5", "parcela_a_deduzir": "17640.00" },
+          { "rbt12_ate": "1800000.00", "aliquota_nominal": "16", "parcela_a_deduzir": "35640.00" },
+          { "rbt12_ate": "3600000.00", "aliquota_nominal": "21", "parcela_a_deduzir": "125640.00" },
+          { "rbt12_ate": "4800000.00", "aliquota_nominal": "33", "parcela_a_deduzir": "648000.00" }
+        ],
+        "V": [
+          { "rbt12_ate": "180000.00", "aliquota_nominal": "15.5", "parcela_a_deduzir": "0.00" },
+          { "rbt12_ate": "360000.00", "aliquota_nominal": "18", "parcela_a_deduzir": "4500.00" },
+          { "rbt12_ate": "720000.00", "aliquota_nominal": "19.5", "parcela_a_deduzir": "9900.00" },
+          { "rbt12_ate": "1800000.00", "aliquota_nominal": "20.5", "parcela_a_deduzir": "17100.00" },
+          { "rbt12_ate": "3600000.00", "aliquota_nominal": "23", "parcela_a_deduzir": "62100.00" },
+          { "rbt12_ate": "4800000.00", "aliquota_nominal": "30.5", "parcela_a_deduzir": "540000.00" }
+        ]
+      },
+      "reparticao_dos_tributos": {
+        "status": "PENDENTE",
+        "observacao": "Percentuais de IRPJ, CSLL, COFINS, PIS, CPP e ISS por faixa (Anexos III e V da LC 123). Necessários apenas para detalhar o DAS na interface e para o teto de ISS. Preencher antes da Fase 5."
+      },
+      "encargos_incluidos_no_das": {
+        "cpp_patronal_20": true,
+        "rat": true,
+        "terceiros_sistema_s": "isento",
+        "observacao": "Nos Anexos I, II, III e V a CPP está dentro do DAS. Contribuições a terceiros (Sistema S) não são devidas pelas optantes. O Anexo IV (não usado na V1) recolhe CPP à parte.",
+        "fonte": "LC nº 123/2006, art. 13, VI e § 3º"
+      },
+      "vencimento_das": {
+        "dia_do_mes_seguinte": 20,
+        "regra_dia_nao_util": "A VALIDAR: prorroga para o próximo dia útil",
+        "fonte": "LC nº 123/2006, art. 21, III"
+      }
+    }
+  ]
+}

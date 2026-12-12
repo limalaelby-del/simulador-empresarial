@@ -1,0 +1,39 @@
+{
+  "tabela": "feriados_nacionais",
+  "status": "A VALIDAR",
+  "descricao": "Feriados nacionais (dias não úteis no calendário do jogo). Datas móveis são calculadas a partir da Páscoa.",
+  "vigencias": [
+    {
+      "inicio": "2024-01-01",
+      "fim": null,
+      "fonte": [
+        "Lei nº 662/1949",
+        "Lei nº 6.802/1980 (12 de outubro)",
+        "Lei nº 10.607/2002",
+        "Lei nº 14.759/2023 (20 de novembro)",
+        "Lei nº 9.093/1995 (feriados religiosos definidos por lei municipal)"
+      ],
+      "feriados_fixos": [
+        { "dia": 1, "mes": 1, "nome": "Confraternização Universal" },
+        { "dia": 21, "mes": 4, "nome": "Tiradentes" },
+        { "dia": 1, "mes": 5, "nome": "Dia do Trabalho" },
+        { "dia": 7, "mes": 9, "nome": "Independência do Brasil" },
+        { "dia": 12, "mes": 10, "nome": "Nossa Senhora Aparecida" },
+        { "dia": 2, "mes": 11, "nome": "Finados" },
+        { "dia": 15, "mes": 11, "nome": "Proclamação da República" },
+        { "dia": 20, "mes": 11, "nome": "Dia Nacional de Zumbi e da Consciência Negra" },
+        { "dia": 25, "mes": 12, "nome": "Natal" }
+      ],
+      "datas_moveis_relativas_a_pascoa": [
+        { "deslocamento_dias": -48, "nome": "Carnaval (segunda-feira)", "tipo": "ponto_facultativo" },
+        { "deslocamento_dias": -47, "nome": "Carnaval (terça-feira)", "tipo": "ponto_facultativo" },
+        { "deslocamento_dias": -2, "nome": "Sexta-feira da Paixão", "tipo": "feriado_religioso_municipal_usual" },
+        { "deslocamento_dias": 60, "nome": "Corpus Christi", "tipo": "ponto_facultativo" }
+      ],
+      "observacoes": [
+        "A V1 não modela feriados estaduais e municipais da cidade escolhida.",
+        "Decisão de jogo pendente: se Carnaval, Sexta-feira da Paixão e Corpus Christi serão tratados como dias não úteis."
+      ]
+    }
+  ]
+}

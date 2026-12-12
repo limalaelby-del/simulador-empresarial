@@ -1,0 +1,57 @@
+{
+  "tabela": "irrf",
+  "status": "A VALIDAR",
+  "descricao": "Imposto de Renda Retido na Fonte sobre rendimentos do trabalho (salário e pró-labore), com a redução criada pela Lei nº 15.270/2025.",
+  "convencoes": {
+    "valores_monetarios": "string decimal em reais",
+    "aliquotas": "string decimal em percentual"
+  },
+  "vigencias": [
+    {
+      "inicio": "2026-01-01",
+      "fim": null,
+      "fonte": [
+        "Lei nº 7.713/1988 e Lei nº 9.250/1995 (base de cálculo e deduções)",
+        "Lei nº 15.191/2025 (tabela progressiva mensal vigente desde maio de 2025)",
+        "Lei nº 15.270/2025 (redução do imposto para rendimentos até R$ 7.350,00 a partir de janeiro de 2026)"
+      ],
+      "base_de_calculo": {
+        "descricao": "Rendimento tributável menos deduções legais (INSS retido, dependentes, pensão alimentícia judicial) OU menos o desconto simplificado, o que for mais vantajoso ao contribuinte.",
+        "deducao_por_dependente": "189.59",
+        "desconto_simplificado_mensal": "607.20"
+      },
+      "tabela_progressiva_mensal": [
+        { "ate": "2428.80", "aliquota": "0", "parcela_a_deduzir": "0.00" },
+        { "ate": "2826.65", "aliquota": "7.5", "parcela_a_deduzir": "182.16" },
+        { "ate": "3751.05", "aliquota": "15", "parcela_a_deduzir": "394.16" },
+        { "ate": "4664.68", "aliquota": "22.5", "parcela_a_deduzir": "675.49" },
+        { "ate": null, "aliquota": "27.5", "parcela_a_deduzir": "908.73" }
+      ],
+      "reducao_lei_15270": {
+        "base_da_reducao": "rendimentos_tributaveis_mensais",
+        "observacao_base": "A VALIDAR: confirmar se a faixa da redução é aferida sobre o rendimento tributável bruto do mês (e não sobre a base após deduções).",
+        "faixas": [
+          {
+            "ate": "5000.00",
+            "tipo": "fixa",
+            "reducao_maxima": "312.89",
+            "observacao": "Redução limitada ao imposto calculado; o imposto resultante nunca é negativo."
+          },
+          {
+            "ate": "7350.00",
+            "tipo": "linear",
+            "formula": "reducao = constante - (coeficiente x rendimentos_tributaveis)",
+            "constante": "978.62",
+            "coeficiente": "0.133145"
+          }
+        ],
+        "acima_do_limite": "sem redução"
+      },
+      "decimo_terceiro": {
+        "tributacao": "exclusiva_na_fonte",
+        "descricao": "Tributado separadamente dos demais rendimentos do mês, no pagamento da parcela final.",
+        "reducao_lei_15270_aplicavel": "A VALIDAR"
+      }
+    }
+  ]
+}
