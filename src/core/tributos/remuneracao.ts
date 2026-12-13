@@ -10,6 +10,7 @@ import { aplicarPercentual, decimalParaFracao, dividirArredondando, type Centavo
 export interface RegrasFaltas {
   falta_injustificada: { desconto_dias: number; perde_repouso_da_semana: boolean };
   atestado_medico: { empresa_paga_primeiros_dias: number };
+  atrasos: { tolerancia_minutos_diarios: number };
 }
 
 export interface RegrasDisciplina {

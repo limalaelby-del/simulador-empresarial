@@ -67,7 +67,7 @@ describe('save com empresa', () => {
     if (r.ok) {
       const e = r.estado.empresa!;
       expect(r.estado.versaoSave).toBe(VERSAO_SAVE_ATUAL);
-      expect(e.rh).toEqual({ vagas: [], candidatos: [], funcionarios: [], folhas: [], desligamentos: [], proximoId: 1 });
+      expect(e.rh).toEqual({ vagas: [], candidatos: [], funcionarios: [], folhas: [], desligamentos: [], proximoId: 1, horasExtrasPorDia: 0, decimos: [], valesTransporte: [] });
       expect(e.comercial).toMatchObject({ reputacao: 50, oportunidades: [], projetos: [], notas: [], proximaOportunidadeEm: '2026-03-15' });
       expect(e.fiscal.map((a) => [a.competencia, a.receita, a.das])).toEqual([
         ['2026-01', 0, 0],
@@ -87,6 +87,60 @@ describe('save com empresa', () => {
       expect(r.estado.versaoSave).toBe(VERSAO_SAVE_ATUAL);
       expect(r.estado.empresa!.rh.desligamentos).toEqual([]);
     }
+  });
+
+  it('migra o save da versão 5: funcionários sem experiência, férias nem ocorrências; aviso em curso é da empresa', () => {
+    const atual = estadoComEmpresa(3);
+    const antigo = {
+      id: 7,
+      nome: 'Rui Costa',
+      nivel: 'junior',
+      cargo: 'Dev',
+      salario: 350000,
+      admissao: '2026-01-05',
+      estacao: 0,
+      visual: 1,
+      tecnica: 50,
+      comportamento: 50,
+      diasTrabalhados: 10,
+      aviso: { comunicadoEm: '2026-02-02', ultimoDia: '2026-03-04', diasIndenizados: 0 },
+    };
+    const { horasExtrasPorDia: _h, decimos: _d, valesTransporte: _v, ...rhV5 } = atual.empresa!.rh;
+    const v5 = { ...atual, versaoSave: 5, empresa: { ...atual.empresa!, rh: { ...rhV5, funcionarios: [antigo] } } };
+    const r = carregarSave(JSON.stringify(v5));
+    expect(r.ok).toBe(true);
+    if (r.ok) {
+      const rh = r.estado.empresa!.rh;
+      expect(rh).toMatchObject({ horasExtrasPorDia: 0, decimos: [], valesTransporte: [] });
+      expect(rh.funcionarios[0]).toEqual({
+        ...antigo,
+        aviso: { ...antigo.aviso, modalidade: 'sem_justa_causa' },
+        experiencia: null,
+        ferias: [],
+        ocorrencias: [],
+        minutosExtras: 0,
+        propostaExterna: null,
+        semPropostaAte: null,
+        semAcordoAte: null,
+      });
+    }
+  });
+
+  it('rejeita ocorrência ou férias inválidas', () => {
+    const { empresa } = processarPeriodo(estadoComEmpresa(3).empresa!, '2026-01-01', '2026-01-10', contexto);
+    const f = {
+      id: 7, nome: 'Rui', nivel: 'junior', cargo: 'Dev', salario: 350000, admissao: '2026-01-05', estacao: 0, visual: 1,
+      tecnica: 50, comportamento: 50, diasTrabalhados: 1, experiencia: null, ferias: [], ocorrencias: [], minutosExtras: 0,
+      propostaExterna: null, semPropostaAte: null, semAcordoAte: null,
+    };
+    const com = (x: object) => serializarSave({ ...estadoComEmpresa(3), empresa: { ...empresa, rh: { ...empresa.rh, funcionarios: [{ ...f, ...x }] } } } as never);
+    expect(carregarSave(com({})).ok).toBe(true);
+    expect(carregarSave(com({ ocorrencias: [{ id: 1, tipo: 'sumiu', data: '2026-01-06' }] }))).toEqual({ ok: false, erro: 'ocorrência inválida' });
+    expect(carregarSave(com({ ferias: [{ id: 1, periodo: 0, inicio: '2027-02-01', dias: 30, abono: 0, diasEmDobro: 0, pagamento: '2027-01-29', recibo: {} }] }))).toEqual({
+      ok: false,
+      erro: 'recibo de férias inválido',
+    });
+    expect(carregarSave(com({ experiencia: { termino: 'ontem', prorrogacao: null, encerrarNoTermino: false } }))).toEqual({ ok: false, erro: 'contrato de experiência inválido' });
   });
 
   it('salva e carrega a empresa com extrato e contas', () => {

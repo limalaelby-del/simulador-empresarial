@@ -276,6 +276,14 @@ describe('equipe e folha', () => {
     tecnica: 60,
     comportamento: 50,
     diasTrabalhados: 0,
+    experiencia: null,
+    ferias: [],
+    ocorrencias: [],
+    minutosExtras: 0,
+    propostaExterna: null,
+    // Ganha abaixo do valor de mercado (R$ 6.700): sem isso, pode receber proposta de fora no meio do teste.
+    semPropostaAte: '2099-12-31',
+    semAcordoAte: null,
   };
   const comAna = (): EstadoEmpresa => {
     const e = abrir();
@@ -378,7 +386,7 @@ describe('equipe e folha', () => {
     it('aviso trabalhado: trabalha 30 dias com produção menor e sai no dia seguinte ao último', () => {
       const { empresa, resultado } = desligarFuncionario(ate10deMarco(), 99, 'sem_justa_causa', 'trabalhado', '2026-03-10', contexto);
       expect(resultado).toEqual({ tipo: 'cumprindo_aviso', ultimoDia: '2026-04-09' });
-      expect(empresa.rh.funcionarios[0]!.aviso).toEqual({ comunicadoEm: '2026-03-10', ultimoDia: '2026-04-09', diasIndenizados: 0 });
+      expect(empresa.rh.funcionarios[0]!.aviso).toEqual({ comunicadoEm: '2026-03-10', ultimoDia: '2026-04-09', diasIndenizados: 0, modalidade: 'sem_justa_causa' });
       expect(capacidadeDiaria(empresa, contexto)).toBe(300 + Math.round(315 * 0.76));
       expect(() => desligarFuncionario(empresa, 99, 'sem_justa_causa', 'indenizado', '2026-03-11', contexto)).toThrow(/aviso/);
 

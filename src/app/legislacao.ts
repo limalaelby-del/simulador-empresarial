@@ -58,6 +58,7 @@ export function carregarLegislacao(): Legislacao {
       simples: todas.simples_nacional as TabelaLegal<VigenciaSimples>,
       fgts: todas.fgts as TabelaLegal<VigenciaFgts>,
       clt: todas.clt as TabelaLegal<VigenciaClt>,
+      jornada: todas.jornada as TabelaLegal<VigenciaJornada>,
     },
     todas,
   };

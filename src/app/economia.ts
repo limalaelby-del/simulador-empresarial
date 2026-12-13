@@ -29,6 +29,7 @@ export function validarEconomia(economia: Economia): Economia {
   for (const c of economia.cidades) {
     valor(c.aluguel_m2, `cidade ${c.id}`);
     valor(c.condominio_iptu_m2, `cidade ${c.id}`);
+    valor(c.tarifa_transporte, `cidade ${c.id}: tarifa de transporte`);
   }
   for (const d of economia.despesas) {
     if (d.calculo === 'fixo') valor(d.valor, `despesa ${d.id}`);
@@ -109,6 +110,32 @@ function problemasDoRecrutamento(r: ConfigRecrutamento, valor: (texto: unknown, 
   if (listas.some((l) => l.length === 0)) problemas.push('listas de candidatos vazias');
   const maxCompetencias = Math.max(...r.niveis.map((n) => n.competencias[1]));
   if (r.competencias_tecnicas.length < maxCompetencias) problemas.push('competências técnicas insuficientes');
+  problemas.push(...problemasDoPessoal(r.pessoal));
+  return problemas;
+}
+
+function ehChance(texto: unknown): boolean {
+  const n = Number(texto);
+  return typeof texto === 'string' && Number.isFinite(n) && n >= 0 && n <= 1;
+}
+
+function problemasDoPessoal(p: ConfigRecrutamento['pessoal']): string[] {
+  const problemas: string[] = [];
+  if (!p) return ['bloco "pessoal" ausente em recrutamento.json'];
+  if (!Number.isInteger(p.experiencia.dias) || p.experiencia.dias < 1 || !Number.isInteger(p.experiencia.prorrogacao_dias) || p.experiencia.prorrogacao_dias < 0) {
+    problemas.push('prazos da experiência inválidos');
+  }
+  const o = p.ocorrencias;
+  if (![...o.chance_falta, ...o.chance_atraso, o.chance_atestado].every(ehChance)) problemas.push('chances de ocorrência inválidas');
+  if (!ehFaixa(o.atraso_minutos, false) || !ehFaixa(o.atestado_dias, false) || o.atestado_dias[0] < 1) problemas.push('faixas de ocorrência inválidas');
+  if (!ehChance(p.efeito_medida.advertencia) || !ehChance(p.efeito_medida.suspensao)) problemas.push('efeito das medidas inválido');
+  if (!p.horas_extras.opcoes_minutos.includes(0) || p.horas_extras.opcoes_minutos.some((m) => !Number.isInteger(m) || m < 0)) problemas.push('opções de hora extra inválidas');
+  if (!ehChance(p.horas_extras.rendimento)) problemas.push('rendimento da hora extra inválido');
+  if (p.suspensao_opcoes_dias.length === 0 || p.suspensao_opcoes_dias.some((d) => !Number.isInteger(d) || d < 1)) problemas.push('opções de suspensão inválidas');
+  const e = p.proposta_externa;
+  if (!ehChance(e.chance_por_dia) || !e.valor_de_mercado.every((x) => Number(x) >= 0) || !ehFaixa(e.aumento_oferecido, true) || Number(e.aumento_oferecido[0]) <= 1) problemas.push('propostas externas inválidas');
+  if (!(e.prazo_resposta_dias >= 1) || !(e.carencia_dias >= 1)) problemas.push('prazos das propostas externas inválidos');
+  if (!ehChance(p.acordo.chance_aceite) || !ehChance(p.acordo.chance_aceite_com_proposta) || !(p.acordo.carencia_dias >= 1)) problemas.push('regras do acordo inválidas');
   return problemas;
 }
 

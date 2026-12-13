@@ -10,6 +10,7 @@ import { proximoAleatorio, proximoInteiro, type EstadoRng } from '../rng/rng';
 import type {
   Candidato,
   ConfigRecrutamento,
+  ContratoExperiencia,
   EmpregoAnterior,
   EstadoRh,
   EventoRh,
@@ -32,7 +33,7 @@ export interface ContextoRh {
 }
 
 export function criarRh(): EstadoRh {
-  return { vagas: [], candidatos: [], funcionarios: [], folhas: [], desligamentos: [], proximoId: 1 };
+  return { vagas: [], candidatos: [], funcionarios: [], folhas: [], desligamentos: [], proximoId: 1, horasExtrasPorDia: 0, decimos: [], valesTransporte: [] };
 }
 
 export function nivelPorId(id: string, config: ConfigRecrutamento): NivelCargo {
@@ -75,7 +76,7 @@ function limitar(v: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, v));
 }
 
-function arredondarSalario(valor: number, config: ConfigRecrutamento): Centavos {
+export function arredondarSalario(valor: number, config: ConfigRecrutamento): Centavos {
   const passo = reaisParaCentavos(config.candidato.arredondar_salario_para);
   return Math.max(passo, Math.round(valor / passo) * passo);
 }
@@ -394,6 +395,16 @@ function vagaComLugar(rh: EstadoRh, c: Candidato): Vaga {
   return vaga;
 }
 
+/** Contrato de experiência: 45 dias, prorrogáveis uma vez por mais 45 (o limite legal de 90 está em clt.json). */
+export function contratoDeExperiencia(admissao: DataISO, config: ConfigRecrutamento): ContratoExperiencia {
+  const e = config.pessoal.experiencia;
+  return {
+    termino: somarDias(admissao, e.dias - 1),
+    prorrogacao: e.prorrogacao_dias > 0 ? somarDias(admissao, e.dias + e.prorrogacao_dias - 1) : null,
+    encerrarNoTermino: false,
+  };
+}
+
 function contratar(rh: EstadoRh, c: Candidato, salario: Centavos, data: DataISO, estacao: number, config: ConfigRecrutamento): { rh: EstadoRh; funcionario: Funcionario } {
   const vaga = vagaComLugar(rh, c);
   const funcionario: Funcionario = {
@@ -408,6 +419,13 @@ function contratar(rh: EstadoRh, c: Candidato, salario: Centavos, data: DataISO,
     tecnica: c.tecnica,
     comportamento: c.comportamento,
     diasTrabalhados: 0,
+    experiencia: contratoDeExperiencia(data, config),
+    ferias: [],
+    ocorrencias: [],
+    minutosExtras: 0,
+    propostaExterna: null,
+    semPropostaAte: null,
+    semAcordoAte: null,
   };
   const contratados = vaga.contratados + 1;
   const preenchida = contratados >= vaga.quantidade;
@@ -489,7 +507,7 @@ export function producaoDiaria(f: Funcionario, config: ConfigRecrutamento): numb
   const fatorTecnica = Number(t.fator_tecnica[0]) + Number(t.fator_tecnica[1]) * (f.tecnica / 100);
   const fatorComportamento = Number(t.fator_comportamento[0]) + Number(t.fator_comportamento[1]) * (f.comportamento / 100);
   const adaptacao = f.diasTrabalhados < t.adaptacao_dias ? Number(t.adaptacao_fator) : 1;
-  const aviso = f.aviso ? Number(t.aviso_trabalhado_fator) : 1;
+  const aviso = f.aviso?.modalidade === 'sem_justa_causa' ? Number(t.aviso_trabalhado_fator) : 1;
   return Math.round(nivel.producao_minutos_por_dia * fatorTecnica * fatorComportamento * adaptacao * aviso);
 }
 

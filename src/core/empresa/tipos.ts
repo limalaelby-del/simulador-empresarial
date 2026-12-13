@@ -7,6 +7,7 @@ import type { Centavos } from '../dinheiro/dinheiro';
 import type { DataISO } from '../datas/data';
 import type { TabelaLegal, VigenciaBase } from '../legislacao/tabelas';
 import type { RegraDiaNaoUtil } from '../tempo/calendario';
+import type { VigenciaJornada } from '../trabalho/escala';
 import type { VigenciaInss, VigenciaIrrf, VigenciaSalarioMinimo } from '../tributos/proLabore';
 import type { ApuracaoSimples, VigenciaSimples } from '../tributos/simples';
 import type { ConfigComercial, EstadoComercial, EventoComercial } from '../clientes/tipos';
@@ -21,6 +22,8 @@ export interface Cidade {
   uf: string;
   aluguel_m2: string;
   condominio_iptu_m2: string;
+  /** Passagem de ônibus ou metrô (base do vale-transporte: 2 por dia de expediente). */
+  tarifa_transporte: string;
 }
 
 export interface DespesaFixa {
@@ -99,6 +102,7 @@ export interface LegislacaoEmpresa {
   simples: TabelaLegal<VigenciaSimples>;
   fgts: TabelaLegal<VigenciaFgts>;
   clt: TabelaLegal<VigenciaClt>;
+  jornada: TabelaLegal<VigenciaJornada>;
 }
 
 /** Consultas de calendário que o financeiro usa (implementadas por `Calendario`). */
@@ -107,6 +111,8 @@ export interface CalendarioFinanceiro {
   temExpedienteBancario(data: DataISO): boolean;
   ehDiaDeExpediente(data: DataISO): boolean;
   enesimoDiaUtil(ano: number, mes: number, n: number): DataISO;
+  /** Segunda a sábado, fora dos feriados (o domingo e os feriados são o repouso remunerado). */
+  ehDiaUtilTrabalhista(data: DataISO): boolean;
 }
 
 export interface ContextoEmpresa {
@@ -126,6 +132,7 @@ export type CategoriaLancamento =
   | 'salarios'
   | 'encargos'
   | 'recrutamento'
+  | 'beneficios'
   | 'tributos'
   | 'receita';
 

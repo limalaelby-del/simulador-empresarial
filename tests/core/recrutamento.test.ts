@@ -261,6 +261,13 @@ describe('trabalho do funcionário', () => {
     tecnica: 60,
     comportamento: 50,
     diasTrabalhados: 20,
+    experiencia: null,
+    ferias: [],
+    ocorrencias: [],
+    minutosExtras: 0,
+    propostaExterna: null,
+    semPropostaAte: null,
+    semAcordoAte: null,
     ...parcial,
   });
 

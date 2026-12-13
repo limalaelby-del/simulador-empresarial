@@ -13,19 +13,40 @@
     "observacao_tolerancia": "Quem pede mais que salário oferecido × 1,15 nem se candidata: vaga mal paga atrai menos gente e gente mais fraca."
   },
   "candidato": {
-    "disponivel_dias": [7, 14],
-    "idade_inicio_carreira": [19, 24],
-    "nivel_vizinho": { "abaixo": 20, "acima": 10 },
+    "disponivel_dias": [
+      7,
+      14
+    ],
+    "idade_inicio_carreira": [
+      19,
+      24
+    ],
+    "nivel_vizinho": {
+      "abaixo": 20,
+      "acima": 10
+    },
     "ruido_tecnica": 15,
-    "pretensao_por_tecnica": ["0.85", "0.30"],
-    "pretensao_minima": ["0.88", "0.97"],
+    "pretensao_por_tecnica": [
+      "0.85",
+      "0.30"
+    ],
+    "pretensao_minima": [
+      "0.88",
+      "0.97"
+    ],
     "interesse_baixo": 40,
     "contraproposta_faixa": "0.90",
     "arredondar_salario_para": "100.00"
   },
   "trabalho": {
-    "fator_tecnica": ["0.75", "0.50"],
-    "fator_comportamento": ["0.90", "0.20"],
+    "fator_tecnica": [
+      "0.75",
+      "0.50"
+    ],
+    "fator_comportamento": [
+      "0.90",
+      "0.20"
+    ],
     "adaptacao_dias": 10,
     "adaptacao_fator": "0.60",
     "aviso_trabalhado_fator": "0.76",
@@ -35,65 +56,186 @@
     {
       "id": "junior",
       "nome": "Júnior",
-      "experiencia_anos": [0, 2],
-      "empregos_anteriores": [0, 1],
+      "experiencia_anos": [
+        0,
+        2
+      ],
+      "empregos_anteriores": [
+        0,
+        1
+      ],
       "salario_mercado": "3500.00",
       "producao_minutos_por_dia": 180,
       "tecnica_base": 40,
-      "competencias": [2, 3]
+      "competencias": [
+        2,
+        3
+      ]
     },
     {
       "id": "pleno",
       "nome": "Pleno",
-      "experiencia_anos": [3, 6],
-      "empregos_anteriores": [1, 3],
+      "experiencia_anos": [
+        3,
+        6
+      ],
+      "empregos_anteriores": [
+        1,
+        3
+      ],
       "salario_mercado": "6500.00",
       "producao_minutos_por_dia": 300,
       "tecnica_base": 58,
-      "competencias": [3, 5]
+      "competencias": [
+        3,
+        5
+      ]
     },
     {
       "id": "senior",
       "nome": "Sênior",
-      "experiencia_anos": [7, 15],
-      "empregos_anteriores": [2, 4],
+      "experiencia_anos": [
+        7,
+        15
+      ],
+      "empregos_anteriores": [
+        2,
+        4
+      ],
       "salario_mercado": "11000.00",
       "producao_minutos_por_dia": 390,
       "tecnica_base": 72,
-      "competencias": [4, 6]
+      "competencias": [
+        4,
+        6
+      ]
     }
   ],
   "nomes": {
     "primeiros": [
-      "Ana", "Bruno", "Camila", "Diego", "Eduarda", "Felipe", "Gabriela", "Henrique", "Isabela", "João",
-      "Karina", "Lucas", "Mariana", "Nicolas", "Olívia", "Pedro", "Rafaela", "Samuel", "Talita", "Vinícius",
-      "Yasmin", "Thiago", "Letícia", "Matheus", "Bianca", "Renan", "Juliana", "Caio", "Patrícia", "André"
+      "Ana",
+      "Bruno",
+      "Camila",
+      "Diego",
+      "Eduarda",
+      "Felipe",
+      "Gabriela",
+      "Henrique",
+      "Isabela",
+      "João",
+      "Karina",
+      "Lucas",
+      "Mariana",
+      "Nicolas",
+      "Olívia",
+      "Pedro",
+      "Rafaela",
+      "Samuel",
+      "Talita",
+      "Vinícius",
+      "Yasmin",
+      "Thiago",
+      "Letícia",
+      "Matheus",
+      "Bianca",
+      "Renan",
+      "Juliana",
+      "Caio",
+      "Patrícia",
+      "André"
     ],
     "sobrenomes": [
-      "Silva", "Santos", "Oliveira", "Souza", "Lima", "Pereira", "Ferreira", "Costa", "Rodrigues", "Almeida",
-      "Nascimento", "Carvalho", "Araújo", "Ribeiro", "Barbosa", "Rocha", "Moreira", "Teixeira", "Mendes", "Cardoso"
+      "Silva",
+      "Santos",
+      "Oliveira",
+      "Souza",
+      "Lima",
+      "Pereira",
+      "Ferreira",
+      "Costa",
+      "Rodrigues",
+      "Almeida",
+      "Nascimento",
+      "Carvalho",
+      "Araújo",
+      "Ribeiro",
+      "Barbosa",
+      "Rocha",
+      "Moreira",
+      "Teixeira",
+      "Mendes",
+      "Cardoso"
     ]
   },
   "formacoes": [
-    { "nome": "Ensino técnico em Informática", "anos": 2 },
-    { "nome": "Tecnólogo em Análise e Desenvolvimento de Sistemas", "anos": 3 },
-    { "nome": "Bacharelado em Sistemas de Informação", "anos": 4 },
-    { "nome": "Bacharelado em Ciência da Computação", "anos": 4 },
-    { "nome": "Engenharia de Software", "anos": 5 },
-    { "nome": "Autodidata, com cursos livres", "anos": 1 }
+    {
+      "nome": "Ensino técnico em Informática",
+      "anos": 2
+    },
+    {
+      "nome": "Tecnólogo em Análise e Desenvolvimento de Sistemas",
+      "anos": 3
+    },
+    {
+      "nome": "Bacharelado em Sistemas de Informação",
+      "anos": 4
+    },
+    {
+      "nome": "Bacharelado em Ciência da Computação",
+      "anos": 4
+    },
+    {
+      "nome": "Engenharia de Software",
+      "anos": 5
+    },
+    {
+      "nome": "Autodidata, com cursos livres",
+      "anos": 1
+    }
   ],
   "empresas_anteriores": [
-    "Nuvem Azul Tecnologia", "Código Certo Sistemas", "Bit a Bit Software", "Rede Sul Informática", "Alfa Dados",
-    "Cactus Labs", "Ponte Digital", "Trilha Sistemas", "Farol Software House", "Mandacaru Tech",
-    "Agência Pixelada", "Grupo Varejo Bom Preço", "Cooperativa de Crédito Horizonte", "Prefeitura de Vila Serena"
+    "Nuvem Azul Tecnologia",
+    "Código Certo Sistemas",
+    "Bit a Bit Software",
+    "Rede Sul Informática",
+    "Alfa Dados",
+    "Cactus Labs",
+    "Ponte Digital",
+    "Trilha Sistemas",
+    "Farol Software House",
+    "Mandacaru Tech",
+    "Agência Pixelada",
+    "Grupo Varejo Bom Preço",
+    "Cooperativa de Crédito Horizonte",
+    "Prefeitura de Vila Serena"
   ],
   "competencias_tecnicas": [
-    "JavaScript", "TypeScript", "React", "Node.js", "Python", "Java", "PHP", "SQL", "Flutter", "Kotlin",
-    "Testes automatizados", "Git", "Docker", "Nuvem (AWS)", "UX básico", "APIs REST"
+    "JavaScript",
+    "TypeScript",
+    "React",
+    "Node.js",
+    "Python",
+    "Java",
+    "PHP",
+    "SQL",
+    "Flutter",
+    "Kotlin",
+    "Testes automatizados",
+    "Git",
+    "Docker",
+    "Nuvem (AWS)",
+    "UX básico",
+    "APIs REST"
   ],
   "competencias_comportamentais": [
-    "comunicação clara", "trabalho em equipe", "organização", "proatividade", "paciência com clientes",
-    "calma sob pressão", "vontade de aprender", "liderança"
+    "comunicação clara",
+    "trabalho em equipe",
+    "organização",
+    "proatividade",
+    "paciência com clientes",
+    "calma sob pressão",
+    "vontade de aprender",
+    "liderança"
   ],
   "perguntas": [
     {
@@ -194,7 +336,77 @@
   ],
   "entrevista": {
     "perguntas_por_entrevista": 3,
-    "faixas": { "fraco_ate": 44, "medio_ate": 69 },
+    "faixas": {
+      "fraco_ate": 44,
+      "medio_ate": 69
+    },
     "ruido_avaliacao": 8
+  },
+  "pessoal": {
+    "descricao": "Equilíbrio do dia a dia da equipe (etapa 5). Valores de jogo, não legais: os limites legais ficam em data/legislacao/clt.json.",
+    "experiencia": {
+      "dias": 45,
+      "prorrogacao_dias": 45
+    },
+    "ocorrencias": {
+      "chance_falta": [
+        "0.012",
+        "0.001"
+      ],
+      "chance_atraso": [
+        "0.030",
+        "0.003"
+      ],
+      "atraso_minutos": [
+        15,
+        50
+      ],
+      "chance_atestado": "0.004",
+      "atestado_dias": [
+        1,
+        3
+      ],
+      "observacao": "Chances por dia de expediente, do comportamento 0 ao 100 (interpolação linear). Advertência e suspensão reduzem as chances seguintes pelo fator abaixo."
+    },
+    "efeito_medida": {
+      "advertencia": "0.8",
+      "suspensao": "0.6"
+    },
+    "horas_extras": {
+      "opcoes_minutos": [
+        0,
+        30,
+        60,
+        90,
+        120
+      ],
+      "rendimento": "0.8",
+      "observacao": "Rendimento: cada minuto extra produz 80% de um minuto normal (cansaço)."
+    },
+    "suspensao_opcoes_dias": [
+      1,
+      2,
+      3,
+      5
+    ],
+    "proposta_externa": {
+      "chance_por_dia": "0.008",
+      "valor_de_mercado": [
+        "0.85",
+        "0.30"
+      ],
+      "aumento_oferecido": [
+        "1.08",
+        "1.20"
+      ],
+      "prazo_resposta_dias": 5,
+      "carencia_dias": 90,
+      "observacao": "Quem ganha menos que o valor de mercado (salário de mercado do nível × (0,85 + 0,30 × técnica/100)) pode receber proposta de outra empresa."
+    },
+    "acordo": {
+      "chance_aceite": "0.35",
+      "chance_aceite_com_proposta": "0.9",
+      "carencia_dias": 30
+    }
   }
 }

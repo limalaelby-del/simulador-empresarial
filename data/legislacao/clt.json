@@ -318,7 +318,12 @@
           "fonte": "Lei nº 8.213/1991, art. 60, § 3º; CLT, art. 473"
         },
         "repouso_semanal": "domingo",
-        "observacao": "Faltas justificadas por atestado não descontam e não contam para as férias. A VALIDAR: perda do feriado da semana junto com o repouso."
+        "observacao": "Faltas justificadas por atestado não descontam e não contam para as férias. A VALIDAR: perda do feriado da semana junto com o repouso.",
+        "atrasos": {
+          "tolerancia_minutos_diarios": 10,
+          "regra": "atraso acima da tolerância é descontado por inteiro",
+          "fonte": "CLT, art. 58, § 1º; Súmula 366 do TST"
+        }
       },
       "disciplina": {
         "medidas": [

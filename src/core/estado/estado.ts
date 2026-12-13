@@ -8,7 +8,7 @@ import type { EstadoEmpresa } from '../empresa/tipos';
 import { criarEstadoRng, type EstadoRng } from '../rng/rng';
 import type { EstadoTempo } from '../tempo/relogio';
 
-export const VERSAO_SAVE_ATUAL = 5;
+export const VERSAO_SAVE_ATUAL = 6;
 
 export type Direcao = 'cima' | 'baixo' | 'esquerda' | 'direita';
 

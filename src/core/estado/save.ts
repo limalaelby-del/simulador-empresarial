@@ -30,7 +30,51 @@ const MIGRACOES: Record<number, Migracao> = {
     empresa:
       ehObjeto(d.empresa) && ehObjeto(d.empresa.rh) ? { ...d.empresa, rh: { ...d.empresa.rh, desligamentos: [] } } : d.empresa,
   }),
+  5: migrarParaV6,
 };
+
+/**
+ * Versão 6 (etapa 5): férias, ocorrências, horas extras, 13º em parcelas e
+ * vale-transporte. Quem já estava contratado fica como prazo indeterminado
+ * (a experiência só existe para contratações novas) e o aviso em curso era da empresa.
+ */
+function migrarParaV6(d: Record<string, unknown>): Record<string, unknown> {
+  const empresa = d.empresa;
+  if (!ehObjeto(empresa) || !ehObjeto(empresa.rh)) return { ...d, versaoSave: 6 };
+  const rh = empresa.rh;
+  const funcionario = (f: unknown) =>
+    ehObjeto(f)
+      ? {
+          ...f,
+          ...(ehObjeto(f.aviso) ? { aviso: { ...f.aviso, modalidade: 'sem_justa_causa' } } : {}),
+          experiencia: null,
+          ferias: [],
+          ocorrencias: [],
+          minutosExtras: 0,
+          propostaExterna: null,
+          semPropostaAte: null,
+          semAcordoAte: null,
+        }
+      : f;
+  const desligamentos = Array.isArray(rh.desligamentos)
+    ? rh.desligamentos.map((x) => (ehObjeto(x) ? { ...x, funcionario: funcionario(x.funcionario) } : x))
+    : rh.desligamentos;
+  return {
+    ...d,
+    versaoSave: 6,
+    empresa: {
+      ...empresa,
+      rh: {
+        ...rh,
+        funcionarios: Array.isArray(rh.funcionarios) ? rh.funcionarios.map(funcionario) : rh.funcionarios,
+        desligamentos,
+        horasExtrasPorDia: 0,
+        decimos: [],
+        valesTransporte: [],
+      },
+    },
+  };
+}
 
 /** Reputação de quem já tinha empresa antes dos clientes existirem (a mesma de data/economia/comercial.json). */
 const REPUTACAO_DE_SAVES_ANTIGOS = 50;
@@ -172,10 +216,23 @@ function validarRh(rh: unknown): string | null {
       if (!ehObjeto(f.aviso) || !ehData(f.aviso.comunicadoEm) || !ehData(f.aviso.ultimoDia) || !ehCentavos(f.aviso.diasIndenizados)) {
         return 'aviso-prévio inválido';
       }
+      if (!['sem_justa_causa', 'pedido_de_demissao'].includes(f.aviso.modalidade as string)) return 'aviso-prévio inválido';
     }
+    const problema = validarContratoDoFuncionario(f);
+    if (problema) return problema;
+  }
+  if (!ehCentavos(rh.horasExtrasPorDia) || rh.horasExtrasPorDia < 0) return 'horas extras inválidas';
+  if (!Array.isArray(rh.decimos) || !Array.isArray(rh.valesTransporte)) return 'registros de RH inválidos';
+  for (const p of rh.decimos) {
+    if (!ehObjeto(p) || !ehCentavos(p.ano) || (p.parcela !== 1 && p.parcela !== 2) || !Array.isArray(p.itens)) return 'parcela do 13º inválida';
+    for (const i of p.itens) if (!ehObjeto(i) || !ehCentavos(i.funcionarioId) || !ehCentavos(i.bruto) || !ehCentavos(i.liquido)) return 'parcela do 13º inválida';
+  }
+  for (const v of rh.valesTransporte) {
+    if (!ehObjeto(v) || typeof v.competencia !== 'string' || !COMPETENCIA.test(v.competencia) || !Array.isArray(v.itens)) return 'vale-transporte inválido';
+    for (const i of v.itens) if (!ehObjeto(i) || !ehCentavos(i.funcionarioId) || !ehCentavos(i.valor)) return 'vale-transporte inválido';
   }
   for (const d of rh.desligamentos) {
-    if (!ehObjeto(d) || !ehObjeto(d.funcionario) || !ehData(d.comunicadoEm) || !['sem_justa_causa', 'justa_causa'].includes(d.modalidade as string)) {
+    if (!ehObjeto(d) || !ehObjeto(d.funcionario) || !ehData(d.comunicadoEm) || !MODALIDADES.includes(d.modalidade as string)) {
       return 'desligamento inválido';
     }
     const c = d.calculo;
@@ -187,6 +244,45 @@ function validarRh(rh: unknown): string | null {
     if (!ehObjeto(folha) || typeof folha.competencia !== 'string' || !Array.isArray(folha.itens)) return 'folha inválida';
     for (const i of folha.itens) if (!ehObjeto(i) || !ehCentavos(i.bruto) || !ehCentavos(i.liquido) || !ehCentavos(i.fgts)) return 'folha inválida';
   }
+  return null;
+}
+
+const MODALIDADES = [
+  'sem_justa_causa',
+  'justa_causa',
+  'pedido_de_demissao',
+  'acordo_entre_as_partes',
+  'termino_contrato_prazo_determinado',
+  'rescisao_antecipada_experiencia',
+];
+
+const TIPOS_OCORRENCIA = ['falta', 'atraso', 'atestado', 'advertencia', 'suspensao'];
+
+/** Experiência, férias, ocorrências e propostas do funcionário (versão 6). */
+function validarContratoDoFuncionario(f: Record<string, unknown>): string | null {
+  const e = f.experiencia;
+  if (e !== null) {
+    if (!ehObjeto(e) || !ehData(e.termino) || (e.prorrogacao !== null && !ehData(e.prorrogacao)) || typeof e.encerrarNoTermino !== 'boolean') {
+      return 'contrato de experiência inválido';
+    }
+  }
+  if (!Array.isArray(f.ferias) || !Array.isArray(f.ocorrencias)) return 'funcionário inválido';
+  for (const x of f.ferias) {
+    if (!ehObjeto(x) || !ehCentavos(x.id) || !ehCentavos(x.periodo) || !ehData(x.inicio) || !ehData(x.pagamento)) return 'férias inválidas';
+    if (!ehCentavos(x.dias) || !ehCentavos(x.abono) || !ehCentavos(x.diasEmDobro) || !ehObjeto(x.recibo)) return 'férias inválidas';
+    const r = x.recibo;
+    for (const campo of ['ferias', 'terco', 'dobra', 'abono', 'tercoAbono', 'bruto', 'baseInss', 'inss', 'irrf', 'liquido', 'fgts']) {
+      if (!ehCentavos(r[campo])) return 'recibo de férias inválido';
+    }
+  }
+  for (const o of f.ocorrencias) {
+    if (!ehObjeto(o) || !ehCentavos(o.id) || !TIPOS_OCORRENCIA.includes(o.tipo as string) || !ehData(o.data)) return 'ocorrência inválida';
+    if (o.medida !== undefined && !['advertencia', 'suspensao', 'relevada'].includes(o.medida as string)) return 'ocorrência inválida';
+  }
+  if (!ehCentavos(f.minutosExtras) || f.minutosExtras < 0) return 'horas extras inválidas';
+  const p = f.propostaExterna;
+  if (p !== null && (!ehObjeto(p) || !ehCentavos(p.salario) || !ehData(p.respostaAte) || !ehData(p.recebidaEm))) return 'proposta externa inválida';
+  for (const campo of ['semPropostaAte', 'semAcordoAte']) if (f[campo] !== null && !ehData(f[campo])) return 'funcionário inválido';
   return null;
 }
 
