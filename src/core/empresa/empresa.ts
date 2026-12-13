@@ -562,4 +562,4 @@ export {
   type SimulacaoDesligamento,
   type SimulacaoFerias,
 } from './pessoal';
-export { calcularFolha, custoValeTransporte, decimoPagoDe, fgtsDoContrato } from './folhaEmpresa';
+export { calcularFolha, custoMensalDeHorasExtras, custoValeTransporte, decimoPagoDe, fgtsDoContrato } from './folhaEmpresa';

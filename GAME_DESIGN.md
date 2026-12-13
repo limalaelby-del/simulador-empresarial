@@ -132,6 +132,7 @@ FASE 9: IA dos NPCs e eventos dinâmicos.
 FASE 10: Testes, otimização e acabamento (arte final).
 Nota (D-027): uma versão simples de clientes e projetos, com o dono trabalhando neles, foi antecipada para a fase 3 a pedido, para a empresa poder faturar antes de contratar. A fase 7 completa o restante (fornecedores, contratos maiores, inadimplência, operações comerciais).
 Nota (D-032): a fase 4 trouxe uma folha mensal básica (bruto, INSS, IRRF, líquido, FGTS e o custo real com provisões), antecipada da fase 5 para que contratar tenha custo realista. A fase 5 completa férias, 13º, demissões e o restante da legislação trabalhista. Nota (D-041): o desligamento sem justa causa (aviso indenizado ou trabalhado) também foi antecipado, a pedido; a justa causa aparece, mas só fica disponível quando houver registro de faltas graves.
+Nota (D-042 a D-047): a fase 5 completou a legislação trabalhista do jogo: experiência, férias (com abono, fracionamento e dobra), 13º em duas parcelas, faltas e atrasos com punições (e a justa causa por desídia), horas extras com DSR, vale-transporte, pedido de demissão, acordo do art. 484-A e propostas de outras empresas para quem ganha abaixo do mercado.
 Trabalhe UMA fase por vez. Só avance quando eu disser.
 
 ## 15. PRIMEIRA MISSÃO (FASE 1)

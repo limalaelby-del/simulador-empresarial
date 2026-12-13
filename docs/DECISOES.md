@@ -437,3 +437,142 @@ Registro das decisões importantes do projeto: o que foi decidido, por quê e o 
 - **Fator R:** saldo de salário, 13º e FGTS da rescisão contam como folha; aviso indenizado, férias indenizadas e multa não (A VALIDAR).
 - **Save versão 5:** o RH ganha `desligamentos` (o termo de cada rescisão) e o funcionário ganha `aviso` enquanto cumpre aviso trabalhado. A migração 4 → 5 cria a lista vazia.
 - **Fora por enquanto:** pedido de demissão, acordo (art. 484-A), término de contrato de experiência, faltas e medidas disciplinares (que tornariam a justa causa possível).
+
+## D-042 · Contrato de experiência
+**Etapa 5 · Proposta**
+
+- Todo contratado começa com 45 dias de experiência, prorrogáveis por mais 45 (`recrutamento.json`, `pessoal.experiencia`). Um teste confere que a soma não passa dos 90 dias do art. 445 (`clt.json`).
+- No fim dos primeiros 45 dias, o contrato é prorrogado sozinho; no fim da prorrogação, vira prazo indeterminado. O jogador é avisado em cada passo.
+- **Durante a experiência, "Desligar…" mostra:**
+  - **encerrar agora:** sai no dia, sem aviso, com a indenização do art. 479 (metade do salário dos dias que faltavam) e a multa de 40% do FGTS;
+  - **não continuar depois do término:** trabalha até o fim e sai sem aviso e sem multa (verba `termino_contrato_prazo_determinado`). Dá para mudar de ideia até lá;
+  - **justa causa**, com as mesmas regras de sempre.
+- A dispensa sem justa causa com aviso não é oferecida na experiência: o contrato tem prazo e a forma de encerrar antes é a do art. 479.
+- **Fora:** o pedido de demissão do empregado na experiência (art. 480, em que ele indeniza a empresa).
+
+## D-043 · Férias
+**Etapa 5 · Proposta**
+
+- **Na aba Equipe → Férias**, o jogador escolhe o período aquisitivo, o início, os dias de descanso e os dias vendidos. O recibo aparece na hora.
+- **Validação** (`validarProgramacaoDeFerias`, regras em `clt.json`):
+  - período aquisitivo completo;
+  - aviso de 30 dias;
+  - início num dia de expediente e fora dos 2 dias antes de domingo ou feriado;
+  - até 3 partes: uma com 14 dias ou mais, as outras com 5 ou mais. Nenhuma sobra pode ficar menor que 5;
+  - abono de até 1/3 do direito;
+  - direito reduzido pelas faltas sem justificativa (tabela do art. 130).
+- **Recibo:**
+  - férias + 1/3;
+  - abono + 1/3, sem INSS, IRRF nem FGTS;
+  - dias de gozo depois do fim do período concessivo recebem a dobra (art. 137): remuneração + 1/3 desses dias outra vez;
+  - INSS e IRRF calculados no recibo;
+  - FGTS de 8% sobre férias + 1/3 (+ dobra).
+- **Pagamento:** a conta "Férias de X" vence 2 dias antes do início e é antecipada se o dia não tiver banco. Férias não pagas ainda podem ser desmarcadas.
+- **Na folha do mês:**
+  - o salário é pago pelos dias fora das férias (no máximo 30);
+  - o INSS do mês incide sobre a soma (salário + férias + 1/3), descontado o que o recibo já reteve (A VALIDAR);
+  - o FGTS das férias vai na guia do mês; o INSS e o IRRF, no DARF.
+- **Fator R:** férias, terço e dobra contam como folha; o abono não.
+- **Na rescisão:**
+  - as férias vencidas consideram as faltas e os dias já usados em cada período;
+  - as vencidas fora do prazo saem em dobro;
+  - férias marcadas para depois do último dia são desmarcadas e a conta não paga some;
+  - férias pagas e não terminadas bloqueiam o desligamento até acabarem.
+- **Com isso, cai a simplificação do D-041** (vencidas sempre simples).
+
+## D-044 · 13º em duas parcelas
+**Etapa 5 · Proposta**
+
+- **1ª parcela:** metade do 13º esperado no ano (salário × avos até dezembro ÷ 12), sem descontos. Calculada em novembro, vence em 30/11, antecipada se o dia não tiver banco.
+  - A lei fala em metade do salário do mês anterior; para quem entrou no ano, o jogo usa a metade proporcional (A VALIDAR).
+- **2ª parcela:** 13º do ano menos a 1ª. O INSS e o IRRF de todo o 13º saem nela (tributação exclusiva). Vence em 20/12, antecipada se preciso; o DARF do 13º vence no mesmo dia.
+- **Recálculo:** enquanto não foi paga nem venceu, a parcela é recalculada a cada dia (aumento, admissão, desligamento).
+- **FGTS:** o de cada parcela entra na guia do mês em que ela é paga.
+- **Fator R:** as parcelas contam como folha.
+- **Na rescisão:**
+  - o 13º já pago aparece como desconto (`adiantamento_decimo_terceiro_{ano}`);
+  - se o adiantamento passar do que é devido (saída antes de dezembro), a diferença é compensada no acerto, até 1 salário e até o líquido (art. 477, § 5º).
+
+## D-045 · Faltas, atrasos, punições e justa causa
+**Etapa 5 · Proposta**
+
+- **Ocorrências:** em cada dia de expediente, cada funcionário pode faltar, atrasar ou trazer atestado. As chances ficam em `recrutamento.json`:
+  - comportamento baixo aumenta as chances;
+  - advertências e suspensões já aplicadas reduzem as faltas e os atrasos (`efeito_medida`).
+- **Na folha:**
+  - a falta sem justificativa desconta o dia e o domingo da semana (Lei 605/49);
+  - o atraso acima de 10 min no dia é descontado por inteiro (art. 58, § 1º);
+  - o atestado não desconta.
+  - Quem falta, está de atestado, de férias ou suspenso não produz e não aparece na mesa. O atraso tira os minutos da produção do dia.
+- **Punições:** na aba Faltas e atrasos, cada falta ou atraso pode ser advertido, suspenso (1, 2, 3 ou 5 dias, a partir do dia seguinte, sem salário) ou relevado.
+  - A punição precisa vir em até 30 dias (imediatidade: referência de jurisprudência, A VALIDAR).
+  - A suspensão não pode cair nas férias.
+- **Justa causa por desídia (art. 482, e):** só fica disponível quando há uma falta ou atraso depois de uma suspensão, ainda dentro dos 30 dias (gradação das penas). Sem isso, o painel explica o que falta.
+
+## D-046 · Horas extras e vale-transporte
+**Etapa 5 · Proposta**
+
+- **Horas extras:**
+  - o jogador escolhe quanto a equipe faz por dia: 0, 30, 60, 90 ou 120 minutos, no máximo 2 h (art. 59);
+  - a hora extra = salário ÷ (horas semanais × 5) × (1 + adicional de `jornada.json`);
+  - o reflexo no repouso (DSR) = horas extras ÷ dias úteis × domingos e feriados do mês (Súmula 172);
+  - os dias úteis vão de segunda a sábado, por isso o sábado sem expediente conta como útil (A VALIDAR);
+  - cansada, a equipe rende 80% nessas horas (`horas_extras.rendimento`);
+  - quem cumpre aviso dado pela empresa não faz extras;
+  - a aba Equipe mostra a estimativa do mês (`custoMensalDeHorasExtras`): horas + DSR + FGTS.
+- **Vale-transporte:**
+  - a tarifa de cada cidade fica em `cidades.json`;
+  - a empresa compra no 1º dia útil do mês 2 passagens por dia de expediente, para quem já estava na equipe;
+  - o funcionário só opta quando a passagem custa mais que os 6% que seriam descontados (Lei 7.418/85);
+  - o desconto é o menor valor entre o custo e 6% do salário-base do mês;
+  - a conta tem a categoria "Benefícios".
+
+## D-047 · Pedido de demissão, acordo e propostas de fora
+**Etapa 5 · Proposta**
+
+- **Valor de mercado:** cada funcionário tem um valor de mercado = salário de mercado do nível × (0,85 + 0,30 × técnica/100), arredondado em R$ 100.
+- **Propostas de fora:** quem ganha menos que o valor de mercado pode receber proposta de outra empresa (fictícia):
+  - a chance é de 0,8% por dia de expediente;
+  - a proposta oferece de 8% a 20% a mais;
+  - não há propostas durante a experiência, no aviso, nem nos 90 dias seguintes a uma proposta.
+- **Respostas à proposta** (o jogo pausa e avisa):
+  - **cobrir:** vira aumento;
+  - **deixar sair cumprindo o aviso:** o funcionário trabalha 30 dias, em ritmo normal;
+  - **deixar sair hoje:** o aviso é dispensado e não é pago.
+  - Sem resposta em 5 dias, o funcionário pede demissão e cumpre o aviso.
+- **Pedido de demissão:** saldo, 13º e férias com 1/3. Sem multa, sem saque do FGTS e sem seguro-desemprego.
+- **Acordo (art. 484-A):** metade do aviso indenizado, multa de 20% e saque de 80% do FGTS, sem seguro-desemprego.
+  - O funcionário aceita com 35% de chance, ou 90% se tiver uma proposta de fora.
+  - Se recusar, só dá para propor de novo depois de 30 dias.
+- **Aumento:** na aba Salário. A CLT não deixa reduzir salário. O aumento vale para a folha do mês e recalcula o 13º não pago.
+
+## D-048 · Organização do núcleo da empresa
+**Etapa 5 · Aprovada (técnica)**
+
+- `src/core/empresa/empresa.ts` passava de mil linhas e foi dividido:
+  - `base.ts`: competências, tabelas e livro caixa;
+  - `folhaEmpresa.ts`: folha, guias, 13º e vale-transporte;
+  - `pessoal.ts`: férias, disciplina, salário e desligamentos;
+  - `src/core/rh/equipe.ts`: presença, ocorrências e propostas.
+- `empresa.ts` reexporta o que a interface usa.
+- Os cálculos puros novos ficam em `src/core/tributos/`:
+  - `ferias.ts`;
+  - `decimoTerceiro.ts`;
+  - `remuneracao.ts` (horas extras, DSR, faltas e vale-transporte).
+- Cada um tem testes.
+
+## D-049 · Save versão 6
+**Etapa 5 · Proposta**
+
+- **Funcionário:**
+  - `experiencia` (término, prorrogação, encerrar no término);
+  - `ferias` (com o recibo);
+  - `ocorrencias`;
+  - `minutosExtras` do mês;
+  - `propostaExterna`, `semPropostaAte` e `semAcordoAte`.
+- **Aviso:** ganha a `modalidade` (dado pela empresa ou pedido de demissão).
+- **RH:** ganha `horasExtrasPorDia`, `decimos` (as parcelas calculadas) e `valesTransporte` (as compras).
+- **Migração 5 → 6:**
+  - quem já estava na equipe fica sem contrato de experiência (prazo indeterminado) e com as listas vazias;
+  - avisos em andamento são da empresa;
+  - os termos de rescisão antigos recebem os mesmos campos.

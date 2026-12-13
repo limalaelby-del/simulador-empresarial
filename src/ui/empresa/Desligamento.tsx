@@ -10,9 +10,30 @@ import type { CalculoRescisao, ModalidadeDesligamento } from '../../core/tributo
 export interface AcoesDesligamento {
   simularDesligamento: (funcionarioId: number) => SimulacaoDesligamento;
   desligar: (funcionarioId: number, modalidade: ModalidadeDesligamento, aviso: TipoAviso) => ResultadoDesligamento;
+  proporAcordo: (funcionarioId: number) => ResultadoDesligamento;
+  manterExperiencia: (funcionarioId: number) => void;
 }
 
-type Opcao = 'indenizado' | 'trabalhado';
+/** A escolha à espera de confirmação. */
+interface Escolha {
+  modalidade: ModalidadeDesligamento;
+  aviso: TipoAviso;
+  pergunta: string;
+}
+
+/** Mensagem depois da decisão. */
+export function textoDoResultado(nome: string, r: ResultadoDesligamento): string {
+  switch (r.tipo) {
+    case 'desligado':
+      return `${nome} foi desligado(a). A rescisão (${formatarReais(r.desligamento.calculo.custoTotal)}) aparece em Contas e é paga em até 10 dias.`;
+    case 'cumprindo_aviso':
+      return `${nome} cumpre aviso-prévio até ${formatarCurta(r.ultimoDia)}. A rescisão é feita no dia seguinte.`;
+    case 'encerra_no_termino':
+      return `O contrato de ${nome} acaba no fim da experiência, em ${formatarCurta(r.ultimoDia)}. A rescisão é feita no dia seguinte.`;
+    case 'acordo_recusado':
+      return `${nome} recusou o acordo. Dá para tentar de novo depois de ${formatarCurta(r.ate)}.`;
+  }
+}
 
 /** Termo de rescisão: verbas, descontos, FGTS e o custo total. */
 export function TabelaRescisao({ calculo: c }: { calculo: CalculoRescisao }) {
@@ -65,9 +86,10 @@ export function TabelaRescisao({ calculo: c }: { calculo: CalculoRescisao }) {
 }
 
 function Direitos({ calculo: c }: { calculo: CalculoRescisao }) {
+  const saque = c.percentualSaqueFgts && c.percentualSaqueFgts !== '100' && c.sacaFgts ? `Saca ${c.percentualSaqueFgts}% do FGTS` : c.sacaFgts ? 'Saca o FGTS' : 'Não saca o FGTS';
   return (
     <small className="nota">
-      {c.sacaFgts ? 'Saca o FGTS' : 'Não saca o FGTS'} · {c.seguroDesemprego ? 'tem seguro-desemprego' : 'sem seguro-desemprego'}
+      {saque} · {c.seguroDesemprego ? 'tem seguro-desemprego' : 'sem seguro-desemprego'}
     </small>
   );
 }
@@ -133,7 +155,7 @@ export function PainelDesligamento({
   aoFechar: () => void;
   avisar: (texto: string, tipo: 'ok' | 'erro') => void;
 }) {
-  const [confirmando, setConfirmando] = useState<Opcao | null>(null);
+  const [confirmando, setConfirmando] = useState<Escolha | null>(null);
   let sim: SimulacaoDesligamento;
   try {
     sim = acoes.simularDesligamento(f.id);
@@ -142,44 +164,79 @@ export function PainelDesligamento({
   }
   const justa = vigenciaEm(contexto.legislacao.clt, data).vigencia.rescisao.modalidades.justa_causa;
   const t = sim.trabalhado;
+  const exp = sim.experiencia;
 
-  const confirmar = (opcao: Opcao) => {
+  const executar = (acao: () => ResultadoDesligamento) => {
     try {
-      const r = acoes.desligar(f.id, 'sem_justa_causa', opcao);
-      avisar(
-        r.tipo === 'desligado'
-          ? `${f.nome} foi desligado(a). A rescisão (${formatarReais(r.desligamento.calculo.custoTotal)}) aparece em Contas e é paga em até 10 dias.`
-          : `${f.nome} recebeu o aviso-prévio e trabalha até ${formatarCurta(r.ultimoDia)}. A rescisão é feita no dia seguinte.`,
-        'ok',
-      );
+      avisar(textoDoResultado(f.nome, acao()), 'ok');
       aoFechar();
     } catch (e) {
       avisar(e instanceof Error ? e.message : String(e), 'erro');
       setConfirmando(null);
     }
   };
+  const confirmar = (e: Escolha) =>
+    executar(() => (e.modalidade === 'acordo_entre_as_partes' ? acoes.proporAcordo(f.id) : acoes.desligar(f.id, e.modalidade, e.aviso)));
+
+  const cartaoJustaCausa = (
+    <CartaoOpcao
+      titulo="Por justa causa"
+      descricao={
+        <>
+          {sim.justaCausaPermitida ? <span className="ok-campo">Possível.</span> : <span className="erro-campo">Indisponível.</span>}{' '}
+          {sim.motivoSemJustaCausa}
+          <details className="quando-justa-causa">
+            <summary>Quando a justa causa é possível?</summary>
+            {justa?.exige && <>Ela exige {justa.exige}, por exemplo:</>}
+            {justa?.exemplos_de_falta_grave && (
+              <ul className="detalhes-proposta">
+                {justa.exemplos_de_falta_grave.map((x) => (
+                  <li key={x}>{x}</li>
+                ))}
+              </ul>
+            )}
+            {justa?.sem_motivo && <>Sem motivo, {justa.sem_motivo}.</>}
+          </details>
+        </>
+      }
+      calculo={sim.justaCausa}
+      rotuloValor={sim.justaCausaPermitida ? 'Custo da rescisão' : 'Se fosse possível, custaria'}
+      rotuloBotao={sim.justaCausaPermitida ? 'Desligar por justa causa' : 'Indisponível'}
+      indisponivel={!sim.justaCausaPermitida}
+      aoEscolher={() =>
+        setConfirmando({
+          modalidade: 'justa_causa',
+          aviso: 'indenizado',
+          pergunta: `Desligar ${f.nome} hoje por justa causa? Recebe só o saldo de salário e as férias vencidas: ${formatarReais(sim.justaCausa.custoTotal)}.`,
+        })
+      }
+    />
+  );
 
   return (
     <div className="painel-desligamento">
       <div className="cabecalho-vaga">
         <strong>Desligar {f.nome}</strong>
         <small>
-          Admissão em {formatarCurta(f.admissao)} · aviso-prévio de {sim.diasDeAviso} dias
-          {sim.diasDeAviso > 30 ? ' (30 + 3 por ano completo)' : ''}
+          Admissão em {formatarCurta(f.admissao)} ·{' '}
+          {exp ? (
+            <>experiência até {formatarCurta(exp.termino)}</>
+          ) : (
+            <>
+              aviso-prévio de {sim.diasDeAviso} dias{sim.diasDeAviso > 30 ? ' (30 + 3 por ano completo)' : ''}
+            </>
+          )}
         </small>
         <button type="button" className="botao" onClick={aoFechar}>
           Voltar
         </button>
       </div>
 
-      {confirmando ? (
+      {sim.bloqueio ? (
+        <p className="erro-campo">{sim.bloqueio}</p>
+      ) : confirmando ? (
         <div className="confirmar-desligamento">
-          <p>
-            {confirmando === 'indenizado'
-              ? `Desligar ${f.nome} hoje, sem justa causa, com aviso indenizado? A rescisão custa ${formatarReais(sim.indenizado.custoTotal)}.`
-              : `Dar aviso-prévio a ${f.nome}? Trabalha até ${formatarCurta(t.ultimoDia)} e a rescisão custa cerca de ${formatarReais(t.calculo.custoTotal)}.`}{' '}
-            Não dá para desfazer.
-          </p>
+          <p>{confirmando.pergunta} Não dá para desfazer.</p>
           <div className="acoes-proposta">
             <button type="button" className="botao botao-perigo" onClick={() => confirmar(confirmando)}>
               Confirmar
@@ -188,6 +245,64 @@ export function PainelDesligamento({
               Cancelar
             </button>
           </div>
+        </div>
+      ) : exp ? (
+        <div className="opcoes-desligamento">
+          <CartaoOpcao
+            titulo="Encerrar a experiência agora"
+            descricao={
+              <>
+                Sai hoje, sem aviso-prévio. Como o contrato tinha data para acabar, a empresa paga metade do salário dos {exp.diasRestantes}{' '}
+                dias que faltavam (CLT, art. 479) e a multa de 40% do FGTS.
+              </>
+            }
+            calculo={exp.antecipada}
+            rotuloValor="Custo da rescisão"
+            rotuloBotao="Encerrar hoje"
+            aoEscolher={() =>
+              setConfirmando({
+                modalidade: 'rescisao_antecipada_experiencia',
+                aviso: 'indenizado',
+                pergunta: `Encerrar hoje a experiência de ${f.nome}? A rescisão custa ${formatarReais(exp.antecipada.custoTotal)}.`,
+              })
+            }
+          />
+          {exp.encerrarNoTermino ? (
+            <div className="opcao-desligamento">
+              <strong className="titulo-opcao">Não continuar depois de {formatarCurta(exp.termino)}</strong>
+              <div className="descricao-opcao">
+                Já decidido: o contrato acaba no término da experiência, sem aviso e sem multa. A rescisão estimada é de{' '}
+                {formatarReais(exp.noTermino.custoTotal)}.
+              </div>
+              <button
+                type="button"
+                className="botao"
+                onClick={() => {
+                  acoes.manterExperiencia(f.id);
+                  avisar(`O contrato de ${f.nome} segue depois da experiência.`, 'ok');
+                  aoFechar();
+                }}
+              >
+                Mudar de ideia: manter
+              </button>
+            </div>
+          ) : (
+            <CartaoOpcao
+              titulo={`Não continuar depois de ${formatarCurta(exp.termino)}`}
+              descricao={<>Trabalha até o fim da experiência e sai sem aviso-prévio e sem multa. Saldo, 13º e férias proporcionais são pagos.</>}
+              calculo={exp.noTermino}
+              rotuloValor="Rescisão no término (estimativa)"
+              rotuloBotao="Não continuar"
+              aoEscolher={() =>
+                setConfirmando({
+                  modalidade: 'termino_contrato_prazo_determinado',
+                  aviso: 'trabalhado',
+                  pergunta: `Encerrar o contrato de ${f.nome} no fim da experiência (${formatarCurta(exp.termino)})?`,
+                })
+              }
+            />
+          )}
+          {cartaoJustaCausa}
         </div>
       ) : (
         <div className="opcoes-desligamento">
@@ -202,7 +317,13 @@ export function PainelDesligamento({
             calculo={sim.indenizado}
             rotuloValor="Custo da rescisão"
             rotuloBotao="Desligar hoje"
-            aoEscolher={() => setConfirmando('indenizado')}
+            aoEscolher={() =>
+              setConfirmando({
+                modalidade: 'sem_justa_causa',
+                aviso: 'indenizado',
+                pergunta: `Desligar ${f.nome} hoje, sem justa causa, com aviso indenizado? A rescisão custa ${formatarReais(sim.indenizado.custoTotal)}.`,
+              })
+            }
           />
           <CartaoOpcao
             titulo="Sem justa causa, aviso trabalhado"
@@ -216,32 +337,35 @@ export function PainelDesligamento({
             rotuloValor="Rescisão no fim do aviso (estimativa)"
             extra={<small className="nota">Mais os salários do período: cerca de {formatarReais(t.salariosNoAviso)}.</small>}
             rotuloBotao="Dar aviso-prévio"
-            aoEscolher={() => setConfirmando('trabalhado')}
+            aoEscolher={() =>
+              setConfirmando({
+                modalidade: 'sem_justa_causa',
+                aviso: 'trabalhado',
+                pergunta: `Dar aviso-prévio a ${f.nome}? Trabalha até ${formatarCurta(t.ultimoDia)} e a rescisão custa cerca de ${formatarReais(t.calculo.custoTotal)}.`,
+              })
+            }
           />
           <CartaoOpcao
-            titulo="Por justa causa"
+            titulo="Acordo entre as partes"
             descricao={
               <>
-                <span className="erro-campo">Indisponível.</span> {sim.motivoSemJustaCausa}
-                <details className="quando-justa-causa">
-                  <summary>Quando a justa causa é possível?</summary>
-                  {justa?.exige && <>Ela exige {justa.exige}, por exemplo:</>}
-                  {justa?.exemplos_de_falta_grave && (
-                    <ul className="detalhes-proposta">
-                      {justa.exemplos_de_falta_grave.map((x) => (
-                        <li key={x}>{x}</li>
-                      ))}
-                    </ul>
-                  )}
-                  {justa?.sem_motivo && <>Sem motivo, {justa.sem_motivo}.</>}
-                </details>
+                Sai hoje com metade do aviso indenizado e multa de 20% do FGTS; saca 80% do FGTS e não tem seguro-desemprego (CLT, art.
+                484-A). {sim.motivoAcordo}
               </>
             }
-            calculo={sim.justaCausa}
-            rotuloValor="Se fosse possível, custaria"
-            rotuloBotao="Indisponível"
-            indisponivel
+            calculo={sim.acordo}
+            rotuloValor="Custo se aceitar"
+            rotuloBotao={sim.acordoDisponivel ? 'Propor acordo' : 'Indisponível'}
+            indisponivel={!sim.acordoDisponivel}
+            aoEscolher={() =>
+              setConfirmando({
+                modalidade: 'acordo_entre_as_partes',
+                aviso: 'indenizado',
+                pergunta: `Propor um acordo a ${f.nome}? Se aceitar, sai hoje e a rescisão custa ${formatarReais(sim.acordo.custoTotal)}. Se recusar, só dá para tentar de novo em 30 dias.`,
+              })
+            }
           />
+          {cartaoJustaCausa}
         </div>
       )}
     </div>
@@ -279,7 +403,7 @@ function ItemHistorico({ desligamento: d }: { desligamento: Desligamento }) {
           <strong>{f.nome}</strong>
           <small>
             {f.cargo} · de {formatarCurta(f.admissao)} a {formatarCurta(d.calculo.ultimoDia)} · {ROTULO_MODALIDADE[d.modalidade]}
-            {d.aviso ? `, aviso ${d.aviso}` : ''}
+            {d.aviso && d.modalidade !== 'acordo_entre_as_partes' ? `, aviso ${d.aviso}` : ''}
           </small>
         </div>
         <div className="valor-proposta">

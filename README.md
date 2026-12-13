@@ -16,6 +16,7 @@ Simulador de empreendedorismo em pixel art 2D, ambientado no Brasil, com folha d
 | 2. Ambiente visual e movimentação (pixel art própria) | Concluída |
 | 3. Criação e administração da empresa, com clientes e projetos simples | Concluída |
 | 4. Equipe: vagas, candidatos, entrevistas, contratação, folha básica e desligamento | Concluída |
+| 5. Folha e legislação trabalhista: férias, 13º, faltas, horas extras, VT, experiência, pedido de demissão e acordo | Aguardando aprovação |
 
 ## Como rodar no seu computador
 
@@ -66,6 +67,14 @@ Depois abra o endereço que aparecer no terminal (normalmente http://localhost:5
   - justa causa, que só é possível com falta grave comprovada (CLT, art. 482) e por isso aparece indisponível.
 
   A rescisão e o FGTS (com a multa de 40%) vencem em até 10 dias. O termo fica na seção Desligamentos.
+- **Experiência:** todo contratado começa com 45 dias de experiência, prorrogados sozinhos por mais 45. Nesse tempo, dá para encerrar antes (pagando metade dos dias que faltavam) ou não continuar no término (sem aviso e sem multa).
+- **Férias:** depois de 12 meses de casa, a aba Férias marca as férias com 30 dias de aviso (até 3 partes, com venda de até 1/3). O recibo aparece antes de confirmar e é pago 2 dias antes do início. Férias fora do prazo saem em dobro.
+- **13º:** 1ª parcela até 30/11 (metade, sem descontos) e 2ª até 20/12 (com INSS e IRRF), com a tabela na aba Equipe.
+- **Faltas e atrasos:** acontecem de vez em quando e descontam na folha (a falta leva junto o domingo). Dá para advertir, suspender ou relevar. Depois de uma suspensão, uma nova falta permite a justa causa por desídia.
+- **Horas extras:** escolha de 0 a 2 h por dia para a equipe, com 50% a mais e o reflexo no repouso. A aba mostra o custo estimado do mês.
+- **Vale-transporte:** comprado no início do mês para quem gasta com passagem mais de 6% do salário; esse valor sai da folha.
+- **Salário e propostas de fora:** quem ganha abaixo do mercado pode receber proposta de outra empresa. Cubra (vira aumento) ou deixe sair. Também dá para dar aumento a qualquer momento.
+- **Acordo:** em "Desligar…", proponha o acordo (metade do aviso, multa de 20% e saque de 80% do FGTS); o funcionário pode recusar.
 
 ## Salvamento
 

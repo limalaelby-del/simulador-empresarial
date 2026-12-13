@@ -14,7 +14,7 @@ import {
   simularFerias,
   tratarOcorrencia,
 } from '../../src/core/empresa/empresa';
-import { diasDeExpedienteNoMes } from '../../src/core/empresa/folhaEmpresa';
+import { custoMensalDeHorasExtras, diasDeExpedienteNoMes } from '../../src/core/empresa/folhaEmpresa';
 import type { ContextoEmpresa, EstadoEmpresa } from '../../src/core/empresa/tipos';
 import { presencaNoDia, sortearOcorrencias, valorDeMercado } from '../../src/core/rh/equipe';
 import { contratoDeExperiencia } from '../../src/core/rh/recrutamento';
@@ -72,6 +72,11 @@ const folhaDe = (e: EstadoEmpresa, competencia: string) => e.rh.folhas.find((f) 
 const ocorrencia = (id: number, tipo: Ocorrencia['tipo'], data: string): Ocorrencia => ({ id, tipo, data });
 
 describe('contrato de experiência', () => {
+  it('a experiência do jogo (com a prorrogação) respeita o limite da CLT', () => {
+    const { dias, prorrogacao_dias } = pessoal.experiencia;
+    expect(dias + prorrogacao_dias).toBeLessThanOrEqual(clt.contrato_experiencia.duracao_maxima_dias);
+  });
+
   const novo = () => funcionario({ admissao: '2026-01-05', diasTrabalhados: 0, experiencia: contratoDeExperiencia('2026-01-05', contexto.economia.recrutamento) });
 
   it('45 dias, prorrogável por mais 45, dentro do limite legal de 90', () => {
@@ -205,6 +210,15 @@ describe('horas extras, faltas e vale-transporte (R$ 3.150)', () => {
     expect(item.dsr).toBe(Math.round((item.horasExtras! * rep.descanso) / rep.uteis));
     expect(item.bruto).toBe(r('3150.00') + item.horasExtras! + item.dsr!);
     expect(e.rh.funcionarios[0]!.minutosExtras).toBe(0);
+  });
+
+  it('estimativa do mês de horas extras bate com a folha (horas + repouso + FGTS)', () => {
+    const e0 = ate(empresaCom(funcionario({ salario: r('3150.00') })), '2026-01-01', '2026-02-01').empresa;
+    expect(custoMensalDeHorasExtras(e0, 0, '2026-02', semSorte)).toBe(0);
+    const e = ate(definirHorasExtrasDaEquipe(e0, 60, '2026-02-01', semSorte), '2026-02-01', '2026-03-01').empresa;
+    const item = folhaDe(e, '2026-02');
+    const bruto = item.horasExtras! + item.dsr!;
+    expect(custoMensalDeHorasExtras(e0, 60, '2026-02', semSorte)).toBe(bruto + Math.round(bruto * 0.08));
   });
 
   it('falta sem justificativa desconta o dia e o domingo da semana', () => {

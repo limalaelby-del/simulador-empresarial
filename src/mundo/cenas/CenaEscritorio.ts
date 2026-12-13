@@ -8,6 +8,7 @@ import Phaser from 'phaser';
 import type { ControladorJogo, ObjetoInterativo } from '../../app/controlador';
 import { digitandoEmCampo } from '../../app/teclado';
 import type { Direcao } from '../../core/estado/estado';
+import { presencaNoDia, type Presenca } from '../../core/rh/equipe';
 import type { Funcionario } from '../../core/rh/tipos';
 import {
   MAPA_ESCRITORIO,
@@ -31,6 +32,14 @@ import {
   type DirecaoSprite,
 } from '../pixelart/personagens';
 import type { ImagemPixels } from '../pixelart/pintar';
+
+const MOTIVO_AUSENCIA: Record<Presenca, string> = {
+  trabalhando: 'fora do expediente, no almoço ou começa no próximo dia útil',
+  ferias: 'está de férias',
+  falta: 'faltou hoje',
+  atestado: 'de atestado médico',
+  suspenso: 'cumprindo suspensão',
+};
 
 const VELOCIDADE_JOGADOR = 130; // px do mundo por segundo
 const TILES_VISIVEIS_NA_ALTURA = 11;
@@ -280,7 +289,7 @@ export class CenaEscritorio extends Phaser.Scene {
       titulo: presente ? dono.nome : `Mesa de ${dono.nome.split(' ')[0]}`,
       texto: presente
         ? `${dono.cargo}. Trabalhando nos projetos dos clientes.`
-        : `${dono.nome} não está na mesa agora (fora do expediente, no almoço ou começa no próximo dia útil).`,
+        : `${dono.nome} não está na mesa agora (${MOTIVO_AUSENCIA[presencaNoDia(dono, this.controlador.obterEstado().tempo.data)]}).`,
       acao: 'equipe',
     };
   }

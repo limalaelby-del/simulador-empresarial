@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { formatarCurta, type DataISO } from '../../core/datas/data';
+import { compararDatas, formatarCurta, type DataISO } from '../../core/datas/data';
 import { formatarReais, lerReaisDigitados, reaisParaCentavos } from '../../core/dinheiro/dinheiro';
 import { capacidadeDiaria, custoDoSalario, custoMensalDaEquipe, estacaoLivreDaEmpresa, salarioMinimoEm } from '../../core/empresa/empresa';
 import type { ContextoEmpresa, EstadoEmpresa } from '../../core/empresa/tipos';
@@ -13,10 +13,15 @@ import {
   type NovaVaga,
   type ResultadoProposta,
 } from '../../core/rh/recrutamento';
+import { idContaDecimo } from '../../core/empresa/folhaEmpresa';
+import { vigenciaEm } from '../../core/legislacao/tabelas';
+import { feriasNoDia, ocorrenciasPendentes, presencaNoDia } from '../../core/rh/equipe';
 import type { Candidato, Faixa, Funcionario, Vaga } from '../../core/rh/tipos';
+import { fimDasFerias } from '../../core/tributos/ferias';
 import { HistoricoDesligamentos, PainelDesligamento, type AcoesDesligamento } from './Desligamento';
+import { ControleHorasExtras, PainelFerias, PainelOcorrencias, PainelPropostaExterna, PainelSalario, type AcoesGestao } from './GestaoFuncionario';
 
-export interface AcoesEquipe extends AcoesDesligamento {
+export interface AcoesEquipe extends AcoesDesligamento, AcoesGestao {
   publicarVaga: (nova: NovaVaga) => void;
   cancelarVaga: (id: number) => void;
   entrevistar: (candidatoId: number, perguntas: string[]) => void;
@@ -38,6 +43,10 @@ function horas(minutos: number): string {
   return `${(minutos / 60).toFixed(1).replace('.', ',')} h`;
 }
 
+function dataCurta({ dia, mes }: { dia: number; mes: number }): string {
+  return `${String(dia).padStart(2, '0')}/${String(mes).padStart(2, '0')}`;
+}
+
 function meses(m: number): string {
   if (m < 12) return `${m} ${m === 1 ? 'mês' : 'meses'}`;
   const anos = Math.floor(m / 12);
@@ -49,6 +58,7 @@ export function AbaEquipe({ empresa, contexto, data, acoes }: Props) {
   const config = contexto.economia.recrutamento;
   const { rh } = empresa;
   const mesas = contexto.economia.inicial.sala.estacoes_de_trabalho;
+  const clt = vigenciaEm(contexto.legislacao.clt, data).vigencia;
   const [aviso, setAviso] = useState<{ texto: string; tipo: 'ok' | 'erro' } | null>(null);
   const vagas = rh.vagas.filter((v) => v.situacao === 'aberta' || rh.candidatos.some((c) => c.vagaId === v.id && candidatoAtivo(c)));
   const tentar = (acao: () => void) => {
@@ -81,6 +91,9 @@ export function AbaEquipe({ empresa, contexto, data, acoes }: Props) {
       {aviso && <p className={aviso.tipo === 'ok' ? 'aviso-ok' : 'erro-campo'}>{aviso.texto}</p>}
 
       <h3>Equipe</h3>
+      {rh.funcionarios.length > 0 && (
+        <ControleHorasExtras empresa={empresa} contexto={contexto} data={data} acoes={acoes} avisar={(texto, tipo) => setAviso({ texto, tipo })} />
+      )}
       {rh.funcionarios.length === 0 ? (
         <p className="nota">Ninguém contratado ainda. Publique uma vaga abaixo; os currículos chegam nos dias de expediente.</p>
       ) : (
@@ -122,13 +135,49 @@ export function AbaEquipe({ empresa, contexto, data, acoes }: Props) {
       ))}
 
       {rh.folhas.length > 0 && <FolhaDoMes empresa={empresa} />}
+      {rh.decimos.length > 0 && <DecimoTerceiro empresa={empresa} />}
       {rh.desligamentos.length > 0 && <HistoricoDesligamentos desligamentos={rh.desligamentos} />}
       <p className="nota">
-        Todos são contratados pela CLT. Os salários do mês são pagos até o 5º dia útil do mês seguinte; o FGTS e o DARF do
-        INSS e do IRRF retidos vencem no dia 20. A rescisão é paga em até 10 dias. Férias e 13º ainda não são pagos durante o
-        contrato nesta versão do jogo: num desligamento, entram na rescisão como devidos.
+        Todos são contratados pela CLT, com {config.pessoal.experiencia.dias} dias de experiência (prorrogáveis por mais{' '}
+        {config.pessoal.experiencia.prorrogacao_dias}). Os salários do mês são pagos até o 5º dia útil do mês seguinte; o FGTS e o DARF do INSS e do
+        IRRF retidos vencem no dia 20. O 13º sai em duas parcelas (até {dataCurta(clt.decimo_terceiro.primeira_parcela.ate)} e até{' '}
+        {dataCurta(clt.decimo_terceiro.segunda_parcela.ate)}), as férias são pagas {clt.ferias.pagamento_antecedencia_dias} dias antes de começar e a
+        rescisão em até {clt.rescisao.prazo_pagamento_dias} dias. O vale-transporte é comprado no início do mês para quem gasta com passagem mais de{' '}
+        {clt.vale_transporte.desconto_maximo_percentual_salario_base}% do salário (é o máximo que se desconta dele).
       </p>
     </div>
+  );
+}
+
+type Painel = 'custo' | 'ferias' | 'ocorrencias' | 'salario' | 'desligar';
+
+/** Etiquetas da situação do funcionário hoje. */
+function Etiquetas({ funcionario: f, data, contexto }: { funcionario: Funcionario; data: DataISO; contexto: ContextoEmpresa }) {
+  const etiquetas: string[] = [];
+  if (f.aviso) etiquetas.push(`${f.aviso.modalidade === 'pedido_de_demissao' ? 'pediu demissão' : 'aviso-prévio'} até ${formatarCurta(f.aviso.ultimoDia)}`);
+  if (f.experiencia) {
+    const fim = f.experiencia.prorrogacao && compararDatas(data, f.experiencia.termino) > 0 ? f.experiencia.prorrogacao : f.experiencia.termino;
+    etiquetas.push(f.experiencia.encerrarNoTermino ? `sai em ${formatarCurta(fim)} (fim da experiência)` : `experiência até ${formatarCurta(fim)}`);
+  }
+  const ferias = feriasNoDia(f, data);
+  const presenca = presencaNoDia(f, data);
+  if (ferias) etiquetas.push(`de férias até ${formatarCurta(fimDasFerias(ferias.inicio, ferias.dias))}`);
+  else if (presenca === 'atestado') etiquetas.push('de atestado');
+  else if (presenca === 'suspenso') etiquetas.push('suspenso(a)');
+  else if (presenca === 'falta') etiquetas.push('faltou hoje');
+  const proxima = f.ferias.find((x) => compararDatas(x.inicio, data) > 0);
+  if (!ferias && proxima) etiquetas.push(`férias em ${formatarCurta(proxima.inicio)}`);
+  if (f.propostaExterna) etiquetas.push('proposta de fora');
+  const pendentes = ocorrenciasPendentes(f, data, vigenciaEm(contexto.legislacao.clt, data).vigencia.disciplina).length;
+  if (pendentes > 0) etiquetas.push(`${pendentes} ${pendentes === 1 ? 'ocorrência' : 'ocorrências'} a decidir`);
+  return (
+    <>
+      {etiquetas.map((t) => (
+        <span key={t} className="etiqueta-aviso">
+          {t}
+        </span>
+      ))}
+    </>
   );
 }
 
@@ -145,23 +194,31 @@ function LinhaFuncionario({
   acoes: AcoesEquipe;
   avisar: (texto: string, tipo: 'ok' | 'erro') => void;
 }) {
-  const [aberto, setAberto] = useState(false);
-  const [desligando, setDesligando] = useState(false);
+  const [painel, setPainel] = useState<Painel | null>(null);
   const config = contexto.economia.recrutamento;
   const custo = custoDoSalario(f.salario, data, contexto);
   const producao = producaoDiaria(f, config);
   const adaptando = f.diasTrabalhados < config.trabalho.adaptacao_dias;
+  const reduzida = f.aviso?.modalidade === 'sem_justa_causa';
+  const ocorrencias = f.ocorrencias.filter((o) => o.tipo === 'falta' || o.tipo === 'atraso' || o.tipo === 'atestado').length;
+  const alternar = (p: Painel) => setPainel(painel === p ? null : p);
+  const botoes: { id: Painel; texto: string; mostrar: boolean }[] = [
+    { id: 'custo', texto: 'Custo', mostrar: true },
+    { id: 'ferias', texto: 'Férias', mostrar: true },
+    { id: 'ocorrencias', texto: `Faltas e atrasos${ocorrencias ? ` (${ocorrencias})` : ''}`, mostrar: true },
+    { id: 'salario', texto: 'Salário', mostrar: !f.aviso },
+  ];
   return (
     <div className="cartao-proposta">
       <div className="cabecalho-proposta">
         <div>
           <strong>
             {f.nome}
-            {f.aviso && <span className="etiqueta-aviso">aviso-prévio até {formatarCurta(f.aviso.ultimoDia)}</span>}
+            <Etiquetas funcionario={f} data={data} contexto={contexto} />
           </strong>
           <small>
-            {f.cargo} · desde {formatarCurta(f.admissao)} · rende {horas(producao)} por dia
-            {adaptando ? ' (em adaptação)' : f.aviso ? ' (jornada reduzida no aviso)' : ''}
+            {f.cargo} · {formatarReais(f.salario)} · desde {formatarCurta(f.admissao)} · rende {horas(producao)} por dia
+            {adaptando ? ' (em adaptação)' : reduzida ? ' (jornada reduzida no aviso)' : ''}
           </small>
         </div>
         <div className="valor-proposta">
@@ -169,20 +226,28 @@ function LinhaFuncionario({
           <small>custo real por mês</small>
         </div>
       </div>
-      <div className="acoes-proposta">
-        <button type="button" className="link" onClick={() => setAberto(!aberto)}>
-          {aberto ? 'Esconder o cálculo' : 'Ver quanto custa e quanto recebe'}
-        </button>
-        {!f.aviso && !desligando && (
-          <button type="button" className="botao botao-recusar" onClick={() => setDesligando(true)}>
+      <PainelPropostaExterna funcionario={f} acoes={acoes} avisar={avisar} />
+      <div className="acoes-proposta abas-funcionario">
+        {botoes
+          .filter((b) => b.mostrar)
+          .map((b) => (
+            <button key={b.id} type="button" className={`botao${painel === b.id ? ' ativo' : ''}`} aria-pressed={painel === b.id} onClick={() => alternar(b.id)}>
+              {b.texto}
+            </button>
+          ))}
+        {!f.aviso && (
+          <button type="button" className={`botao botao-recusar${painel === 'desligar' ? ' ativo' : ''}`} onClick={() => alternar('desligar')}>
             Desligar…
           </button>
         )}
       </div>
-      {desligando && !f.aviso && (
-        <PainelDesligamento funcionario={f} contexto={contexto} data={data} acoes={acoes} aoFechar={() => setDesligando(false)} avisar={avisar} />
+      {painel === 'desligar' && !f.aviso && (
+        <PainelDesligamento funcionario={f} contexto={contexto} data={data} acoes={acoes} aoFechar={() => setPainel(null)} avisar={avisar} />
       )}
-      {aberto && (
+      {painel === 'ferias' && <PainelFerias funcionario={f} contexto={contexto} data={data} acoes={acoes} avisar={avisar} />}
+      {painel === 'ocorrencias' && <PainelOcorrencias funcionario={f} contexto={contexto} data={data} acoes={acoes} avisar={avisar} />}
+      {painel === 'salario' && !f.aviso && <PainelSalario funcionario={f} contexto={contexto} acoes={acoes} avisar={avisar} />}
+      {painel === 'custo' && (
         <div className="custo-funcionario">
           <table className="tabela">
             <tbody>
@@ -525,7 +590,11 @@ function CartaoCandidato({
 
 function FolhaDoMes({ empresa }: { empresa: EstadoEmpresa }) {
   const folha = empresa.rh.folhas[empresa.rh.folhas.length - 1]!;
-  const soma = (campo: 'bruto' | 'inss' | 'irrf' | 'liquido' | 'fgts') => folha.itens.reduce((s, i) => s + i[campo], 0);
+  type Campo = 'bruto' | 'inss' | 'irrf' | 'liquido' | 'fgts' | 'horasExtras' | 'descontos' | 'valeTransporte';
+  const soma = (campo: Campo) => folha.itens.reduce((s, i) => s + (campo === 'horasExtras' ? (i.horasExtras ?? 0) + (i.dsr ?? 0) : (i[campo] ?? 0)), 0);
+  const temExtras = soma('horasExtras') > 0;
+  const temDescontos = soma('descontos') > 0;
+  const temVt = soma('valeTransporte') > 0;
   return (
     <>
       <h3>Última folha ({folha.competencia.slice(5, 7)}/{folha.competencia.slice(0, 4)})</h3>
@@ -533,9 +602,12 @@ function FolhaDoMes({ empresa }: { empresa: EstadoEmpresa }) {
         <thead>
           <tr>
             <th>Funcionário</th>
+            {temExtras && <th className="valor">Extras + DSR</th>}
+            {temDescontos && <th className="valor">Faltas</th>}
             <th className="valor">Bruto</th>
             <th className="valor">INSS</th>
             <th className="valor">IRRF</th>
+            {temVt && <th className="valor">VT</th>}
             <th className="valor">Líquido</th>
             <th className="valor">FGTS</th>
           </tr>
@@ -545,25 +617,80 @@ function FolhaDoMes({ empresa }: { empresa: EstadoEmpresa }) {
             <tr key={i.funcionarioId}>
               <td>
                 {i.nome}
-                {i.dias < 30 && <small className="detalhe">{i.dias} dias (admissão no mês)</small>}
+                {i.dias < 30 && (
+                  <small className="detalhe">
+                    {i.dias} dias de salário{i.baseInssFerias ? ' (férias pagas à parte)' : ''}
+                  </small>
+                )}
+                {i.minutosExtras ? <small className="detalhe">{horas(i.minutosExtras)} extras</small> : null}
               </td>
+              {temExtras && <td className="valor">{formatarReais((i.horasExtras ?? 0) + (i.dsr ?? 0))}</td>}
+              {temDescontos && <td className="valor">{i.descontos ? `− ${formatarReais(i.descontos)}` : '—'}</td>}
               <td className="valor">{formatarReais(i.bruto)}</td>
               <td className="valor">{formatarReais(i.inss)}</td>
               <td className="valor">{formatarReais(i.irrf)}</td>
+              {temVt && <td className="valor">{i.valeTransporte ? formatarReais(i.valeTransporte) : '—'}</td>}
               <td className="valor">{formatarReais(i.liquido)}</td>
               <td className="valor">{formatarReais(i.fgts)}</td>
             </tr>
           ))}
           <tr className="total">
             <td>Total</td>
+            {temExtras && <td className="valor">{formatarReais(soma('horasExtras'))}</td>}
+            {temDescontos && <td className="valor">− {formatarReais(soma('descontos'))}</td>}
             <td className="valor">{formatarReais(soma('bruto'))}</td>
             <td className="valor">{formatarReais(soma('inss'))}</td>
             <td className="valor">{formatarReais(soma('irrf'))}</td>
+            {temVt && <td className="valor">{formatarReais(soma('valeTransporte'))}</td>}
             <td className="valor">{formatarReais(soma('liquido'))}</td>
             <td className="valor">{formatarReais(soma('fgts'))}</td>
           </tr>
         </tbody>
       </table>
+    </>
+  );
+}
+
+/** Parcelas do 13º do ano mais recente. */
+function DecimoTerceiro({ empresa }: { empresa: EstadoEmpresa }) {
+  const ano = Math.max(...empresa.rh.decimos.map((d) => d.ano));
+  const parcelas = empresa.rh.decimos.filter((d) => d.ano === ano).sort((a, b) => a.parcela - b.parcela);
+  const conta = (id: string) => empresa.contas.find((c) => c.id === id);
+  return (
+    <>
+      <h3>13º salário de {ano}</h3>
+      <table className="tabela">
+        <thead>
+          <tr>
+            <th>Parcela</th>
+            <th className="valor">Bruto</th>
+            <th className="valor">INSS + IRRF</th>
+            <th className="valor">Líquido</th>
+            <th className="valor">FGTS</th>
+            <th>Situação</th>
+          </tr>
+        </thead>
+        <tbody>
+          {parcelas.map((p) => {
+            const c = conta(idContaDecimo(ano, p.parcela));
+            const total = (campo: 'bruto' | 'inss' | 'irrf' | 'liquido' | 'fgts') => p.itens.reduce((s, i) => s + i[campo], 0);
+            return (
+              <tr key={p.parcela}>
+                <td>
+                  {p.parcela}ª parcela
+                  <small className="detalhe">{p.itens.map((i) => `${i.nome.split(' ')[0]} ${i.avos}/12`).join(' · ')}</small>
+                </td>
+                <td className="valor">{formatarReais(total('bruto'))}</td>
+                <td className="valor">{formatarReais(total('inss') + total('irrf'))}</td>
+                <td className="valor">{formatarReais(total('liquido'))}</td>
+                <td className="valor">{formatarReais(total('fgts'))}</td>
+                <td>{c ? (c.pagaEm ? `pago em ${formatarCurta(c.pagaEm)}` : `vence em ${formatarCurta(c.vencimento)}`) : '—'}</td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+      <p className="nota">A 1ª parcela é metade do 13º, sem descontos. Na 2ª saem o INSS e o IRRF de todo o 13º (o DARF vence junto).</p>
     </>
   );
 }

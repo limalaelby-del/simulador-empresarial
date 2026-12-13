@@ -257,7 +257,7 @@ try {
   conferir(comFolha.folhas === 1 && comFolha.salarios && comFolha.fgts, 'o fechamento do mês gera a folha, a conta de salários e a do FGTS');
   await abrirEquipe();
   conferir((await pagina.locator('.conteudo-painel').textContent())?.includes('Última folha'), 'a aba Equipe mostra a última folha');
-  await pagina.locator('.cartao-proposta button.link').first().click();
+  await pagina.getByRole('button', { name: 'Custo', exact: true }).click();
   conferir((await pagina.locator('.custo-funcionario').textContent())?.includes('Custo para a empresa'), 'o cartão do funcionário explica o custo real');
   await pagina.screenshot({ path: join(pastaCapturas, '12-equipe.png') });
   // Tela baixa: o painel cabe na área do jogo, o rodapé fica visível e o conteúdo rola até o fim.
@@ -277,6 +277,27 @@ try {
   await pagina.waitForTimeout(300);
   await pagina.locator('text=Última folha').scrollIntoViewIfNeeded();
   await pagina.screenshot({ path: join(pastaCapturas, '13-folha.png') });
+
+  // Etapa 5: horas extras, experiência, férias, faltas e aumento.
+  const funcionarioAtual = async () => (await estado()).empresa.rh.funcionarios[0];
+  conferir((await funcionarioAtual()).experiencia !== null, 'o contratado começa em contrato de experiência');
+  conferir((await pagina.locator('.cartao-proposta .etiqueta-aviso').allTextContents()).some((t) => t.startsWith('experiência até')), 'o cartão mostra até quando vai a experiência');
+  await pagina.getByLabel('Horas extras por dia').selectOption('60');
+  await pagina.waitForTimeout(150);
+  conferir((await estado()).empresa.rh.horasExtrasPorDia === 60, 'escolher 1 hora extra por dia vale para a equipe');
+  conferir((await pagina.locator('.horas-extras').textContent())?.includes('Custo estimado neste mês: R$'), 'mostra o custo estimado das horas extras no mês');
+  await pagina.getByRole('button', { name: 'Férias', exact: true }).click();
+  conferir((await pagina.locator('.painel-gestao').textContent())?.includes('O período aquisitivo atual vai até'), 'antes de 12 meses, a aba Férias explica quando nasce o direito');
+  await pagina.getByRole('button', { name: /^Faltas e atrasos/ }).click();
+  conferir((await pagina.locator('.painel-gestao, .cartao-proposta .nota').count()) > 0, 'a aba de faltas e atrasos abre');
+  await pagina.getByRole('button', { name: 'Salário', exact: true }).click();
+  const salarioAntes = (await funcionarioAtual()).salario;
+  await pagina.locator('.painel-gestao input').fill(((salarioAntes + 50_000) / 100).toFixed(2).replace('.', ','));
+  await pagina.locator('.painel-gestao').screenshot({ path: join(pastaCapturas, '13b-salario.png') });
+  await pagina.getByRole('button', { name: 'Dar aumento' }).click();
+  await pagina.waitForTimeout(150);
+  conferir((await funcionarioAtual()).salario === salarioAntes + 50_000, 'dar aumento de R$ 500,00 muda o salário');
+  await pagina.getByLabel('Horas extras por dia').selectOption('0');
   await pagina.keyboard.press('Escape');
   await pagina.waitForTimeout(200);
 
@@ -329,10 +350,15 @@ try {
   await abrirEquipe();
   await pagina.getByRole('button', { name: 'Desligar…' }).click();
   await pagina.waitForSelector('.opcoes-desligamento');
-  conferir((await pagina.locator('.opcao-desligamento').count()) === 3, 'desligar mostra as três opções (aviso indenizado, aviso trabalhado e justa causa)');
+  const emExperiencia = (await estado()).empresa.rh.funcionarios[0].experiencia !== null;
+  const opcoes = await pagina.locator('.opcao-desligamento .titulo-opcao').allTextContents();
+  conferir(
+    emExperiencia ? opcoes.length === 3 && opcoes[0].includes('experiência') : opcoes.length === 4,
+    `desligar mostra as opções da situação do contrato (${opcoes.join(' · ')})`,
+  );
   conferir(await pagina.getByRole('button', { name: 'Indisponível' }).isDisabled(), 'a justa causa fica indisponível sem falta grave registrada');
   const custos = await pagina.locator('.valor-opcao strong').allTextContents();
-  conferir(custos.length === 3 && custos.every((t) => t.startsWith('R$')), `cada opção mostra quanto custa (${custos.join(' · ')})`);
+  conferir(custos.length === opcoes.length && custos.every((t) => t.startsWith('R$')), `cada opção mostra quanto custa (${custos.join(' · ')})`);
   await pagina.setViewportSize({ width: 1280, height: 1100 });
   await pagina.waitForTimeout(300);
   await pagina.locator('.painel-desligamento').evaluate((el) => el.scrollIntoView({ block: 'start' }));
@@ -342,7 +368,7 @@ try {
   await pagina.locator('.dialogo.painel').screenshot({ path: join(pastaCapturas, '16b-verbas.png') });
   await pagina.setViewportSize({ width: 1280, height: 760 });
   await pagina.waitForTimeout(300);
-  await pagina.getByRole('button', { name: 'Desligar hoje' }).click();
+  await pagina.getByRole('button', { name: emExperiencia ? 'Encerrar hoje' : 'Desligar hoje' }).click();
   await pagina.getByRole('button', { name: 'Confirmar' }).click();
   await pagina.waitForTimeout(200);
   const desligado = (await estado()).empresa;

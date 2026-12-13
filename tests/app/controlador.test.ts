@@ -293,12 +293,15 @@ describe('controlador com a empresa', () => {
     await controlador.salvar();
     expect((await lerSalvo(armazenamento)).empresa!.rh.funcionarios).toHaveLength(1);
 
-    // Desligamento: justa causa recusada; sem justa causa com aviso indenizado tira da mesa e cria as contas.
+    // Desligamento na experiência: justa causa recusada; dispensa com aviso não se aplica;
+    // encerrar a experiência antes do fim tira da mesa e cria as contas (com a indenização do art. 479).
     const id = empresa.rh.funcionarios[0]!.id;
     const sim = controlador.simularDesligamento(id);
     expect(sim.justaCausaPermitida).toBe(false);
+    expect(sim.experiencia).not.toBeNull();
     expect(() => controlador.desligar(id, 'justa_causa', 'indenizado')).toThrow(/falta grave/);
-    expect(controlador.desligar(id, 'sem_justa_causa', 'indenizado').tipo).toBe('desligado');
+    expect(() => controlador.desligar(id, 'sem_justa_causa', 'indenizado')).toThrow(/experiência/);
+    expect(controlador.desligar(id, 'rescisao_antecipada_experiencia', 'indenizado').tipo).toBe('desligado');
     const depois = controlador.obterEstado().empresa!;
     expect(depois.rh.funcionarios).toEqual([]);
     expect(depois.rh.desligamentos).toHaveLength(1);

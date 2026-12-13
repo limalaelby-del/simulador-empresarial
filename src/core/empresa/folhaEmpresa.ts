@@ -219,6 +219,28 @@ export function comprarValeTransporte(empresa: EstadoEmpresa, competencia: strin
   };
 }
 
+// ---- horas extras -------------------------------------------------------------------------
+
+/**
+ * Estimativa do custo de um mês de horas extras para a equipe atual: valor das horas
+ * (com o adicional) em todos os dias de expediente, mais o reflexo no repouso e o FGTS.
+ * Quem cumpre aviso dado pela empresa não faz horas extras.
+ */
+export function custoMensalDeHorasExtras(empresa: EstadoEmpresa, minutosPorDia: number, competencia: string, ctx: ContextoEmpresa): Centavos {
+  if (minutosPorDia <= 0) return 0;
+  const tabelas = tabelasDaFolha(primeiroDia(competencia), ctx);
+  const { ano, mes } = lerData(primeiroDia(competencia));
+  const minutos = minutosPorDia * diasDeExpedienteNoMes(competencia, ctx);
+  const repouso = diasDoMesParaRepouso(ano, mes, (d) => !ctx.calendario.ehDiaUtilTrabalhista(d));
+  return empresa.rh.funcionarios
+    .filter((f) => f.aviso?.modalidade !== 'sem_justa_causa')
+    .reduce((s, f) => {
+      const he = valorHorasExtras(f.salario, minutos, minutosContratuaisPorSemana(), tabelas.jornada.adicional_hora_extra);
+      const bruto = he + repousoSobreHorasExtras(he, repouso.uteis, repouso.descanso);
+      return s + bruto + aplicarPercentual(bruto, tabelas.fgts.aliquota_deposito_mensal);
+    }, 0);
+}
+
 // ---- folha mensal -----------------------------------------------------------------------
 
 /** Dias de salário no mês: proporcional na admissão; com férias, os dias fora delas (no máximo 30). */

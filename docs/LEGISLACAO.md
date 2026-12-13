@@ -113,7 +113,26 @@ Os valores de 2026 foram estimados aplicando o reajuste de 2026 sobre a tabela d
 | [ ] | **IRRF do 13º na rescisão com desconto simplificado e redução da Lei 15.270/2025** | **Baixa** |
 | [ ] | Multa de 40% sobre os depósitos do contrato mais o FGTS da rescisão (sem correção/JAM no jogo) | Média |
 | [ ] | **Fator R: saldo de salário, 13º e FGTS da rescisão entram; aviso indenizado, férias indenizadas e multa não** | **Baixa** |
-| [ ] | **Férias vencidas pagas simples, sem a dobra do art. 137, enquanto o jogo não concede férias** | **Baixa** (simplificação) |
+| [ ] | Férias vencidas fora do período concessivo pagas em dobro na rescisão (art. 137) | Alta |
+| [ ] | Dobra das férias sem INSS e sem FGTS (natureza indenizatória) | **Baixa** |
+| [ ] | Férias gozadas: INSS do mês somado à folha, descontado o já retido no recibo | **Baixa** |
+| [ ] | Abono pecuniário + 1/3 sem INSS, IRRF e FGTS | Média |
+| [ ] | Férias: pagamento 2 dias antes do início, antecipado se não houver banco | Média |
+| [ ] | **13º, 1ª parcela: metade do 13º proporcional do ano para quem entrou no ano** | **Baixa** |
+| [ ] | 13º, 2ª parcela: INSS e IRRF de todo o 13º; DARF do 13º no mesmo dia (20/12) | Média |
+| [ ] | Compensação do adiantamento do 13º na rescisão limitada a 1 salário (art. 477, § 5º) | Média |
+| [ ] | Acordo (art. 484-A): metade do aviso, multa de 20%, saque de 80%, sem seguro-desemprego | Alta |
+| [ ] | Rescisão antecipada da experiência pela empresa: metade dos dias restantes (art. 479), com multa de 40% | Alta |
+| [ ] | Término da experiência: sem aviso e sem multa | Alta |
+| [ ] | Falta sem justificativa: desconta o dia e o repouso da semana (Lei 605/49, art. 6º) | Alta |
+| [ ] | **Feriado da semana perdido junto com o repouso** (o jogo não desconta) | **Baixa** |
+| [ ] | Atraso: tolerância de 10 min por dia; acima disso, desconto integral (art. 58, § 1º) | Alta |
+| [ ] | Suspensão de até 30 dias, sem salário (art. 474) | Alta |
+| [ ] | **Imediatidade de 30 dias para punir** (referência de jurisprudência) | **Baixa** |
+| [ ] | Justa causa por desídia só depois de advertência e suspensão (gradação) | Média |
+| [ ] | Horas extras: até 2 h por dia, divisor = horas semanais × 5, adicional de 50% | Alta |
+| [ ] | **DSR sobre horas extras com sábado contado como dia útil na escala 5x2** | **Baixa** |
+| [ ] | Vale-transporte: opção só quando o custo passa de 6% do salário-base | Média |
 | [ ] | Prazo determinado: arts. 479, 480 e 481 | Média |
 | [ ] | Desconto de VT até 6% | Alta |
 

@@ -24,13 +24,26 @@ import {
   dispensarCandidato,
   desligarFuncionario,
   simularDesligamento,
+  aceitarPedidoDeDemissao,
+  cancelarFerias,
+  cobrirProposta,
+  darAumento,
+  definirHorasExtrasDaEquipe,
+  manterExperiencia,
+  programarFerias,
+  proporAcordo,
+  simularFerias,
+  tratarOcorrencia,
+  type PedidoDeFerias,
   type ResultadoDesligamento,
   type SimulacaoDesligamento,
+  type SimulacaoFerias,
 } from '../core/empresa/empresa';
+import { presencaNoDia } from '../core/rh/equipe';
 import type { ModalidadeDesligamento } from '../core/tributos/rescisao';
 import { formatarCurta } from '../core/datas/data';
 import type { NovaVaga, ResultadoProposta as ResultadoContratacao } from '../core/rh/recrutamento';
-import type { Desligamento, Funcionario, TipoAviso } from '../core/rh/tipos';
+import type { Desligamento, Funcionario, MedidaDisciplinar, TipoAviso } from '../core/rh/tipos';
 import type { ResultadoProposta } from '../core/clientes/comercial';
 import type { ContextoEmpresa, DadosEmpresa, EstadoEmpresa, EventoEmpresa, FechamentoMensal } from '../core/empresa/tipos';
 import { criarEstadoInicial, type EstadoJogador, type EstadoJogo } from '../core/estado/estado';
@@ -256,6 +269,40 @@ export class ControladorJogo {
         this.adicionarNotificacao(`${evento.candidato.nome} aceitou proposta de outra empresa.`, 'info');
       } else if (evento.tipo === 'desligamento') {
         this.avisarDesligamento(evento.desligamento);
+      } else if (evento.tipo === 'ocorrencia') {
+        const { funcionario: f, ocorrencia: o } = evento;
+        if (o.tipo === 'falta') this.adicionarNotificacao(`${f.nome} faltou hoje sem justificativa. Decida na aba Equipe: advertir, suspender ou relevar.`, 'alerta');
+        else if (o.tipo === 'atraso') this.adicionarNotificacao(`${f.nome} chegou ${o.minutos} minutos atrasado(a) hoje.`, 'info');
+        else if (o.tipo === 'atestado') {
+          this.adicionarNotificacao(`${f.nome} apresentou atestado médico de ${o.dias} ${o.dias === 1 ? 'dia' : 'dias'} (falta justificada, sem desconto).`, 'info');
+        }
+      } else if (evento.tipo === 'experiencia') {
+        const f = evento.funcionario;
+        this.adicionarNotificacao(
+          evento.resultado === 'prorrogada'
+            ? `A experiência de ${f.nome} foi prorrogada até ${formatarCurta(f.experiencia!.termino)}.`
+            : `${f.nome} passou da experiência: agora o contrato é por prazo indeterminado.`,
+          'info',
+        );
+      } else if (evento.tipo === 'proposta_externa') {
+        const { funcionario: f, proposta: p } = evento;
+        this.adicionarNotificacao(
+          `${f.nome} recebeu proposta de ${formatarReais(p.salario)} da ${p.empresa}. Responda até ${formatarCurta(p.respostaAte)} na aba Equipe, ou ele(a) pede demissão. O jogo foi pausado.`,
+          'alerta',
+        );
+        this.pausarPorAlerta();
+      } else if (evento.tipo === 'pedido_de_demissao') {
+        this.adicionarNotificacao(`${evento.funcionario.nome} pediu demissão e cumpre aviso até ${formatarCurta(evento.ultimoDia)}.`, 'alerta');
+      } else if (evento.tipo === 'ferias') {
+        const { funcionario: f, ferias: x } = evento;
+        this.adicionarNotificacao(
+          evento.momento === 'inicio' ? `${f.nome} saiu de férias por ${x.dias} dias.` : `${f.nome} voltou das férias.`,
+          'info',
+        );
+      } else if (evento.tipo === 'decimo_terceiro') {
+        const p = evento.parcela;
+        const total = p.itens.reduce((s, i) => s + i.liquido, 0);
+        this.adicionarNotificacao(`${p.parcela}ª parcela do 13º de ${p.ano}: ${formatarReais(total)} a pagar. Veja em Documentos.`, 'info');
       } else if (evento.tipo === 'oportunidade') {
         const o = evento.oportunidade;
         this.adicionarNotificacao(`Novo cliente: ${o.cliente} quer um ${o.nome.toLowerCase()}. Atenda na recepção.`, 'info');
@@ -492,12 +539,78 @@ export class ControladorJogo {
 
   desligar(funcionarioId: number, modalidade: ModalidadeDesligamento, aviso: TipoAviso): ResultadoDesligamento {
     const empresa = this.exigirEmpresa();
-    const nome = empresa.rh.funcionarios.find((f) => f.id === funcionarioId)?.nome ?? 'O funcionário';
+    const nome = this.nomeDe(funcionarioId);
     const r = desligarFuncionario(empresa, funcionarioId, modalidade, aviso, this.estado.tempo.data, this.contexto);
-    if (r.resultado.tipo === 'desligado') this.avisarDesligamento(r.resultado.desligamento);
-    else this.adicionarNotificacao(`${nome} recebeu o aviso-prévio e trabalha até ${formatarCurta(r.resultado.ultimoDia)}, 2 horas a menos por dia.`, 'info');
+    this.avisarResultado(nome, r.resultado);
     this.aplicar(r.empresa);
     return r.resultado;
+  }
+
+  private avisarResultado(nome: string, r: ResultadoDesligamento): void {
+    if (r.tipo === 'desligado') this.avisarDesligamento(r.desligamento);
+    else if (r.tipo === 'cumprindo_aviso') this.adicionarNotificacao(`${nome} cumpre aviso-prévio até ${formatarCurta(r.ultimoDia)}.`, 'info');
+    else if (r.tipo === 'encerra_no_termino') this.adicionarNotificacao(`O contrato de ${nome} acaba no fim da experiência, em ${formatarCurta(r.ultimoDia)}.`, 'info');
+    else this.adicionarNotificacao(`${nome} recusou o acordo. Dá para tentar de novo depois de ${formatarCurta(r.ate)}.`, 'info');
+  }
+
+  private nomeDe(funcionarioId: number): string {
+    return this.exigirEmpresa().rh.funcionarios.find((f) => f.id === funcionarioId)?.nome ?? 'O funcionário';
+  }
+
+  proporAcordo(funcionarioId: number): ResultadoDesligamento {
+    const nome = this.nomeDe(funcionarioId);
+    const r = proporAcordo(this.exigirEmpresa(), funcionarioId, this.estado.tempo.data, this.contexto, this.estado.rng);
+    this.avisarResultado(nome, r.resultado);
+    this.aplicar(r.empresa, r.rng);
+    return r.resultado;
+  }
+
+  manterExperiencia(funcionarioId: number): void {
+    this.aplicar(manterExperiencia(this.exigirEmpresa(), funcionarioId));
+  }
+
+  /** Responde à proposta de fora: cobrir (aumento) ou aceitar o pedido de demissão (com ou sem cumprir aviso). */
+  responderPropostaExterna(funcionarioId: number, resposta: 'cobrir' | 'cumprir_aviso' | 'dispensar_aviso'): void {
+    const nome = this.nomeDe(funcionarioId);
+    const data = this.estado.tempo.data;
+    if (resposta === 'cobrir') {
+      const empresa = cobrirProposta(this.exigirEmpresa(), funcionarioId, data, this.contexto);
+      const f = empresa.rh.funcionarios.find((x) => x.id === funcionarioId)!;
+      this.adicionarNotificacao(`${nome} ficou: o salário passou para ${formatarReais(f.salario)}.`, 'info');
+      this.aplicar(empresa);
+      return;
+    }
+    const r = aceitarPedidoDeDemissao(this.exigirEmpresa(), funcionarioId, resposta === 'dispensar_aviso', data, this.contexto);
+    this.avisarResultado(nome, r.resultado);
+    this.aplicar(r.empresa);
+  }
+
+  darAumento(funcionarioId: number, novo: Centavos): void {
+    const empresa = darAumento(this.exigirEmpresa(), funcionarioId, novo, this.estado.tempo.data, this.contexto);
+    this.adicionarNotificacao(`${this.nomeDe(funcionarioId)} agora ganha ${formatarReais(novo)}.`, 'info');
+    this.aplicar(empresa);
+  }
+
+  simularFerias(funcionarioId: number, pedido: PedidoDeFerias): SimulacaoFerias {
+    return simularFerias(this.exigirEmpresa(), funcionarioId, pedido, this.estado.tempo.data, this.contexto);
+  }
+
+  programarFerias(funcionarioId: number, pedido: PedidoDeFerias): void {
+    const empresa = programarFerias(this.exigirEmpresa(), funcionarioId, pedido, this.estado.tempo.data, this.contexto);
+    this.adicionarNotificacao(`Férias de ${this.nomeDe(funcionarioId)} marcadas a partir de ${formatarCurta(pedido.inicio)}. O pagamento já está nas contas.`, 'info');
+    this.aplicar(empresa);
+  }
+
+  cancelarFerias(funcionarioId: number, feriasId: number): void {
+    this.aplicar(cancelarFerias(this.exigirEmpresa(), funcionarioId, feriasId));
+  }
+
+  tratarOcorrencia(funcionarioId: number, ocorrenciaId: number, medida: MedidaDisciplinar, diasSuspensao = 0): void {
+    this.aplicar(tratarOcorrencia(this.exigirEmpresa(), funcionarioId, ocorrenciaId, medida, diasSuspensao, this.estado.tempo.data, this.contexto));
+  }
+
+  definirHorasExtras(minutos: number): void {
+    this.aplicar(definirHorasExtrasDaEquipe(this.exigirEmpresa(), minutos, this.estado.tempo.data, this.contexto));
   }
 
   private avisarDesligamento(d: Desligamento): void {
@@ -517,7 +630,7 @@ export class ControladorJogo {
     const empresa = this.estado.empresa;
     const { data, fracaoDia } = this.estado.tempo;
     if (!empresa || !this.calendario.ehDiaDeExpediente(data) || ehHorarioDeAlmoco(fracaoDia)) return [];
-    return empresa.rh.funcionarios.filter((f) => f.admissao < data);
+    return empresa.rh.funcionarios.filter((f) => f.admissao < data && presencaNoDia(f, data) === 'trabalhando');
   }
 
   // ---- salvamento -------------------------------------------------------
